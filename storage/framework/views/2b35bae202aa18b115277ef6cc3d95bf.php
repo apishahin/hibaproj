@@ -1,0 +1,55 @@
+<header class="sticky top-0 z-40 bg-surface-container-lowest border-b border-outline-variant shadow-sm" data-component-id="public-header">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <button type="button" id="mobile-menu-open" aria-label="নেভিগেশন মেনু খুলুন" aria-expanded="false" aria-controls="mobile-drawer" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-on-surface hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+      <a href="<?php echo e(route('home')); ?>" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-sm">
+          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">volunteer_activism</span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-md text-on-surface leading-none">হীবা</span>
+          <span class="font-bilingual text-bilingual-hint text-on-surface-variant">Hiba • প্রতিবেশী সহযোগিতা</span>
+        </div>
+      </a>
+    </div>
+
+    <nav aria-label="প্রধান নেভিগেশন" class="hidden lg:flex items-center gap-6">
+      <?php $__currentLoopData = [
+        ['home', 'হোম'],
+        ['listings.explore', 'উপহার খুঁজুন'],
+        ['wishes.index', 'উইশলিস্ট'],
+        ['hubs.index', 'সেফ হাব'],
+        ['pages.how', 'কিভাবে কাজ করে'],
+      ]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as [$r, $label]): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+        <?php if(Route::has($r)): ?>
+          <a href="<?php echo e(route($r)); ?>" <?php if($active === $r): ?> aria-current="page" <?php endif; ?>
+             class="font-label text-label-lg py-1 border-b-2 <?php echo e($active === $r ? 'text-primary border-primary' : 'text-on-surface-variant border-transparent hover:text-primary'); ?>"><?php echo e($label); ?></a>
+        <?php endif; ?>
+      <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+    </nav>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <?php if(auth()->guard()->check()): ?>
+        <a href="<?php echo e(route('dashboard')); ?>" class="hidden sm:inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+          <span class="material-symbols-outlined">dashboard</span><span>ড্যাশবোর্ড</span>
+        </a>
+        <form method="POST" action="<?php echo e(route('logout')); ?>" class="inline">
+          <?php echo csrf_field(); ?>
+          <button type="submit" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+            <span class="material-symbols-outlined">logout</span><span>বের হন</span>
+          </button>
+        </form>
+      <?php else: ?>
+        <a href="<?php echo e(route('login')); ?>" class="hidden sm:inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+          <span class="material-symbols-outlined">login</span><span>প্রবেশ করুন</span>
+        </a>
+      <?php endif; ?>
+      <a href="<?php echo e(route('listings.create')); ?>" class="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-2 font-label text-label-lg shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+        <span class="material-symbols-outlined">add_circle</span><span>উপহার দিন</span>
+      </a>
+    </div>
+  </div>
+</header>
+<?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/partials/public-header.blade.php ENDPATH**/ ?>

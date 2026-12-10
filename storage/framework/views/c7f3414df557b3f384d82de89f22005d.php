@@ -1,0 +1,22 @@
+<?php ($pageTitle = $title ?? 'হীবা প্রশাসন'); ?>
+<!DOCTYPE html>
+<html lang="bn" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
+  <title><?php echo e($pageTitle); ?></title>
+  <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
+</head>
+<body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col">
+  <?php echo $__env->make('partials.admin-header', ['heading' => $heading ?? 'প্রশাসনিক প্যানেল', 'subheading' => $subheading ?? 'হীবা কন্ট্রোল সেন্টার'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid lg:grid-cols-[220px_1fr] gap-6">
+    <?php echo $__env->make('partials.admin-sidebar', ['active' => $activeNav ?? ''], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+    <main class="min-w-0">
+      <?php echo $__env->make('partials.flash', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+      <?php echo $__env->yieldContent('content'); ?>
+    </main>
+  </div>
+</body>
+</html>
+<?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/layouts/admin.blade.php ENDPATH**/ ?>
