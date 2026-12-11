@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CmsPage;
 use App\Models\Partner;
 
 class LegalController extends Controller
@@ -15,6 +16,15 @@ class LegalController extends Controller
             'partners' => ['সহযোগী সংস্থা', 'হীবার সাথে কাজ করা সংস্থাগুলো।'],
         ];
         abort_unless(isset($pages[$page]), 404);
+
+        // অ্যাডমিন একই slug-এ CMS পেজ বানালে সেটিই দেখাবে (কোড না ছুঁয়ে লেখা বদলানো যায়)
+        if ($cms = CmsPage::published()->where('slug', $page)->first()) {
+            return view('public.cms-page', [
+                'title' => ($cms->meta_title ?: $cms->title_bn).' — হীবা',
+                'activeNav' => 'cms',
+                'page' => $cms,
+            ]);
+        }
 
         return view('public.legal', [
             'title' => $pages[$page][0].' — হীবা',

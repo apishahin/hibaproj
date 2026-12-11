@@ -32,8 +32,8 @@ unset($__defined_vars, $__key, $__value); ?>
   $seed = crc32((string) ($listing->slug ?? 'hiba'));
   $hue = [160, 145, 28, 200, 120][$seed % 5];
 ?>
-<?php if($listing && ($listing->photos[0] ?? null)): ?>
-  <img <?php echo e($attributes->merge(['class' => $class.' object-cover'])); ?> src="<?php echo e(asset('storage/'.$listing->photos[0])); ?>" alt="<?php echo e($listing->title); ?>" loading="lazy">
+<?php if($listing && $listing->thumbUrl()): ?>
+  <img <?php echo e($attributes->merge(['class' => $class.' object-cover'])); ?> src="<?php echo e($listing->thumbUrl()); ?>" alt="<?php echo e($listing->title); ?>" loading="lazy">
 <?php else: ?>
 <div <?php echo e($attributes->merge(['class' => $class.' relative overflow-hidden bg-surface-container flex items-center justify-center'])); ?>
 

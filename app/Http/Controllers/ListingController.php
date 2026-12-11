@@ -78,12 +78,20 @@ class ListingController extends Controller
     {
         $data = $this->validated($request);
         $data['donor_id'] = $request->user()->id;
-        $data['status'] = 'pending';
+
+        // অ্যাডমিন সেটিংস: auto_approve চালু থাকলে সরাসরি অনুমোদিত
+        $auto = setting_bool('listings.auto_approve');
+        $data['status'] = $auto ? 'approved' : 'pending';
+        if ($auto) {
+            $data['approved_at'] = now();
+        }
 
         $listing = Listing::create($this->withPhotos($data, $request));
 
         return redirect()->route('listings.show', $listing)
-            ->with('status', 'আপনার উপহার জমা হয়েছে। মডারেটর যাচাইয়ের পর এটি প্রকাশিত হবে।');
+            ->with('status', $auto
+                ? 'আপনার উপহার প্রকাশিত হয়েছে — ধন্যবাদ!'
+                : 'আপনার উপহার জমা হয়েছে। মডারেটর যাচাইয়ের পর এটি প্রকাশিত হবে।');
     }
 
     public function edit(Listing $listing)
@@ -104,9 +112,24 @@ class ListingController extends Controller
     public function update(Request $request, Listing $listing)
     {
         $this->authorizeOwner($listing);
-        $listing->update($this->withPhotos($this->validated($request), $request, $listing));
 
-        return redirect()->route('listings.show', $listing)->with('status', 'তালিকা হালনাগাদ হয়েছে।');
+        $wasChangesRequested = $listing->status === 'changes_requested';
+        $payload = $this->withPhotos($this->validated($request), $request, $listing);
+
+        // সংশোধন চাওয়া হলে আবার পর্যালোচনার অপেক্ষায় যাবে
+        if ($wasChangesRequested) {
+            $payload['status'] = setting_bool('listings.auto_approve') ? 'approved' : 'pending';
+            $payload['changes_requested_at'] = null;
+            if ($payload['status'] === 'approved') {
+                $payload['approved_at'] = now();
+            }
+        }
+
+        $listing->update($payload);
+
+        return redirect()->route('listings.show', $listing)->with('status', $wasChangesRequested
+            ? 'ধন্যবাদ — সংশোধন জমা হয়েছে, আবার পর্যালোচনায় যাবে।'
+            : 'তালিকা হালনাগাদ হয়েছে।');
     }
 
     public function destroy(Listing $listing)
@@ -145,6 +168,13 @@ class ListingController extends Controller
                 $paths[] = $file->store('listings', 'public');
             }
             $data['photos'] = array_slice($paths, 0, 4);
+        }
+
+        // প্রথম ছবির রিসাইজ করা থাম্বনেইল (কার্ড/লিস্টে হালকা দেখানোর জন্য)
+        if (! empty($data['photos'][0] ?? null)) {
+            $data['thumb_path'] = \App\Support\ImageThumb::make($data['photos'][0], 640);
+        } elseif ($listing && blank($listing->thumb_path) && ! empty($listing->photos[0] ?? null)) {
+            $data['thumb_path'] = \App\Support\ImageThumb::make($listing->photos[0], 640);
         }
 
         return $data;

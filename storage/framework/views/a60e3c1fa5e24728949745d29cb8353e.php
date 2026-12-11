@@ -39,7 +39,21 @@
       </div>
     </div>
     <div class="pt-6 border-t border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p class="font-body text-body-sm text-on-surface-variant">হীবা (Hiba) — মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম।</p>
+      <?php ($footerPages = \App\Models\CmsPage::inFooter()); ?>
+      <?php if($footerPages->isNotEmpty()): ?>
+        <nav class="flex flex-wrap gap-x-4 gap-y-1 pb-2">
+          <?php $__currentLoopData = $footerPages; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $footerPage): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+            <a href="<?php echo e($footerPage->publicUrl()); ?>" class="font-body text-body-sm text-primary hover:underline"><?php echo e($footerPage->menuLabel()); ?></a>
+          <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+        </nav>
+      <?php endif; ?>
+      <p class="font-body text-body-sm text-on-surface-variant"><?php echo e(settings('site.name') ?: 'হীবা'); ?> — <?php echo e(settings('site.tagline') ?: 'মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম'); ?>।</p>
+      <?php if(settings('site.support_phone')): ?>
+        <p class="font-body text-body-sm text-on-surface-variant">সহায়তা: <a class="text-primary" href="tel:<?php echo e(settings('site.support_phone')); ?>"><?php echo e(settings('site.support_phone')); ?></a></p>
+      <?php endif; ?>
+      <?php if(settings('site.support_email')): ?>
+        <p class="font-body text-body-sm text-on-surface-variant"><a class="text-primary" href="mailto:<?php echo e(settings('site.support_email')); ?>"><?php echo e(settings('site.support_email')); ?></a></p>
+      <?php endif; ?>
       <p class="font-bilingual text-bilingual-hint text-on-surface-variant tabular-nums">© 2026 Hiba Civic Mutual Aid</p>
     </div>
   </div>

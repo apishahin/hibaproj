@@ -24,6 +24,8 @@
           @endif
         @endauth
       </a>
+
+      @include('partials.user-menu')
     </div>
   </div>
 </header>

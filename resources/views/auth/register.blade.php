@@ -20,8 +20,24 @@
           @csrf
           <x-form.field name="name" label="পূর্ণ নাম" required placeholder="আপনার পূর্ণ নাম লিখুন" />
 
-          <x-form.field name="phone" label="মোবাইল নম্বর" type="tel" required placeholder="017XXXXXXXX"
-                        hint="বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর (যেমন: 01712345678)" />
+          <div class="space-y-2">
+            <x-form.field name="phone" label="মোবাইল নম্বর" type="tel" required placeholder="017XXXXXXXX"
+                          hint="বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর (যেমন: 01712345678)" />
+            @if ($otpRequired ?? false)
+              @if (session('otp_demo_code'))
+                <div class="bg-primary-container text-on-primary-container rounded-xl px-3 py-2 font-label text-label-lg">
+                  ডেমো OTP: {{ session('otp_demo_code') }}
+                </div>
+              @endif
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" form="otp-send-form"
+                        class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]">sms</span> কোড পাঠান
+                </button>
+                <span class="font-body text-body-sm text-on-surface-variant">কোড পাওয়ার পর নিচে লিখুন</span>
+              </div>
+            @endif
+          </div>
 
           <x-form.field name="email" label="ইমেইল (ঐচ্ছিক)" type="email" placeholder="name@example.com" hint="পাসওয়ার্ড রিসেটের জন্য সহায়ক" />
 
@@ -44,6 +60,11 @@
 
           <x-form.field name="password_confirmation" label="পাসওয়ার্ড নিশ্চিত করুন" type="password" required placeholder="আবার লিখুন" />
 
+          @if ($otpRequired ?? false)
+            <x-form.field name="otp" label="যাচাই কোড (OTP)" inputmode="numeric" required placeholder="৬ সংখ্যার কোড"
+                          hint="উপরের বাটনে চাপ দিয়ে কোড নিন — কোড ছাড়া নিবন্ধন সম্পন্ন হবে না" />
+          @endif
+
           <label class="flex items-start gap-2 font-body text-body-sm text-on-surface">
             <input type="checkbox" name="agree" value="1" required class="mt-0.5 w-4 h-4 rounded border-outline text-primary">
             <span><a href="{{ route('legal.show', 'terms') }}" class="text-primary underline">ব্যবহারের শর্তাবলি</a> ও <a href="{{ route('legal.show', 'charter') }}" class="text-primary underline">কমিউনিটি সনদ</a> মেনে চলতে সম্মত।</span>
@@ -56,6 +77,24 @@
             আপনার ফোন নম্বর কখনো প্রকাশ্যে দেখানো হবে না।
           </p>
         </form>
+
+        @if ($otpRequired ?? false)
+          <form id="otp-send-form" method="POST" action="{{ route('register.otp') }}" class="hidden">
+            @csrf
+            <input type="hidden" name="phone" id="otp-phone-mirror" value="">
+          </form>
+          <script>
+            // "কোড পাঠান" বাটনে আসল ফোন নম্বরটি কপি করে পাঠানো হয়
+            document.getElementById('otp-send-form')?.addEventListener('submit', function () {
+              const phone = document.querySelector('input[name="phone"]');
+              document.getElementById('otp-phone-mirror').value = phone ? phone.value : '';
+            });
+            document.querySelector('button[form="otp-send-form"]')?.addEventListener('click', function () {
+              const phone = document.querySelector('input[name="phone"]');
+              document.getElementById('otp-phone-mirror').value = phone ? phone.value : '';
+            });
+          </script>
+        @endif
       </div>
     </div>
   </div>

@@ -118,6 +118,7 @@ class AdminController extends Controller
             'title' => 'সদস্য ও ভূমিকা — হীবা',
             'activeNav' => 'admin.users',
             'users' => $query->latest()->paginate(15)->withQueryString(),
+            'roles' => \Spatie\Permission\Models\Role::orderBy('name')->pluck('name'),
             'roleCounts' => [
                 'member' => User::role('member')->count(),
                 'mediator' => User::role('mediator')->count(),
@@ -187,11 +188,15 @@ class AdminController extends Controller
         ]);
     }
 
-    public function verifyDonation(Request $request, Donation $donation)
+    public function verifyDonation(Request $request, Donation $donation, \App\Services\Payment\PaymentService $payments)
     {
-        $donation->update(['status' => 'completed', 'verified_at' => now(), 'published_to_public_ledger' => true]);
-        $donation->campaign?->increment('raised_amount', $donation->amount);
-        $donation->campaign?->increment('current_pledges');
+        // একই লেনদেন দুইবার যাচাই করলে ক্যাম্পেইনের হিসাব দুইবার বাড়বে না
+        abort_if($donation->status === 'completed', 409, 'এই অনুদান আগেই যাচাই করা হয়েছে।');
+
+        $payments->markCompleted($donation, \App\Services\Payment\PaymentResult::ok(
+            $donation->gateway_trx_id ?? 'MANUAL-'.strtoupper($donation->reference)
+        ));
+
         AuditLog::record('donation.verified', $request->user()->id, Donation::class, $donation->id);
 
         return back()->with('status', 'অনুদান যাচাই সম্পন্ন হয়েছে।');
@@ -318,6 +323,11 @@ class AdminController extends Controller
 
     public function settingsLogin()
     {
+        return redirect()->route('admin.settings.group', 'general');
+    }
+
+    public function settingsLoginOld()
+    {
         return view('admin.settings-login', [
             'title' => 'লগইন ও অথ সেটিংস — হীবা',
             'activeNav' => 'admin.settings.login',
@@ -326,6 +336,11 @@ class AdminController extends Controller
 
     public function settingsMail()
     {
+        return redirect()->route('admin.settings.group', 'payment');
+    }
+
+    public function settingsMailOld()
+    {
         return view('admin.settings-mail', [
             'title' => 'মেইল SMTP সেটিংস — হীবা',
             'activeNav' => 'admin.settings.mail',
@@ -333,6 +348,11 @@ class AdminController extends Controller
     }
 
     public function settingsStorage()
+    {
+        return redirect()->route('admin.settings.group', 'features');
+    }
+
+    public function settingsStorageOld()
     {
         return view('admin.settings-storage', [
             'title' => 'স্টোরেজ ও মিডিয়া সেটিংস — হীবা',

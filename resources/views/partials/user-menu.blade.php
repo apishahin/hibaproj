@@ -1,0 +1,78 @@
+{{-- সাইটের ইউজার আইকন — ক্লিক করলে অ্যাডমিন-নিয়ন্ত্রিত মেনু --}}
+@auth
+  @php
+    $menu = collect(settings('usermenu.items') ?? [])
+        ->filter(function ($i) {
+            if (! ($i['visible'] ?? true) || ! \Illuminate\Support\Facades\Route::has($i['route'] ?? '')) {
+                return false;
+            }
+
+            $role = $i['role'] ?? '';
+            if ($role === '') {
+                return true;
+            }
+            if ($role === 'admin') {
+                return auth()->user()->hasAnyRole(['super-admin', 'moderator']);
+            }
+
+            return auth()->user()->hasRole($role);
+        })
+        ->values();
+    $isAdmin = auth()->user()->hasAnyRole(['super-admin', 'moderator']);
+    $isMediator = auth()->user()->hasRole('mediator');
+  @endphp
+
+  <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
+    <button type="button" @click="open = !open" aria-haspopup="true" :aria-expanded="open"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-on-primary font-label text-label-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            aria-label="আমার অ্যাকাউন্ট">
+      {{ mb_substr(auth()->user()->name, 0, 1) }}
+    </button>
+
+    <div x-show="open" x-cloak @click.outside="open = false" x-transition
+         class="absolute right-0 mt-2 w-64 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg overflow-hidden z-50">
+      <div class="px-4 py-3 border-b border-outline-variant">
+        <p class="font-label text-label-lg text-on-surface truncate">{{ auth()->user()->name }}</p>
+        <p class="font-body text-body-sm text-on-surface-variant truncate">{{ auth()->user()->email }}</p>
+        <div class="flex flex-wrap gap-1 pt-1.5">
+          @foreach (auth()->user()->getRoleNames() as $role)
+            <span class="rounded-full bg-primary-fixed text-on-primary-fixed px-2 py-0.5 font-label text-label-sm">{{ $role }}</span>
+          @endforeach
+        </div>
+      </div>
+
+      <nav class="py-1.5">
+        @foreach ($menu as $item)
+          <a href="{{ route($item['route']) }}"
+             class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant">{{ $item['icon'] ?? 'chevron_right' }}</span>
+            {{ $item['label'] }}
+          </a>
+        @endforeach
+      </nav>
+
+      <div class="border-t border-outline-variant py-1.5">
+        @if ($isAdmin)
+          <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-primary hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[20px]">admin_panel_settings</span> প্রশাসনিক প্যানেল
+          </a>
+        @endif
+        @if ($isMediator)
+          <a href="{{ route('mediator.desk') }}" class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[20px]">handshake</span> মধ্যস্থতাকারী ডেস্ক
+          </a>
+        @endif
+        <form method="POST" action="{{ route('logout') }}">
+          @csrf
+          <button class="w-full flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-error hover:bg-surface-container text-left">
+            <span class="material-symbols-outlined text-[20px]">logout</span> লগআউট
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+@else
+  <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg">
+    <span class="material-symbols-outlined">login</span><span>প্রবেশ করুন</span>
+  </a>
+@endauth

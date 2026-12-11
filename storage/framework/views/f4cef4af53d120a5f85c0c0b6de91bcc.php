@@ -37,7 +37,8 @@
 <?php unset($__componentOriginal45920e144996b26f3340500ed9e02bd3); ?>
 <?php endif; ?>
 
-          <?php if (isset($component)) { $__componentOriginal45920e144996b26f3340500ed9e02bd3 = $component; } ?>
+          <div class="space-y-2">
+            <?php if (isset($component)) { $__componentOriginal45920e144996b26f3340500ed9e02bd3 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal45920e144996b26f3340500ed9e02bd3 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.form.field','data' => ['name' => 'phone','label' => 'মোবাইল নম্বর','type' => 'tel','required' => true,'placeholder' => '017XXXXXXXX','hint' => 'বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর (যেমন: 01712345678)']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('form.field'); ?>
@@ -57,6 +58,22 @@
 <?php $component = $__componentOriginal45920e144996b26f3340500ed9e02bd3; ?>
 <?php unset($__componentOriginal45920e144996b26f3340500ed9e02bd3); ?>
 <?php endif; ?>
+            <?php if($otpRequired ?? false): ?>
+              <?php if(session('otp_demo_code')): ?>
+                <div class="bg-primary-container text-on-primary-container rounded-xl px-3 py-2 font-label text-label-lg">
+                  ডেমো OTP: <?php echo e(session('otp_demo_code')); ?>
+
+                </div>
+              <?php endif; ?>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" form="otp-send-form"
+                        class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]">sms</span> কোড পাঠান
+                </button>
+                <span class="font-body text-body-sm text-on-surface-variant">কোড পাওয়ার পর নিচে লিখুন</span>
+              </div>
+            <?php endif; ?>
+          </div>
 
           <?php if (isset($component)) { $__componentOriginal45920e144996b26f3340500ed9e02bd3 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal45920e144996b26f3340500ed9e02bd3 = $attributes; } ?>
@@ -124,6 +141,29 @@ unset($__errorArgs, $__bag); ?> bg-surface pl-4 pr-11 py-2.5 font-body text-body
 <?php unset($__componentOriginal45920e144996b26f3340500ed9e02bd3); ?>
 <?php endif; ?>
 
+          <?php if($otpRequired ?? false): ?>
+            <?php if (isset($component)) { $__componentOriginal45920e144996b26f3340500ed9e02bd3 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal45920e144996b26f3340500ed9e02bd3 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.form.field','data' => ['name' => 'otp','label' => 'যাচাই কোড (OTP)','inputmode' => 'numeric','required' => true,'placeholder' => '৬ সংখ্যার কোড','hint' => 'উপরের বাটনে চাপ দিয়ে কোড নিন — কোড ছাড়া নিবন্ধন সম্পন্ন হবে না']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('form.field'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'otp','label' => 'যাচাই কোড (OTP)','inputmode' => 'numeric','required' => true,'placeholder' => '৬ সংখ্যার কোড','hint' => 'উপরের বাটনে চাপ দিয়ে কোড নিন — কোড ছাড়া নিবন্ধন সম্পন্ন হবে না']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal45920e144996b26f3340500ed9e02bd3)): ?>
+<?php $attributes = $__attributesOriginal45920e144996b26f3340500ed9e02bd3; ?>
+<?php unset($__attributesOriginal45920e144996b26f3340500ed9e02bd3); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal45920e144996b26f3340500ed9e02bd3)): ?>
+<?php $component = $__componentOriginal45920e144996b26f3340500ed9e02bd3; ?>
+<?php unset($__componentOriginal45920e144996b26f3340500ed9e02bd3); ?>
+<?php endif; ?>
+          <?php endif; ?>
+
           <label class="flex items-start gap-2 font-body text-body-sm text-on-surface">
             <input type="checkbox" name="agree" value="1" required class="mt-0.5 w-4 h-4 rounded border-outline text-primary">
             <span><a href="<?php echo e(route('legal.show', 'terms')); ?>" class="text-primary underline">ব্যবহারের শর্তাবলি</a> ও <a href="<?php echo e(route('legal.show', 'charter')); ?>" class="text-primary underline">কমিউনিটি সনদ</a> মেনে চলতে সম্মত।</span>
@@ -136,6 +176,24 @@ unset($__errorArgs, $__bag); ?> bg-surface pl-4 pr-11 py-2.5 font-body text-body
             আপনার ফোন নম্বর কখনো প্রকাশ্যে দেখানো হবে না।
           </p>
         </form>
+
+        <?php if($otpRequired ?? false): ?>
+          <form id="otp-send-form" method="POST" action="<?php echo e(route('register.otp')); ?>" class="hidden">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="phone" id="otp-phone-mirror" value="">
+          </form>
+          <script>
+            // "কোড পাঠান" বাটনে আসল ফোন নম্বরটি কপি করে পাঠানো হয়
+            document.getElementById('otp-send-form')?.addEventListener('submit', function () {
+              const phone = document.querySelector('input[name="phone"]');
+              document.getElementById('otp-phone-mirror').value = phone ? phone.value : '';
+            });
+            document.querySelector('button[form="otp-send-form"]')?.addEventListener('click', function () {
+              const phone = document.querySelector('input[name="phone"]');
+              document.getElementById('otp-phone-mirror').value = phone ? phone.value : '';
+            });
+          </script>
+        <?php endif; ?>
       </div>
     </div>
   </div>

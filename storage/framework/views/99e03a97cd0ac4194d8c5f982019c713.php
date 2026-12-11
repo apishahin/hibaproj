@@ -24,6 +24,8 @@
           <?php endif; ?>
         <?php endif; ?>
       </a>
+
+      <?php echo $__env->make('partials.user-menu', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
     </div>
   </div>
 </header>

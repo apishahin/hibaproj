@@ -1,11 +1,15 @@
+# সব টেক্সট ফাইল UTF-8 ও LF রাখা (Windows-এ বাংলা যাতে ঠিক থাকে)
 * text=auto eol=lf
+*.bat text eol=crlf
 
 *.blade.php diff=html
 *.css diff=css
 *.html diff=html
-*.md diff=markdown
-*.php diff=php
 
-/.github export-ignore
-CHANGELOG.md export-ignore
-.styleci.yml export-ignore
+# বাইনারি ফাইল — git যেন ভেঙে না দেয়
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.zip binary

@@ -54,7 +54,20 @@
               <td class="px-4 py-3 tabular-nums">{{ $user->phone }}<br><span class="text-on-surface-variant text-body-xs">{{ $user->email ?? '—' }}</span></td>
               <td class="px-4 py-3">{{ $user->district->name_bn ?? '—' }}</td>
               <td class="px-4 py-3">
-                @foreach ($user->getRoleNames() as $r)<x-status-chip tone="neutral">{{ $r }}</x-status-chip>@endforeach
+                @can('roles.manage')
+                  <form method="POST" action="{{ route('admin.users.roles', $user) }}" class="flex flex-wrap items-center gap-1">
+                    @csrf
+                    @foreach ($roles ?? [] as $roleName)
+                      <label class="inline-flex items-center gap-1 rounded-lg bg-surface-container px-1.5 py-0.5 font-label text-label-sm text-on-surface">
+                        <input type="checkbox" name="roles[]" value="{{ $roleName }}" @checked($user->hasRole($roleName)) class="w-3 h-3 rounded border-outline text-primary">
+                        {{ $roleName }}
+                      </label>
+                    @endforeach
+                    <button class="rounded-lg bg-primary text-on-primary px-2 py-1 font-label text-label-sm">সংরক্ষণ</button>
+                  </form>
+                @else
+                  @foreach ($user->getRoleNames() as $r)<x-status-chip tone="neutral">{{ $r }}</x-status-chip>@endforeach
+                @endcan
               </td>
               <td class="px-4 py-3 tabular-nums">{{ $user->listings_count }}</td>
               <td class="px-4 py-3">

@@ -1,0 +1,156 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\PlatformSetting;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * অ্যাডমিন-নিয়ন্ত্রিত সেটিংস — কোডে হার্ডকোড কিছু নয়।
+ * প্রতিটি ভ্যালু platform_settings টেবিলে থাকে, তাই অ্যাডমিন UI থেকেই বদলানো যায়।
+ */
+class Settings
+{
+    /** ডিফল্ট মান — ডাটাবেসে কিছু না থাকলে এগুলোই ব্যবহৃত হয় */
+    public const DEFAULTS = [
+        // সাইট পরিচিতি
+        'site.name' => 'হীবা',
+        'site.tagline' => 'প্রতিবেশী সহযোগিতা',
+        'site.tagline_en' => 'Hiba • Neighbourly mutual aid',
+        'site.logo_icon' => 'volunteer_activism',
+        'site.support_phone' => '01700-000000',
+        'site.support_email' => 'hello@hiba.test',
+
+        // ফিচার সুইচ (অ্যাডমিন চালু/বন্ধ করবেন)
+        'features.donations' => true,
+        'features.wishlist' => true,
+        'features.campaigns' => true,
+        'features.stories' => true,
+        'features.volunteer_apply' => true,
+        'features.registration' => true,
+        'features.chat' => true,
+        'features.public_ledger' => true,
+        'features.api' => true,
+
+        // পেমেন্ট
+        'payment.live' => false,
+        'payment.demo_notice' => true,
+        'payment.manual_bkash_number' => '01700-000000',
+        'payment.min_amount' => 50,
+        'payment.max_amount' => 500000,
+
+        // লিস্টিং নিয়ম
+        // OTP ও SMS
+        'otp.channel' => 'sms',
+        'otp.length' => 6,
+        'otp.expiry_minutes' => 5,
+        'otp.max_attempts' => 5,
+        'otp.demo_mode' => true,
+        'otp.require_on_register' => false,
+        'sms.provider' => 'bulksmsbd',
+        'sms.sender_id' => '',
+        'sms.api_key' => '',
+        'sms.api_url' => 'https://bulksmsbd.net/api/smsapi',
+
+        // পেমেন্ট API (bKash / SSLCommerz) — অ্যাডমিন প্যানেল থেকে সেট
+        'payment.bkash_enabled' => false,
+        'payment.bkash_mode' => 'sandbox',
+        'payment.bkash_base_url' => 'https://tokenized.sandbox.bka.sh/v1.2.0-beta',
+        'payment.bkash_username' => '',
+        'payment.bkash_password' => '',
+        'payment.bkash_app_key' => '',
+        'payment.bkash_app_secret' => '',
+        'payment.bkash_callback_url' => '',
+        'payment.sslcz_enabled' => false,
+        'payment.sslcz_mode' => 'sandbox',
+        'payment.sslcz_store_id' => '',
+        'payment.sslcz_store_password' => '',
+        'payment.sslcz_callback_url' => '',
+
+        // বিজ্ঞাপন স্লট (অ্যাডমিন চালু/বন্ধ ও লেখা বদলাতে পারেন)
+        'ad.enabled' => true,
+        'ad.label' => 'বিজ্ঞাপন',
+        'ad.title' => 'এই জায়গাটি আপনার বিজ্ঞাপনের জন্য',
+        'ad.body' => 'সহযোগী সংস্থা বা স্থানীয় ব্যবসার জন্য সাশ্রয়ী স্পনসর স্লট।',
+        'ad.cta_label' => 'বিস্তারিত জানুন',
+        'ad.cta_url' => '/p/sponsor',
+
+        'listings.auto_approve' => false,
+        'listings.require_photo' => false,
+        'listings.max_active_per_user' => 20,
+        'listings.review_note_required' => true,
+
+        // হোমপেজ সেকশন (ক্রম + দৃশ্যমানতা)
+        'home.sections' => [
+            ['key' => 'hero', 'label' => 'হিরো ও সার্চ', 'visible' => true, 'order' => 1],
+            ['key' => 'featured', 'label' => 'নির্বাচিত উপহার', 'visible' => true, 'order' => 2],
+            ['key' => 'campaign', 'label' => 'ক্যাম্পেইন কার্ড', 'visible' => true, 'order' => 3],
+            ['key' => 'categories', 'label' => 'ক্যাটাগরি', 'visible' => true, 'order' => 4],
+            ['key' => 'how', 'label' => 'কীভাবে কাজ করে', 'visible' => true, 'order' => 5],
+            ['key' => 'impact', 'label' => 'প্রভাবের সংখ্যা', 'visible' => true, 'order' => 6],
+            ['key' => 'stories', 'label' => 'গল্প', 'visible' => true, 'order' => 7],
+            ['key' => 'ad', 'label' => 'বিজ্ঞাপন স্লট', 'visible' => true, 'order' => 8],
+            ['key' => 'cta', 'label' => 'শেষের আহ্বান', 'visible' => true, 'order' => 9],
+        ],
+
+        // নেভিগেশন
+        'nav.links' => [
+            ['label' => 'হোম', 'route' => 'home', 'visible' => true],
+            ['label' => 'উপহার খুঁজুন', 'route' => 'listings.explore', 'visible' => true],
+            ['label' => 'উইশলিস্ট', 'route' => 'wishes.index', 'visible' => true],
+            ['label' => 'সেফ হাব', 'route' => 'hubs.index', 'visible' => true],
+            ['label' => 'কিভাবে কাজ করে', 'route' => 'pages.how', 'visible' => true],
+        ],
+
+        // সদস্য আইকন মেনু (প্রোফাইল ড্রপডাউন)
+        'usermenu.items' => [
+            ['label' => 'আমার ড্যাশবোর্ড', 'route' => 'dashboard', 'icon' => 'dashboard', 'visible' => true, 'role' => ''],
+            ['label' => 'আমার উপহার', 'route' => 'listings.create', 'icon' => 'inventory_2', 'visible' => true, 'role' => ''],
+            ['label' => 'সেটিংস', 'route' => 'settings.profile', 'icon' => 'settings', 'visible' => true, 'role' => ''],
+            ['label' => 'API টোকেন', 'route' => 'api.tokens.index', 'icon' => 'key', 'visible' => true, 'role' => ''],
+            ['label' => 'প্রশাসনিক প্যানেল', 'route' => 'admin.dashboard', 'icon' => 'admin_panel_settings', 'visible' => true, 'role' => ''],
+            ['label' => 'মধ্যস্থতাকারী ডেস্ক', 'route' => 'mediator.desk', 'icon' => 'handshake', 'visible' => true, 'role' => 'mediator'],
+        ],
+
+        // প্রোফাইল ড্রপডাউন দেখাবে কি না
+        'usermenu.show_language' => true,
+    ];
+
+    public static function get(string $key, $default = null)
+    {
+        $value = Cache::rememberForever("setting:{$key}", function () use ($key) {
+            $row = PlatformSetting::find($key);
+
+            return $row ? $row->value : null;
+        });
+
+        if ($value === null) {
+            return $default ?? (self::DEFAULTS[$key] ?? null);
+        }
+
+        return $value;
+    }
+
+    public static function bool(string $key): bool
+    {
+        // ডিফল্ট পাস করি না — নইলে DEFAULTS-এর true আর কাজ করবে না
+        return (bool) self::get($key);
+    }
+
+    public static function put(string $key, $value, string $group = 'general'): void
+    {
+        PlatformSetting::updateOrCreate(['key' => $key], ['value' => $value, 'group' => $group]);
+        Cache::forget("setting:{$key}");
+    }
+
+    public static function forget(string $key): void
+    {
+        Cache::forget("setting:{$key}");
+    }
+
+    /** ব্লেডে {{ settings('site.name') }} / @if (setting_bool('features.donations')) */
+    public static function all(): array
+    {
+        return self::DEFAULTS;
+    }
+}

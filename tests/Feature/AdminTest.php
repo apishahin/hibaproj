@@ -50,8 +50,21 @@ class AdminTest extends TestCase
         $admin = $this->admin();
 
         foreach (['/admin', '/admin/analytics', '/admin/moderation', '/admin/users', '/admin/locations',
-                  '/admin/audit-logs', '/admin/settings/system', '/admin/branding'] as $url) {
-            $this->actingAs($admin)->get($url)->assertOk();
+                  '/admin/audit-logs', '/admin/settings/system', '/admin/branding', '/admin/pages-ads', '/admin/api-access',
+                  '/admin/settings/login', '/admin/settings/mail', '/admin/settings/storage',
+                  '/admin/settings/general',
+                  '/admin/settings', '/admin/settings/general', '/admin/settings/features',
+                  '/admin/settings/payment', '/admin/settings/api', '/admin/settings/otp',
+                  '/admin/settings/home', '/admin/settings/menu', '/admin/roles',
+                  '/admin/review', '/admin/cms/pages', '/admin/cms/pages/create',
+                  '/admin/locations/manage', '/admin/locations/manage?level=district'] as $url) {
+            $response = $this->actingAs($admin)->get($url);
+            if (in_array($url, ['/admin/settings/login', '/admin/settings/mail', '/admin/settings/storage'], true)) {
+                // পুরোনো সেটিংস রুটগুলো এখন নতুন সেটিংস গ্রুপে রিডাইরেক্ট করে
+                $response->assertRedirect();
+                continue;
+            }
+            $this->assertSame(200, $response->getStatusCode(), "{$url} => ".$response->getStatusCode());
         }
     }
 

@@ -39,7 +39,21 @@
       </div>
     </div>
     <div class="pt-6 border-t border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-3">
-      <p class="font-body text-body-sm text-on-surface-variant">হীবা (Hiba) — মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম।</p>
+      @php($footerPages = \App\Models\CmsPage::inFooter())
+      @if ($footerPages->isNotEmpty())
+        <nav class="flex flex-wrap gap-x-4 gap-y-1 pb-2">
+          @foreach ($footerPages as $footerPage)
+            <a href="{{ $footerPage->publicUrl() }}" class="font-body text-body-sm text-primary hover:underline">{{ $footerPage->menuLabel() }}</a>
+          @endforeach
+        </nav>
+      @endif
+      <p class="font-body text-body-sm text-on-surface-variant">{{ settings('site.name') ?: 'হীবা' }} — {{ settings('site.tagline') ?: 'মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম' }}।</p>
+      @if (settings('site.support_phone'))
+        <p class="font-body text-body-sm text-on-surface-variant">সহায়তা: <a class="text-primary" href="tel:{{ settings('site.support_phone') }}">{{ settings('site.support_phone') }}</a></p>
+      @endif
+      @if (settings('site.support_email'))
+        <p class="font-body text-body-sm text-on-surface-variant"><a class="text-primary" href="mailto:{{ settings('site.support_email') }}">{{ settings('site.support_email') }}</a></p>
+      @endif
       <p class="font-bilingual text-bilingual-hint text-on-surface-variant tabular-nums">© 2026 Hiba Civic Mutual Aid</p>
     </div>
   </div>

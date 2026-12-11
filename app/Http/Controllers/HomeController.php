@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Campaign;
+use App\Models\CmsPage;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\SafeHub;
@@ -31,6 +32,7 @@ class HomeController extends Controller
             'stories' => Story::approved()->latest()->take(3)->get(),
             'openWishes' => Wish::where('status', 'open')->count(),
             'stats' => $stats,
+            'cmsPages' => CmsPage::published()->where('show_in_menu', false)->orderBy('sort_order')->take(3)->get(),
         ]);
     }
 }

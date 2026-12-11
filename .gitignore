@@ -13,7 +13,8 @@
 /.zed
 /auth.json
 /node_modules
-/public/build
+# বিল্ড করা CSS/JS রিপোতে রাখা হয় — GitHub থেকে ক্লোন করে Node.js ছাড়াই চলবে
+# /public/build
 /public/hot
 /public/storage
 /storage/*.key
@@ -22,3 +23,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/database/*.sqlite
+/app/.hiba-backup/
+/app/storage/framework/
+*.bundle

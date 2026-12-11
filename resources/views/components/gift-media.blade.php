@@ -4,8 +4,8 @@
   $seed = crc32((string) ($listing->slug ?? 'hiba'));
   $hue = [160, 145, 28, 200, 120][$seed % 5];
 @endphp
-@if ($listing && ($listing->photos[0] ?? null))
-  <img {{ $attributes->merge(['class' => $class.' object-cover']) }} src="{{ asset('storage/'.$listing->photos[0]) }}" alt="{{ $listing->title }}" loading="lazy">
+@if ($listing && $listing->thumbUrl())
+  <img {{ $attributes->merge(['class' => $class.' object-cover']) }} src="{{ $listing->thumbUrl() }}" alt="{{ $listing->title }}" loading="lazy">
 @else
 <div {{ $attributes->merge(['class' => $class.' relative overflow-hidden bg-surface-container flex items-center justify-center']) }}
      style="background-image: linear-gradient(135deg, hsl({{ $hue }} 28% 92%), hsl({{ $hue }} 30% 82%));" role="img"

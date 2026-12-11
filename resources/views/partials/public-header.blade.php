@@ -6,27 +6,41 @@
       </button>
       <a href="{{ route('home') }}" class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-sm">
-          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">volunteer_activism</span>
+          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">{{ settings('site.logo_icon') ?: 'volunteer_activism' }}</span>
         </div>
         <div class="flex flex-col">
-          <span class="font-headline text-title-md text-on-surface leading-none">হীবা</span>
-          <span class="font-bilingual text-bilingual-hint text-on-surface-variant">Hiba • প্রতিবেশী সহযোগিতা</span>
+          <span class="font-headline text-title-md text-on-surface leading-none">{{ settings('site.name') ?: 'হীবা' }}</span>
+          <span class="font-bilingual text-bilingual-hint text-on-surface-variant">{{ settings('site.tagline_en') ?: 'Hiba • প্রতিবেশী সহযোগিতা' }}</span>
         </div>
       </a>
     </div>
 
     <nav aria-label="প্রধান নেভিগেশন" class="hidden lg:flex items-center gap-6">
-      @foreach ([
-        ['home', 'হোম'],
-        ['listings.explore', 'উপহার খুঁজুন'],
-        ['wishes.index', 'উইশলিস্ট'],
-        ['hubs.index', 'সেফ হাব'],
-        ['pages.how', 'কিভাবে কাজ করে'],
-      ] as [$r, $label])
+      @php
+        $navLinks = collect(settings('nav.links') ?? [])
+            ->filter(fn ($l) => ($l['visible'] ?? true) && Route::has($l['route'] ?? ''))
+            ->values();
+        if ($navLinks->isEmpty()) {
+            $navLinks = collect([
+                ['route' => 'home', 'label' => 'হোম'],
+                ['route' => 'listings.explore', 'label' => 'উপহার খুঁজুন'],
+                ['route' => 'wishes.index', 'label' => 'উইশলিস্ট'],
+                ['route' => 'hubs.index', 'label' => 'সেফ হাব'],
+                ['route' => 'pages.how', 'label' => 'কিভাবে কাজ করে'],
+            ]);
+        }
+        $menuPages = \App\Models\CmsPage::inMenu();
+      @endphp
+      @foreach ($navLinks as $link)
+        @php([$r, $label] = [$link['route'], $link['label']])
         @if (Route::has($r))
           <a href="{{ route($r) }}" @if ($active === $r) aria-current="page" @endif
              class="font-label text-label-lg py-1 border-b-2 {{ $active === $r ? 'text-primary border-primary' : 'text-on-surface-variant border-transparent hover:text-primary' }}">{{ $label }}</a>
         @endif
+      @endforeach
+      @foreach ($menuPages as $menuPage)
+        <a href="{{ route('cms.show', $menuPage->slug) }}"
+           class="font-label text-label-lg py-1 border-b-2 {{ request()->is('p/'.$menuPage->slug) ? 'text-primary border-primary' : 'text-on-surface-variant border-transparent hover:text-primary' }}">{{ $menuPage->menuLabel() }}</a>
       @endforeach
     </nav>
 
@@ -35,12 +49,7 @@
         <a href="{{ route('dashboard') }}" class="hidden sm:inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
           <span class="material-symbols-outlined">dashboard</span><span>ড্যাশবোর্ড</span>
         </a>
-        <form method="POST" action="{{ route('logout') }}" class="inline">
-          @csrf
-          <button type="submit" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-            <span class="material-symbols-outlined">logout</span><span>বের হন</span>
-          </button>
-        </form>
+        @include('partials.user-menu')
       @else
         <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
           <span class="material-symbols-outlined">login</span><span>প্রবেশ করুন</span>

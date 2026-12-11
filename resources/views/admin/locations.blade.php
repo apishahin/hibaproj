@@ -37,7 +37,12 @@
     </form>
 
     <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-2">
-      <h2 class="font-headline text-title-md text-on-surface">বিভাগসমূহ</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-headline text-title-md text-on-surface">বিভাগসমূহ</h2>
+        <a href="{{ route('admin.locations.manage') }}" class="inline-flex items-center gap-1.5 bg-primary text-on-primary rounded-xl px-4 py-2 font-label text-label-md">
+          <span class="material-symbols-outlined text-[18px]">edit_location_alt</span> লোকেশন যোগ/সম্পাদনা
+        </a>
+      </div>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
         @foreach ($divisions as $division)
           <div class="bg-surface-container rounded-lg p-3">

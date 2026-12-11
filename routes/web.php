@@ -1,12 +1,22 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Api\ApiController;
+use App\Http\Controllers\Api\TokenController;
+use App\Http\Controllers\Admin\CmsPageController as AdminCmsPageController;
+use App\Http\Controllers\Admin\ListingReviewController;
+use App\Http\Controllers\Admin\LocationController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\CmsPageController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DonationController;
+use App\Http\Controllers\Payment\PaymentController;
 use App\Http\Controllers\HandoverController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpactController;
@@ -32,6 +42,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/explore', [ListingController::class, 'explore'])->name('listings.explore');
 
+// পেমেন্ট গেটওয়ের ওয়েবহুক/কলব্যাক — লগইন ছাড়াই (গেটওয়ে নিজেই কল করে)
+Route::match(['get', 'post'], '/payment/{gateway}/callback', [PaymentController::class, 'callback'])
+    ->whereIn('gateway', ['bkash', 'sslcommerz'])
+    ->name('payment.callback');
+
 Route::get('/wishes', [WishController::class, 'index'])->name('wishes.index');
 Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
 Route::get('/campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
@@ -43,6 +58,9 @@ Route::get('/safe-hubs/{hub}', [SafeHubController::class, 'show'])->name('hubs.s
 Route::get('/safety', [SafetyController::class, 'index'])->name('safety.index');
 Route::get('/pages/how-it-works', [LegalController::class, 'how'])->name('pages.how');
 Route::get('/legal/{page}', [LegalController::class, 'show'])->name('legal.show');
+// সংক্ষিপ্ত অ্যালিয়াস — ফুটার/পুরোনো লিংকে ব্যবহৃত
+Route::get('/terms', [LegalController::class, 'show'])->defaults('page', 'terms')->name('legal.terms');
+Route::get('/privacy', [LegalController::class, 'show'])->defaults('page', 'privacy')->name('legal.privacy');
 Route::get('/volunteer/apply', [VolunteerController::class, 'create'])->name('volunteer.create');
 Route::post('/volunteer/apply', [VolunteerController::class, 'store'])->name('volunteer.store');
 
@@ -54,8 +72,13 @@ Route::post('/volunteer/apply', [VolunteerController::class, 'store'])->name('vo
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::get('/login/otp', [OtpLoginController::class, 'show'])->name('otp.form');
+    Route::post('/login/otp', [OtpLoginController::class, 'send'])->name('otp.send');
+    Route::get('/login/otp/verify', [OtpLoginController::class, 'verifyForm'])->name('otp.verify.form');
+    Route::post('/login/otp/verify', [OtpLoginController::class, 'verify'])->name('otp.verify');
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+    Route::post('/register/otp', [RegisterController::class, 'sendOtp'])->name('register.otp');
     Route::get('/forgot-password', [PasswordController::class, 'requestForm'])->name('password.request');
     Route::post('/forgot-password', [PasswordController::class, 'sendLink'])->name('password.email');
     Route::get('/reset-password/{token}', [PasswordController::class, 'resetForm'])->name('password.reset');
@@ -90,6 +113,13 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/donate', [DonationController::class, 'create'])->name('donations.create');
     Route::post('/donate', [DonationController::class, 'store'])->name('donations.store');
+    Route::get('/donations/{donation:reference}', [DonationController::class, 'show'])->name('donations.show');
+
+    // পেমেন্ট (ডেমো/স্যান্ডবক্স + ভবিষ্যতের লাইভ গেটওয়ে)
+    Route::get('/payment/{donation:reference}/start', [PaymentController::class, 'start'])->name('payments.start');
+    Route::get('/payment/{donation:reference}/demo', [PaymentController::class, 'demo'])->name('payment.demo.show');
+    Route::post('/payment/{donation:reference}/confirm', [PaymentController::class, 'confirm'])->name('payment.demo.confirm');
+
 
     Route::get('/stories/create', [StoryController::class, 'create'])->name('stories.create');
     Route::post('/stories', [StoryController::class, 'store'])->name('stories.store');
@@ -124,12 +154,43 @@ Route::middleware('auth')->group(function () {
 /* পাবলিক বিস্তারিত — স্ট্যাটিক রুটগুলোর পরে নিবন্ধিত, যাতে /gifts/create কনফ্লিক্ট না করে */
 Route::get('/gifts/{listing}', [ListingController::class, 'show'])->name('listings.show');
 
+/* অ্যাডমিন-নির্মিত পেজ */
+Route::get('/p/{page}', [CmsPageController::class, 'show'])->name('cms.show');
+
 /*
 |--------------------------------------------------------------------------
 | প্রশাসন
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->name('admin.')->group(function () {
+    /* ---- সেটিংস (অ্যাডমিন) ---- */
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.group');
+
+    /* ---- উপহার পর্যালোচনা: যাচাই / সংশোধন / অনুমোদন (অ্যাডমিন + মোডারেটর) ---- */
+    Route::get('/review', [ListingReviewController::class, 'queue'])->name('review.queue');
+    Route::get('/review/{listing}', [ListingReviewController::class, 'show'])->name('review.show');
+    Route::post('/review/{listing}/approve', [ListingReviewController::class, 'approve'])->name('review.approve');
+    Route::post('/review/{listing}/reject', [ListingReviewController::class, 'reject'])->name('review.reject');
+    Route::post('/review/{listing}/changes', [ListingReviewController::class, 'requestChanges'])->name('review.changes');
+    Route::post('/review/{listing}', [ListingReviewController::class, 'update'])->name('review.update');
+    Route::post('/review/{listing}/featured', [ListingReviewController::class, 'toggleFeatured'])->name('review.featured');
+
+    /* ---- পেজ (CMS) ---- */
+    Route::get('/cms/pages', [AdminCmsPageController::class, 'index'])->name('cms.pages.index');
+    Route::get('/cms/pages/create', [AdminCmsPageController::class, 'create'])->name('cms.pages.create');
+    Route::post('/cms/pages', [AdminCmsPageController::class, 'store'])->name('cms.pages.store');
+    Route::get('/cms/pages/{page}/edit', [AdminCmsPageController::class, 'edit'])->name('cms.pages.edit');
+    Route::post('/cms/pages/{page}', [AdminCmsPageController::class, 'update'])->name('cms.pages.update');
+    Route::post('/cms/pages/{page}/delete', [AdminCmsPageController::class, 'destroy'])->name('cms.pages.destroy');
+
+    /* ---- ভূমিকা ও অনুমতি ---- */
+    Route::get('/roles', [RoleController::class, 'index'])->name('roles')
+        ->middleware('permission:roles.manage');
+    Route::post('/roles/{role}', [RoleController::class, 'update'])->name('roles.update')
+        ->middleware('permission:roles.manage');
+    Route::post('/users/{user}/roles', [RoleController::class, 'assign'])->name('users.roles')
+        ->middleware('permission:roles.manage');
+
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/analytics', [AdminController::class, 'analytics'])->name('analytics');
     Route::get('/moderation', [AdminController::class, 'moderation'])->name('moderation');
@@ -148,6 +209,10 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/categories', [AdminController::class, 'categories'])->name('categories');
     Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
     Route::get('/locations', [AdminController::class, 'locations'])->name('locations');
+    Route::get('/locations/manage', [LocationController::class, 'index'])->name('locations.manage');
+    Route::post('/locations', [LocationController::class, 'store'])->name('locations.store');
+    Route::post('/locations/{level}/{id}/toggle', [LocationController::class, 'toggle'])->name('locations.toggle');
+    Route::post('/locations/{level}/{id}/delete', [LocationController::class, 'destroy'])->name('locations.destroy');
     Route::post('/locations/settings', [AdminController::class, 'locationSettings'])->name('locations.settings');
     Route::get('/audit-logs', [AdminController::class, 'auditLogs'])->name('audit-logs');
     Route::get('/pages-ads', [AdminController::class, 'pagesAds'])->name('pages-ads');
@@ -157,4 +222,26 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/settings/mail', [AdminController::class, 'settingsMail'])->name('settings.mail');
     Route::get('/settings/storage', [AdminController::class, 'settingsStorage'])->name('settings.storage');
     Route::get('/settings/system', [AdminController::class, 'settingsSystem'])->name('settings.system');
+
+    /* গ্রুপভিত্তিক সেটিংস — নির্দিষ্ট রুটগুলোর পরে, যাতে /settings/system কনফ্লিক্ট না করে */
+    Route::get('/settings/{group}', [SettingsController::class, 'index'])->name('settings.group');
+    Route::post('/settings/{group}', [SettingsController::class, 'update'])->name('settings.update');
+});
+
+/*
+|--------------------------------------------------------------------------
+| API (Sanctum টোকেন) — অ্যাডমিন সেটিংসে চালু/বন্ধ
+|--------------------------------------------------------------------------
+*/
+Route::middleware('auth:sanctum')->prefix('api/v1')->name('api.')->group(function () {
+    Route::get('/me', [ApiController::class, 'me'])->name('me');
+    Route::get('/listings', [ApiController::class, 'listings'])->name('listings');
+    Route::get('/listings/{id}', [ApiController::class, 'listing'])->name('listing');
+});
+
+/* সদস্যের টোকেন ব্যবস্থাপনা (ওয়েব সেশন) */
+Route::middleware('auth')->prefix('settings/api-tokens')->name('api.tokens.')->group(function () {
+    Route::get('/', [TokenController::class, 'index'])->name('index');
+    Route::post('/', [TokenController::class, 'store'])->name('store');
+    Route::post('/{token}/delete', [TokenController::class, 'destroy'])->name('destroy');
 });

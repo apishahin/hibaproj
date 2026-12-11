@@ -25,7 +25,7 @@ return new class extends Migration
             $table->foreignId('union_id')->nullable()->constrained('unions')->nullOnDelete();
             $table->foreignId('preferred_hub_id')->nullable()->constrained('safe_hubs')->nullOnDelete();
             $table->string('address_note')->nullable();
-            $table->enum('status', ['pending', 'approved', 'reserved', 'handed_over', 'rejected', 'withdrawn'])
+            $table->enum('status', ['pending', 'approved', 'changes_requested', 'reserved', 'handed_over', 'rejected', 'withdrawn'])
                 ->default('pending');
             $table->text('rejection_reason')->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();

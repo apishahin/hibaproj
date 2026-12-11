@@ -26,9 +26,11 @@
         <x-form.field name="custom_amount" label="কাস্টম পরিমাণ (BDT)" type="number" hint="উপরের কোনোটি না চাইলে এখানে লিখুন — সার্ভারে amount হিসেবে পাঠানো হবে।" />
       </fieldset>
 
-      <x-form.field name="gateway" label="পেমেন্ট মাধ্যম" type="select" required>
+      <x-form.field name="gateway" label="পেমেন্ট মাধ্যম" type="select" required
+                    hint="{{ $liveMode ? 'লাইভ গেটওয়ে চালু আছে।' : 'এখন স্যান্ডবক্স (ডেমো) মোডে — কোনো বাস্তব টাকা কাটবে না।' }}">
         <option value="bkash">বিকাশ</option>
         <option value="sslcommerz">SSLCommerz (কার্ড/নেট ব্যাংকিং)</option>
+        <option value="manual">বিকাশে সরাসরি পাঠাব (ম্যানুয়াল যাচাই)</option>
       </x-form.field>
 
       <x-form.field name="campaign_id" label="ক্যাম্পেইন (ঐচ্ছিক)" type="select">

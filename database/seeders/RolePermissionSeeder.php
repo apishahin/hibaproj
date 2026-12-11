@@ -20,6 +20,7 @@ class RolePermissionSeeder extends Seeder
             'donations.view', 'donations.refund',
             'volunteers.approve', 'users.suspend', 'users.manage',
             'settings.manage', 'audit.view',
+            'listings.edit', 'cms.manage', 'roles.manage',
         ];
 
         foreach ($permissions as $p) {
@@ -29,8 +30,9 @@ class RolePermissionSeeder extends Seeder
         $roles = [
             'super-admin' => $permissions,
             'moderator' => [
-                'listings.approve', 'listings.reject', 'listings.feature',
+                'listings.approve', 'listings.reject', 'listings.feature', 'listings.edit',
                 'wishes.moderate', 'stories.moderate', 'reports.handle', 'audit.view',
+                'cms.manage',
             ],
             'mediator' => ['handovers.mediate', 'handovers.verify', 'reports.handle'],
             'member' => [],

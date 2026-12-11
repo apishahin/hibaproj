@@ -52,7 +52,20 @@
               <td class="px-4 py-3 tabular-nums"><?php echo e($user->phone); ?><br><span class="text-on-surface-variant text-body-xs"><?php echo e($user->email ?? '—'); ?></span></td>
               <td class="px-4 py-3"><?php echo e($user->district->name_bn ?? '—'); ?></td>
               <td class="px-4 py-3">
-                <?php $__currentLoopData = $user->getRoleNames(); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $r): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if (isset($component)) { $__componentOriginalc07a8b4be83d597c8cc2ec475a18cbe0 = $component; } ?>
+                <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('roles.manage')): ?>
+                  <form method="POST" action="<?php echo e(route('admin.users.roles', $user)); ?>" class="flex flex-wrap items-center gap-1">
+                    <?php echo csrf_field(); ?>
+                    <?php $__currentLoopData = $roles ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $roleName): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                      <label class="inline-flex items-center gap-1 rounded-lg bg-surface-container px-1.5 py-0.5 font-label text-label-sm text-on-surface">
+                        <input type="checkbox" name="roles[]" value="<?php echo e($roleName); ?>" <?php if($user->hasRole($roleName)): echo 'checked'; endif; ?> class="w-3 h-3 rounded border-outline text-primary">
+                        <?php echo e($roleName); ?>
+
+                      </label>
+                    <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                    <button class="rounded-lg bg-primary text-on-primary px-2 py-1 font-label text-label-sm">সংরক্ষণ</button>
+                  </form>
+                <?php else: ?>
+                  <?php $__currentLoopData = $user->getRoleNames(); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $r): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if (isset($component)) { $__componentOriginalc07a8b4be83d597c8cc2ec475a18cbe0 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalc07a8b4be83d597c8cc2ec475a18cbe0 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.status-chip','data' => ['tone' => 'neutral']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('status-chip'); ?>
@@ -71,6 +84,7 @@
 <?php $component = $__componentOriginalc07a8b4be83d597c8cc2ec475a18cbe0; ?>
 <?php unset($__componentOriginalc07a8b4be83d597c8cc2ec475a18cbe0); ?>
 <?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                <?php endif; ?>
               </td>
               <td class="px-4 py-3 tabular-nums"><?php echo e($user->listings_count); ?></td>
               <td class="px-4 py-3">

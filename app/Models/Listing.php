@@ -19,6 +19,7 @@ class Listing extends Model
         'approved' => 'অনুমোদিত',
         'reserved' => 'সংরক্ষিত',
         'handed_over' => 'হস্তান্তর সম্পন্ন',
+        'changes_requested' => 'সংশোধন প্রয়োজন',
         'rejected' => 'প্রত্যাখ্যাত',
         'withdrawn' => 'প্রত্যাহৃত',
     ];
@@ -90,6 +91,25 @@ class Listing extends Model
     public function upazila(): BelongsTo
     {
         return $this->belongsTo(Upazila::class);
+    }
+
+    /** কার্ডে দেখানোর ছবি — থাম্বনেইল থাকলে সেটি, নাহলে মূল ছবি */
+    public function thumbUrl(): ?string
+    {
+        $path = $this->thumb_path ?: ($this->photos[0] ?? null);
+
+        return $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null;
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ListingReview::class)->latest();
+    }
+
+    /** পুরোনো কোডে '$listing->hub' নামে ব্যবহার হয়েছে — সমার্থক */
+    public function hub(): BelongsTo
+    {
+        return $this->preferredHub();
     }
 
     public function preferredHub(): BelongsTo
