@@ -4,7 +4,7 @@
   <div class="space-y-6">
     <div class="flex flex-wrap gap-2">
       @foreach ($groups as $key => $g)
-        <a href="{{ route('admin.settings.group', $key) }}"
+        <a href="{{ url('/admin/settings/' . $key) }}"
            class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border transition-colors
                   {{ $key === $group ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container' }}">
           <span class="material-symbols-outlined text-[18px]">{{ $g['icon'] }}</span> {{ $g['label'] }}
@@ -12,7 +12,7 @@
       @endforeach
     </div>
 
-    <form method="POST" action="{{ route('admin.settings.update', $group) }}" class="space-y-6">
+    <form method="POST" action="{{ url('/admin/settings/' . $group) }}" class="space-y-6">
       @csrf
 
       {{-- হেডার নেভিগেশন --}}

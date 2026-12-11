@@ -1,5 +1,18 @@
 <?php $__env->startSection('content'); ?>
   <div class="space-y-6">
+    <div class="flex flex-wrap gap-2">
+      <?php $__currentLoopData = $groups; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $g): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+        <a href="<?php echo e(url('/admin/settings/' . $key)); ?>"
+           class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border transition-colors
+                  <?php echo e($key === ($group ?? '') ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container'); ?>">
+          <span class="material-symbols-outlined text-[18px]"><?php echo e($g['icon']); ?></span> <?php echo e($g['label']); ?>
+
+        </a>
+      <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+      <span class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border bg-primary text-on-primary border-primary">
+        <span class="material-symbols-outlined text-[18px]">health_and_safety</span> সিস্টেম হেলথ
+      </span>
+    </div>
     <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
       <h2 class="font-headline text-title-md text-on-surface">সিস্টেম হেলথ</h2>
       <?php $__currentLoopData = $checks; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as [$label, $state, $note]): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>

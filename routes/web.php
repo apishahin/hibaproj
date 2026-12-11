@@ -224,8 +224,10 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/settings/system', [AdminController::class, 'settingsSystem'])->name('settings.system');
 
     /* গ্রুপভিত্তিক সেটিংস — নির্দিষ্ট রুটগুলোর পরে, যাতে /settings/system কনফ্লিক্ট না করে */
-    Route::get('/settings/{group}', [SettingsController::class, 'index'])->name('settings.group');
-    Route::post('/settings/{group}', [SettingsController::class, 'update'])->name('settings.update');
+    Route::get('/settings/{group}', [SettingsController::class, 'index'])
+        ->where('group', '[a-z_]+')->name('settings.group');
+    Route::match(['post', 'put', 'patch'], '/settings/{group}', [SettingsController::class, 'update'])
+        ->where('group', '[a-z_]+')->name('settings.update');
 });
 
 /*

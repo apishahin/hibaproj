@@ -323,7 +323,7 @@ class AdminController extends Controller
 
     public function settingsLogin()
     {
-        return redirect()->route('admin.settings.group', 'general');
+        return redirect()->to(url('/admin/settings/general'));
     }
 
     public function settingsLoginOld()
@@ -336,7 +336,7 @@ class AdminController extends Controller
 
     public function settingsMail()
     {
-        return redirect()->route('admin.settings.group', 'payment');
+        return redirect()->to(url('/admin/settings/payment'));
     }
 
     public function settingsMailOld()
@@ -349,7 +349,7 @@ class AdminController extends Controller
 
     public function settingsStorage()
     {
-        return redirect()->route('admin.settings.group', 'features');
+        return redirect()->to(url('/admin/settings/features'));
     }
 
     public function settingsStorageOld()
@@ -372,6 +372,8 @@ class AdminController extends Controller
                 ['মেইল', 'সবুজ', 'SMTP কনফিগার করা'],
                 ['ক্যাশ', 'সবুজ', 'file ড্রাইভার'],
             ],
+            'group' => 'system',
+            'groups' => \App\Http\Controllers\Admin\SettingsController::GROUPS,
         ]);
     }
 }

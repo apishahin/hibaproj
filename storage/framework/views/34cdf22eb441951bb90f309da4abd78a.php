@@ -2,7 +2,7 @@
   <div class="space-y-6">
     <div class="flex flex-wrap gap-2">
       <?php $__currentLoopData = $groups; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $g): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-        <a href="<?php echo e(route('admin.settings.group', $key)); ?>"
+        <a href="<?php echo e(url('/admin/settings/' . $key)); ?>"
            class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border transition-colors
                   <?php echo e($key === $group ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container'); ?>">
           <span class="material-symbols-outlined text-[18px]"><?php echo e($g['icon']); ?></span> <?php echo e($g['label']); ?>
@@ -11,7 +11,7 @@
       <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
     </div>
 
-    <form method="POST" action="<?php echo e(route('admin.settings.update', $group)); ?>"
+    <form method="POST" action="<?php echo e(url('/admin/settings/' . $group)); ?>"
           class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
       <?php echo csrf_field(); ?>
       <div class="pb-3 border-b border-outline-variant">

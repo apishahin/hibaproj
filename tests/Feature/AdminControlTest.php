@@ -37,7 +37,7 @@ class AdminControlTest extends TestCase
                 'site_logo_icon' => 'volunteer_activism',
                 'site_support_phone' => '01711111111',
                 'site_support_email' => 'help@hiba.test',
-            ])->assertRedirect(route('admin.settings.group', 'general'));
+            ])->assertRedirect('/admin/settings/general');
 
         $this->assertSame('হীবা ফাউন্ডেশন', setting('site.name'));
         $this->assertDatabaseHas('audit_logs', ['action' => 'settings.updated']);
@@ -50,7 +50,7 @@ class AdminControlTest extends TestCase
                 'hero' => ['visible' => '1', 'order' => 5],
                 'featured' => ['order' => 1],
                 'campaign' => ['visible' => '1', 'order' => 2],
-            ]])->assertRedirect(route('admin.settings.group', 'home'));
+            ]])->assertRedirect('/admin/settings/home');
 
         $sections = collect(Settings::get('home.sections'))->keyBy('key');
 
@@ -74,7 +74,7 @@ class AdminControlTest extends TestCase
                     ['label' => 'আমার ড্যাশবোর্ড', 'route' => 'dashboard', 'icon' => 'dashboard', 'role' => '', 'visible' => '1'],
                 ],
                 'show_language' => '1',
-            ])->assertRedirect(route('admin.settings.group', 'menu'));
+            ])->assertRedirect('/admin/settings/menu');
 
         $this->assertCount(2, Settings::get('nav.links'));
         $this->assertSame('আমার ড্যাশবোর্ড', Settings::get('usermenu.items')[0]['label']);
@@ -262,5 +262,33 @@ class AdminControlTest extends TestCase
         $fresh = $listing->fresh();
         $this->assertSame('pending', $fresh->status);
         $this->assertNull($fresh->changes_requested_at);
+    }
+
+    public function test_every_settings_tab_links_to_a_working_page_and_saves(): void
+    {
+        $admin = $this->admin();
+        $groups = array_keys(\App\Http\Controllers\Admin\SettingsController::GROUPS);
+
+        foreach ($groups as $group) {
+            $this->actingAs($admin)->get('/admin/settings/' . $group)
+                ->assertOk()
+                ->assertSee('/admin/settings/' . $group, false);
+
+            $this->actingAs($admin)->get('/admin/settings')->assertOk()
+                ->assertSee('/admin/settings/' . $group, false);
+        }
+
+        // সিস্টেম হেলথ পেজেও ট্যাব স্ট্রিপ থাকতে হবে
+        $this->actingAs($admin)->get('/admin/settings/system')->assertOk()
+            ->assertSee('/admin/settings/otp', false);
+
+        // PUT ও POST দুটোই কাজ করে (ফর্ম POST + _method=PUT পাঠায়)
+        $this->actingAs($admin)->post('/admin/settings/general', ['site_name' => 'হীবা নেটওয়ার্ক'])
+            ->assertRedirect('/admin/settings/general');
+        $this->assertSame('হীবা নেটওয়ার্ক', \App\Support\Settings::get('site.name'));
+
+        $this->actingAs($admin)->put('/admin/settings/general', ['site_name' => 'হীবা'])
+            ->assertRedirect('/admin/settings/general');
+        $this->assertSame('হীবা', \App\Support\Settings::get('site.name'));
     }
 }

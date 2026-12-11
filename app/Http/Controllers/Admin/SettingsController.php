@@ -189,7 +189,7 @@ class SettingsController extends Controller
             Settings::put('home.sections', $rows, 'home');
             AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'home']);
 
-            return redirect()->route('admin.settings.group', 'home')->with('status', 'হোম সেকশনের ক্রম ও দৃশ্যমানতা সংরক্ষিত হয়েছে।');
+            return redirect()->to(url('/admin/settings/home'))->with('status', 'হোম সেকশনের ক্রম ও দৃশ্যমানতা সংরক্ষিত হয়েছে।');
         }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'menu') {
@@ -214,7 +214,7 @@ class SettingsController extends Controller
             \Illuminate\Support\Facades\Cache::forget('cms.menu');
             AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'menu']);
 
-            return redirect()->route('admin.settings.group', 'menu')->with('status', 'মেনু ও লিংক সংরক্ষিত হয়েছে।');
+            return redirect()->to(url('/admin/settings/menu'))->with('status', 'মেনু ও লিংক সংরক্ষিত হয়েছে।');
         }
 
         $fields = self::GROUPS[$group]['fields'];
@@ -236,7 +236,7 @@ class SettingsController extends Controller
 
         AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => $group, 'values' => $saved]);
 
-        return redirect()->route('admin.settings.group', $group)
+        return redirect()->to(url('/admin/settings/' . $group))
             ->with('status', self::GROUPS[$group]['label'].' সেটিংস সংরক্ষিত হয়েছে।');
     }
 }
