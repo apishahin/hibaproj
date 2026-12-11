@@ -151,6 +151,18 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:handovers.mediate');
 });
 
+/* অবস্থান — অটো-ডিটেকশন ও ক্যাসকেড (পাবলিক, auth ছাড়াই) */
+Route::prefix('location')->name('location.')->controller(\App\Http\Controllers\LocationController::class)->group(function () {
+    Route::get('/current', 'current')->name('current');
+    Route::post('/detect', 'detect')->name('detect');
+    Route::post('/set', 'set')->name('set');
+    Route::get('/search', 'search')->name('search');
+    Route::get('/divisions', 'divisions')->name('divisions');
+    Route::get('/districts/{division}', 'districts')->name('districts');
+    Route::get('/upazilas/{district}', 'upazilas')->name('upazilas');
+    Route::get('/unions/{upazila}', 'unions')->name('unions');
+});
+
 /* পাবলিক বিস্তারিত — স্ট্যাটিক রুটগুলোর পরে নিবন্ধিত, যাতে /gifts/create কনফ্লিক্ট না করে */
 Route::get('/gifts/{listing}', [ListingController::class, 'show'])->name('listings.show');
 

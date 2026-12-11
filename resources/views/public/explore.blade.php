@@ -17,7 +17,7 @@
         </div>
         <div class="sm:pt-6">
           <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-            <span class="material-symbols-outlined">search</span><span>খুঁজুন</span>
+            <span class="material-symbols-outlined">search</span><span>{{ __t('খুঁজুন') }}</span>
           </button>
         </div>
       </div>
@@ -32,7 +32,7 @@
           @foreach ($categories as $category)
             <a href="{{ route('listings.explore', array_merge($filters, ['category' => $category->slug])) }}"
                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-md border {{ ($filters['category'] ?? null) === $category->slug ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container' }}">
-              <span class="material-symbols-outlined text-[16px]">{{ $category->icon }}</span> {{ $category->name_bn }}
+              <span class="material-symbols-outlined text-[16px]">{{ $category->icon }}</span> {{ app()->getLocale() === 'en' && $category->name_en ? $category->name_en : $category->name_bn }}
             </a>
           @endforeach
         </div>
@@ -40,29 +40,29 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="space-y-1.5">
-          <label for="district" class="block font-label text-label-md text-on-surface">জেলা</label>
+          <label for="district" class="block font-label text-label-md text-on-surface">{{ __t('জেলা') }}</label>
           <select id="district" name="district" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value="">সব জেলা</option>
+            <option value="">{{ __t('সব জেলা') }}</option>
             @foreach ($districts as $district)
-              <option value="{{ $district->id }}" @selected((string) ($filters['district'] ?? '') === (string) $district->id)>{{ $district->name_bn }}</option>
+              <option value="{{ $district->id }}" @selected((string) ($filters['district'] ?? '') === (string) $district->id)>{{ app()->getLocale() === 'en' && $district->name_en ? $district->name_en : $district->name_bn }}</option>
             @endforeach
           </select>
         </div>
         <div class="space-y-1.5">
-          <label for="condition" class="block font-label text-label-md text-on-surface">অবস্থা</label>
+          <label for="condition" class="block font-label text-label-md text-on-surface">{{ __t('অবস্থা') }}</label>
           <select id="condition" name="condition" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value="">যেকোনো অবস্থা</option>
+            <option value="">{{ __t('যেকোনো অবস্থা') }}</option>
             @foreach (\App\Models\Listing::CONDITIONS as $key => $label)
               <option value="{{ $key }}" @selected(($filters['condition'] ?? '') === $key)>{{ $label }}</option>
             @endforeach
           </select>
         </div>
         <div class="space-y-1.5">
-          <label for="sort" class="block font-label text-label-md text-on-surface">সাজান</label>
+          <label for="sort" class="block font-label text-label-md text-on-surface">{{ __t('সাজান') }}</label>
           <select id="sort" name="sort" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value="recent" @selected(($filters['sort'] ?? 'recent') === 'recent')>সাম্প্রতিক</option>
-            <option value="popular" @selected(($filters['sort'] ?? '') === 'popular')>জনপ্রিয়</option>
-            <option value="nearby" @selected(($filters['sort'] ?? '') === 'nearby')>এলাকা অনুযায়ী</option>
+            <option value="recent" @selected(($filters['sort'] ?? 'recent') === 'recent')>{{ __t('সাম্প্রতিক') }}</option>
+            <option value="popular" @selected(($filters['sort'] ?? '') === 'popular')>{{ __t('জনপ্রিয়') }}</option>
+            <option value="nearby" @selected(($filters['sort'] ?? '') === 'nearby')>{{ __t('এলাকা অনুযায়ী') }}</option>
           </select>
         </div>
       </div>

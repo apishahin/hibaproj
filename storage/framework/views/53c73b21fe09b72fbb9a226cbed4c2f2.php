@@ -11,6 +11,7 @@
       <span class="hidden sm:inline-flex items-center gap-1.5 bg-primary-fixed text-on-primary-fixed rounded-full px-3 py-1 font-label text-label-md">
         <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span> প্রশাসক
       </span>
+      <?php echo $__env->make('partials.locale-switcher', ['context' => 'admin'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
       <a href="<?php echo e(route('home')); ?>" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container"><span class="material-symbols-outlined">public</span></a>
       <form method="POST" action="<?php echo e(route('logout')); ?>">
         <?php echo csrf_field(); ?>

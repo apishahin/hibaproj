@@ -15,7 +15,7 @@
         </div>
         <div class="sm:pt-6">
           <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-            <span class="material-symbols-outlined">search</span><span>খুঁজুন</span>
+            <span class="material-symbols-outlined">search</span><span><?php echo e(__t('খুঁজুন')); ?></span>
           </button>
         </div>
       </div>
@@ -30,7 +30,7 @@
           <?php $__currentLoopData = $categories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $category): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
             <a href="<?php echo e(route('listings.explore', array_merge($filters, ['category' => $category->slug]))); ?>"
                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-md border <?php echo e(($filters['category'] ?? null) === $category->slug ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container'); ?>">
-              <span class="material-symbols-outlined text-[16px]"><?php echo e($category->icon); ?></span> <?php echo e($category->name_bn); ?>
+              <span class="material-symbols-outlined text-[16px]"><?php echo e($category->icon); ?></span> <?php echo e(app()->getLocale() === 'en' && $category->name_en ? $category->name_en : $category->name_bn); ?>
 
             </a>
           <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
@@ -39,29 +39,29 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="space-y-1.5">
-          <label for="district" class="block font-label text-label-md text-on-surface">জেলা</label>
+          <label for="district" class="block font-label text-label-md text-on-surface"><?php echo e(__t('জেলা')); ?></label>
           <select id="district" name="district" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value="">সব জেলা</option>
+            <option value=""><?php echo e(__t('সব জেলা')); ?></option>
             <?php $__currentLoopData = $districts; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $district): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-              <option value="<?php echo e($district->id); ?>" <?php if((string) ($filters['district'] ?? '') === (string) $district->id): echo 'selected'; endif; ?>><?php echo e($district->name_bn); ?></option>
+              <option value="<?php echo e($district->id); ?>" <?php if((string) ($filters['district'] ?? '') === (string) $district->id): echo 'selected'; endif; ?>><?php echo e(app()->getLocale() === 'en' && $district->name_en ? $district->name_en : $district->name_bn); ?></option>
             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
           </select>
         </div>
         <div class="space-y-1.5">
-          <label for="condition" class="block font-label text-label-md text-on-surface">অবস্থা</label>
+          <label for="condition" class="block font-label text-label-md text-on-surface"><?php echo e(__t('অবস্থা')); ?></label>
           <select id="condition" name="condition" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value="">যেকোনো অবস্থা</option>
+            <option value=""><?php echo e(__t('যেকোনো অবস্থা')); ?></option>
             <?php $__currentLoopData = \App\Models\Listing::CONDITIONS; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
               <option value="<?php echo e($key); ?>" <?php if(($filters['condition'] ?? '') === $key): echo 'selected'; endif; ?>><?php echo e($label); ?></option>
             <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
           </select>
         </div>
         <div class="space-y-1.5">
-          <label for="sort" class="block font-label text-label-md text-on-surface">সাজান</label>
+          <label for="sort" class="block font-label text-label-md text-on-surface"><?php echo e(__t('সাজান')); ?></label>
           <select id="sort" name="sort" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value="recent" <?php if(($filters['sort'] ?? 'recent') === 'recent'): echo 'selected'; endif; ?>>সাম্প্রতিক</option>
-            <option value="popular" <?php if(($filters['sort'] ?? '') === 'popular'): echo 'selected'; endif; ?>>জনপ্রিয়</option>
-            <option value="nearby" <?php if(($filters['sort'] ?? '') === 'nearby'): echo 'selected'; endif; ?>>এলাকা অনুযায়ী</option>
+            <option value="recent" <?php if(($filters['sort'] ?? 'recent') === 'recent'): echo 'selected'; endif; ?>><?php echo e(__t('সাম্প্রতিক')); ?></option>
+            <option value="popular" <?php if(($filters['sort'] ?? '') === 'popular'): echo 'selected'; endif; ?>><?php echo e(__t('জনপ্রিয়')); ?></option>
+            <option value="nearby" <?php if(($filters['sort'] ?? '') === 'nearby'): echo 'selected'; endif; ?>><?php echo e(__t('এলাকা অনুযায়ী')); ?></option>
           </select>
         </div>
       </div>

@@ -1,6 +1,6 @@
 @php($pageTitle = $title ?? 'হীবা')
 <!DOCTYPE html>
-<html lang="bn" class="light">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" class="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

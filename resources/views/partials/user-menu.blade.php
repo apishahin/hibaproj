@@ -54,25 +54,22 @@
       <div class="border-t border-outline-variant py-1.5">
         @if ($isAdmin)
           <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-primary hover:bg-surface-container">
-            <span class="material-symbols-outlined text-[20px]">admin_panel_settings</span> প্রশাসনিক প্যানেল
-          </a>
+            <span class="material-symbols-outlined text-[20px]">{{ __t('admin_panel_settings') }}</span>{{ __t('প্রশাসনিক প্যানেল') }}</a>
         @endif
         @if ($isMediator)
           <a href="{{ route('mediator.desk') }}" class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
-            <span class="material-symbols-outlined text-[20px]">handshake</span> মধ্যস্থতাকারী ডেস্ক
-          </a>
+            <span class="material-symbols-outlined text-[20px]">{{ __t('handshake') }}</span>{{ __t('মধ্যস্থতাকারী ডেস্ক') }}</a>
         @endif
         <form method="POST" action="{{ route('logout') }}">
           @csrf
           <button class="w-full flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-error hover:bg-surface-container text-left">
-            <span class="material-symbols-outlined text-[20px]">logout</span> লগআউট
-          </button>
+            <span class="material-symbols-outlined text-[20px]">{{ __t('logout') }}</span>{{ __t('লগআউট') }}</button>
         </form>
       </div>
     </div>
   </div>
 @else
   <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg">
-    <span class="material-symbols-outlined">login</span><span>প্রবেশ করুন</span>
+    <span class="material-symbols-outlined">{{ __t('login') }}</span><span>{{ __t('প্রবেশ করুন') }}</span>
   </a>
 @endauth

@@ -1,6 +1,6 @@
 <?php ($pageTitle = $title ?? 'হীবা (Hiba)'); ?>
 <!DOCTYPE html>
-<html lang="bn" class="light">
+<html lang="<?php echo e(app()->getLocale()); ?>" dir="<?php echo e(app()->getLocale() === 'ar' ? 'rtl' : 'ltr'); ?>" class="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,6 +18,7 @@
   </main>
 
   <?php echo $__env->make('partials.public-footer', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+  <?php echo $__env->make('partials.location-picker', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 </body>
 </html>
 <?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/layouts/public.blade.php ENDPATH**/ ?>

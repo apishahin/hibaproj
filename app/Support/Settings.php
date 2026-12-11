@@ -13,6 +13,20 @@ class Settings
 {
     /** ডিফল্ট মান — ডাটাবেসে কিছু না থাকলে এগুলোই ব্যবহৃত হয় */
     public const DEFAULTS = [
+        // ---- অবস্থান / অটো-ডিটেকশন ----
+        'geo.autodetect' => '1',
+        'geo.provider' => 'ipapi',
+        'geo.default_upazila' => '',
+        'geo.ask_on_first_visit' => '1',
+
+        // ---- ভাষা ----
+        'lang.default' => 'bn',
+        'lang.available' => 'bn,en',
+        'lang.switcher_public' => '1',
+        'lang.switcher_admin' => '1',
+        'lang.auto_from_browser' => '1',
+        'lang.force' => '0',
+        'lang.en_fallback' => '1',
         // সাইট পরিচিতি
         'site.name' => 'হীবা',
         'site.tagline' => 'প্রতিবেশী সহযোগিতা',

@@ -122,6 +122,32 @@ class SettingsController extends Controller
                 'listings.review_note_required' => ['label' => 'প্রত্যাখ্যানে নোট বাধ্যতামূলক', 'type' => 'bool'],
             ],
         ],
+        'language' => [
+            'label' => 'ভাষা ও লোকেল',
+            'icon' => 'translate',
+            'fields' => [
+                'lang.default' => ['label' => 'ডিফল্ট ভাষা (bn / en)', 'type' => 'text'],
+                'lang.available' => ['label' => 'চালু ভাষাগুলো (কমা দিয়ে, যেমন bn,en)', 'type' => 'text'],
+                'lang.switcher_public' => ['label' => 'পাবলিক সাইটে ভাষা বদলানোর বাটন', 'type' => 'bool'],
+                'lang.switcher_admin' => ['label' => 'অ্যাডমিন প্যানেলে ভাষা বদলানোর বাটন', 'type' => 'bool'],
+                'lang.auto_from_browser' => ['label' => 'ব্রাউজারের ভাষা দেখে নিজে থেকে বেছে নাও', 'type' => 'bool'],
+                'lang.force' => ['label' => 'সবাইকে ডিফল্ট ভাষায় আটকে রাখো (বদলাতে পারবে না)', 'type' => 'bool'],
+                'lang.en_fallback' => ['label' => 'অনুবাদ না থাকলে বাংলা দেখাও', 'type' => 'bool'],
+                'lang.date_format_bn' => ['label' => 'তারিখের ফরম্যাট (বাংলা)', 'type' => 'text'],
+                'lang.date_format_en' => ['label' => 'তারিখের ফরম্যাট (English)', 'type' => 'text'],
+                'lang.timezone' => ['label' => 'টাইমজোন', 'type' => 'text'],
+            ],
+        ],
+        'geo' => [
+            'label' => 'অবস্থান ও অটো-ডিটেকশন',
+            'icon' => 'my_location',
+            'fields' => [
+                'geo.autodetect' => ['label' => 'আইপি থেকে অবস্থান নিজে থেকে ধরো', 'type' => 'bool'],
+                'geo.ask_on_first_visit' => ['label' => 'প্রথম ভিজিটে অবস্থান জিজ্ঞেস করো (GPS)', 'type' => 'bool'],
+                'geo.provider' => ['label' => 'IP সেবা (ipapi / ipwhois)', 'type' => 'text'],
+                'geo.default_upazila' => ['label' => 'ডিফল্ট উপজেলা আইডি (খালি = ঢাকা)', 'type' => 'text'],
+            ],
+        ],
     ];
 
     public function index(string $group = 'general')

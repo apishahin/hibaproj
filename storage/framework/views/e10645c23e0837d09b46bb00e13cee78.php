@@ -56,26 +56,23 @@
       <div class="border-t border-outline-variant py-1.5">
         <?php if($isAdmin): ?>
           <a href="<?php echo e(route('admin.dashboard')); ?>" class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-primary hover:bg-surface-container">
-            <span class="material-symbols-outlined text-[20px]">admin_panel_settings</span> প্রশাসনিক প্যানেল
-          </a>
+            <span class="material-symbols-outlined text-[20px]"><?php echo e(__t('admin_panel_settings')); ?></span><?php echo e(__t('প্রশাসনিক প্যানেল')); ?></a>
         <?php endif; ?>
         <?php if($isMediator): ?>
           <a href="<?php echo e(route('mediator.desk')); ?>" class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
-            <span class="material-symbols-outlined text-[20px]">handshake</span> মধ্যস্থতাকারী ডেস্ক
-          </a>
+            <span class="material-symbols-outlined text-[20px]"><?php echo e(__t('handshake')); ?></span><?php echo e(__t('মধ্যস্থতাকারী ডেস্ক')); ?></a>
         <?php endif; ?>
         <form method="POST" action="<?php echo e(route('logout')); ?>">
           <?php echo csrf_field(); ?>
           <button class="w-full flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-error hover:bg-surface-container text-left">
-            <span class="material-symbols-outlined text-[20px]">logout</span> লগআউট
-          </button>
+            <span class="material-symbols-outlined text-[20px]"><?php echo e(__t('logout')); ?></span><?php echo e(__t('লগআউট')); ?></button>
         </form>
       </div>
     </div>
   </div>
 <?php else: ?>
   <a href="<?php echo e(route('login')); ?>" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg">
-    <span class="material-symbols-outlined">login</span><span>প্রবেশ করুন</span>
+    <span class="material-symbols-outlined"><?php echo e(__t('login')); ?></span><span><?php echo e(__t('প্রবেশ করুন')); ?></span>
   </a>
 <?php endif; ?>
 <?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/partials/user-menu.blade.php ENDPATH**/ ?>

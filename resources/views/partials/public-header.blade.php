@@ -35,28 +35,35 @@
         @php([$r, $label] = [$link['route'], $link['label']])
         @if (Route::has($r))
           <a href="{{ route($r) }}" @if ($active === $r) aria-current="page" @endif
-             class="font-label text-label-lg py-1 border-b-2 {{ $active === $r ? 'text-primary border-primary' : 'text-on-surface-variant border-transparent hover:text-primary' }}">{{ $label }}</a>
+             class="font-label text-label-lg py-1 border-b-2 {{ $active === $r ? 'text-primary border-primary' : 'text-on-surface-variant border-transparent hover:text-primary' }}">{{ __t($label) }}</a>
         @endif
       @endforeach
       @foreach ($menuPages as $menuPage)
         <a href="{{ route('cms.show', $menuPage->slug) }}"
-           class="font-label text-label-lg py-1 border-b-2 {{ request()->is('p/'.$menuPage->slug) ? 'text-primary border-primary' : 'text-on-surface-variant border-transparent hover:text-primary' }}">{{ $menuPage->menuLabel() }}</a>
+           class="font-label text-label-lg py-1 border-b-2 {{ request()->is('p/'.$menuPage->slug) ? 'text-primary border-primary' : 'text-on-surface-variant border-transparent hover:text-primary' }}">{{ __t($menuPage->menuLabel()) }}</a>
       @endforeach
     </nav>
 
     <div class="flex items-center gap-2 sm:gap-3">
+      @include('partials.locale-switcher', ['context' => 'public'])
+      <a href="{{ route('location.current') }}" id="hiba-loc-btn"
+         class="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container"
+         title="{{ __('আপনার এলাকা') }}">
+        <span class="material-symbols-outlined text-[18px]">my_location</span>
+        <span data-geo-label>{{ session('geo.district') ?? 'আমার এলাকা' }}</span>
+      </a>
       @auth
         <a href="{{ route('dashboard') }}" class="hidden sm:inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-          <span class="material-symbols-outlined">dashboard</span><span>ড্যাশবোর্ড</span>
+          <span class="material-symbols-outlined">dashboard</span><span>{{ __t('ড্যাশবোর্ড') }}</span>
         </a>
         @include('partials.user-menu')
       @else
         <a href="{{ route('login') }}" class="hidden sm:inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-          <span class="material-symbols-outlined">login</span><span>প্রবেশ করুন</span>
+          <span class="material-symbols-outlined">login</span><span>{{ __t('লগইন') }}</span>
         </a>
       @endauth
       <a href="{{ route('listings.create') }}" class="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-2 font-label text-label-lg shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-        <span class="material-symbols-outlined">add_circle</span><span>উপহার দিন</span>
+        <span class="material-symbols-outlined">add_circle</span><span>{{ __t('উপহার দিন') }}</span>
       </a>
     </div>
   </div>

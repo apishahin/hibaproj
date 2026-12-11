@@ -1,6 +1,6 @@
 <?php ($pageTitle = $title ?? 'হীবা প্রশাসন'); ?>
 <!DOCTYPE html>
-<html lang="bn" class="light">
+<html lang="<?php echo e(app()->getLocale()); ?>" dir="<?php echo e(app()->getLocale() === 'ar' ? 'rtl' : 'ltr'); ?>" class="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

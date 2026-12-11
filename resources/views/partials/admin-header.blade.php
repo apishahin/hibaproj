@@ -11,6 +11,7 @@
       <span class="hidden sm:inline-flex items-center gap-1.5 bg-primary-fixed text-on-primary-fixed rounded-full px-3 py-1 font-label text-label-md">
         <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span> প্রশাসক
       </span>
+      @include('partials.locale-switcher', ['context' => 'admin'])
       <a href="{{ route('home') }}" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container"><span class="material-symbols-outlined">public</span></a>
       <form method="POST" action="{{ route('logout') }}">
         @csrf
