@@ -1,5 +1,6 @@
 <?php $__env->startSection('content'); ?>
-  <form method="POST" enctype="multipart/form-data"
+  <div class="space-y-6">
+  <form id="blocks-form" method="POST" enctype="multipart/form-data"
         action="<?php echo e($page->exists ? route('admin.cms.pages.update', $page) : route('admin.cms.pages.store')); ?>"
         class="space-y-5 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
     <?php echo csrf_field(); ?>
@@ -303,7 +304,43 @@
       </button>
       <a href="<?php echo e(route('admin.cms.pages.index')); ?>" class="inline-flex items-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-5 py-2.5 font-label text-label-lg">ফিরে যান</a>
     </div>
+    
+    <div class="pt-4 border-t border-outline-variant space-y-3">
+      <h3 class="font-label text-label-lg text-on-surface">এই পেজের চেহারা</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="space-y-1">
+          <label for="theme_accent" class="block font-label text-label-md text-on-surface">অ্যাকসেন্ট রঙ</label>
+          <div class="flex gap-2">
+            <input type="color" value="<?php echo e($page->theme['accent'] ?? '#005846'); ?>" oninput="document.getElementById('theme_accent').value=this.value" class="h-10 w-12 rounded border border-outline-variant">
+            <input id="theme_accent" name="theme_accent" value="<?php echo e($page->theme['accent'] ?? ''); ?>" placeholder="খালি = সাইটের রঙ" class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label for="theme_width" class="block font-label text-label-md text-on-surface">প্রস্থ</label>
+          <select id="theme_width" name="theme_width" class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
+            <?php $__currentLoopData = ['narrow' => 'সংকীর্ণ', 'normal' => 'সাধারণ', 'wide' => 'প্রশস্ত']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $v => $l): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+              <option value="<?php echo e($v); ?>" <?php if(($page->theme['width'] ?? 'normal') === $v): echo 'selected'; endif; ?>><?php echo e($l); ?></option>
+            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+          </select>
+        </div>
+        <div class="space-y-1">
+          <label for="theme_hero_align" class="block font-label text-label-md text-on-surface">হিরোর লেখা</label>
+          <select id="theme_hero_align" name="theme_hero_align" class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
+            <option value="left" <?php if(($page->theme['hero_align'] ?? 'left') === 'left'): echo 'selected'; endif; ?>>বাম দিকে</option>
+            <option value="center" <?php if(($page->theme['hero_align'] ?? '') === 'center'): echo 'selected'; endif; ?>>মাঝখানে</option>
+          </select>
+        </div>
+      </div>
+      <label class="flex items-center gap-2 font-body text-body-md text-on-surface">
+        <input type="checkbox" name="theme_hide_hero" value="1" <?php if($page->theme['hide_hero'] ?? false): echo 'checked'; endif; ?> class="w-4 h-4 rounded border-outline text-primary">
+        হিরো ছবি/ব্যানার লুকিয়ে রাখো
+      </label>
+    </div>
+
+    <?php echo $__env->make('admin.cms-blocks-editor', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+
   </form>
+  </div>
 <?php $__env->stopSection(); ?>
 
 <?php echo $__env->make('layouts.admin', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/admin/cms-page-form.blade.php ENDPATH**/ ?>

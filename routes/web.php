@@ -175,6 +175,18 @@ Route::get('/p/{page}', [CmsPageController::class, 'show'])->name('cms.show');
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->name('admin.')->group(function () {
+    /* ---- ব্র্যান্ডিং ও থিম ---- */
+    Route::get('/branding-and-appearance', [\App\Http\Controllers\Admin\BrandingController::class, 'index'])->name('branding.editor');
+    Route::post('/branding-and-appearance/preset/{preset}', [\App\Http\Controllers\Admin\BrandingController::class, 'preset'])->name('branding.preset');
+    Route::post('/branding-and-appearance/logo', [\App\Http\Controllers\Admin\BrandingController::class, 'logo'])->name('branding.logo');
+    Route::post('/branding-and-appearance/reset', [\App\Http\Controllers\Admin\BrandingController::class, 'reset'])->name('branding.reset');
+
+    /* ---- হোমপেজ: ৩টি লেআউট, সেকশন ও লেখা ---- */
+    Route::get('/homepage', [\App\Http\Controllers\Admin\HomepageController::class, 'edit'])->name('homepage');
+    Route::post('/homepage/activate', [\App\Http\Controllers\Admin\HomepageController::class, 'activate'])->name('homepage.activate');
+    Route::post('/homepage/sections/{layout}', [\App\Http\Controllers\Admin\HomepageController::class, 'saveSections'])->name('homepage.sections');
+    Route::post('/homepage/texts', [\App\Http\Controllers\Admin\HomepageController::class, 'saveTexts'])->name('homepage.texts');
+
     /* ---- সেটিংস (অ্যাডমিন) ---- */
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.group');
 
@@ -191,6 +203,7 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/cms/pages', [AdminCmsPageController::class, 'index'])->name('cms.pages.index');
     Route::get('/cms/pages/create', [AdminCmsPageController::class, 'create'])->name('cms.pages.create');
     Route::post('/cms/pages', [AdminCmsPageController::class, 'store'])->name('cms.pages.store');
+    Route::post('/cms/pages/blocks/add/{page}', [AdminCmsPageController::class, 'addBlock'])->name('cms.pages.blocks.add');
     Route::get('/cms/pages/{page}/edit', [AdminCmsPageController::class, 'edit'])->name('cms.pages.edit');
     Route::post('/cms/pages/{page}', [AdminCmsPageController::class, 'update'])->name('cms.pages.update');
     Route::post('/cms/pages/{page}/delete', [AdminCmsPageController::class, 'destroy'])->name('cms.pages.destroy');

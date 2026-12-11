@@ -1,0 +1,21 @@
+@php($pageTitle = $title ?? 'হীবা প্রশাসন')
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ $pageTitle }}</title>
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col">
+  @include('partials.admin-header', ['heading' => $heading ?? 'প্রশাসনিক প্যানেল', 'subheading' => $subheading ?? 'হীবা কন্ট্রোল সেন্টার'])
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid lg:grid-cols-[220px_1fr] gap-6">
+    @include('partials.admin-sidebar', ['active' => $activeNav ?? ''])
+    <main class="min-w-0">
+      @include('partials.flash')
+      @yield('content')
+    </main>
+  </div>
+</body>
+</html>

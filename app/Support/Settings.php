@@ -13,6 +13,27 @@ class Settings
 {
     /** ডিফল্ট মান — ডাটাবেসে কিছু না থাকলে এগুলোই ব্যবহৃত হয় */
     public const DEFAULTS = [
+        // ---- থিম / ব্র্যান্ডিং ----
+        'theme.primary' => '#005846',
+        'theme.on_primary' => '#ffffff',
+        'theme.primary_hover' => '#0f836a',
+        'theme.secondary' => '#904d00',
+        'theme.surface' => '#f9f9ff',
+        'theme.radius' => '12',
+        'theme.button_radius' => '12',
+        'theme.font_scale' => '1',
+        'theme.shadow' => 'soft',
+        'theme.density' => 'cozy',
+        'theme.dark_mode' => '0',
+        'theme.logo_path' => '',
+
+        // ---- হোম লেআউট (৩টি ভিন্ন ডিজাইন) ----
+        'home.layout' => 'classic',
+        'home.hero_style' => 'split',
+        'home.show_impact_strip' => '1',
+        'home.show_categories' => '1',
+        'home.recommended_note' => 'আপনার এলাকার কাছাকাছি',
+
         // ---- অবস্থান / অটো-ডিটেকশন ----
         'geo.autodetect' => '1',
         'geo.provider' => 'ipapi',

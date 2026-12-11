@@ -1,0 +1,18 @@
+@extends('layouts.public')
+@section('content')
+  <div class="max-w-lg mx-auto px-4 sm:px-6 py-16 text-center space-y-5">
+    <div class="w-20 h-20 mx-auto rounded-full bg-surface-container flex items-center justify-center">
+      <span class="material-symbols-outlined text-primary" style="font-size:44px;">search_off</span>
+    </div>
+    <h1 class="font-display text-display-lg-mobile text-on-surface">৪০৪ — পাতাটি খুঁজে পাওয়া যায়নি</h1>
+    <p class="font-body text-body-md text-on-surface-variant">আপনি যে পাতাটি খুঁজছেন সেটি সরানো হয়েছে অথবা কখনো ছিল না। নিচের বাটন থেকে হোমে ফিরে যান।</p>
+    <div class="flex flex-wrap justify-center gap-3 pt-2">
+      <a href="{{ url('/') }}" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
+        <span class="material-symbols-outlined">home</span> হোমে ফিরুন
+      </a>
+      <a href="{{ url('/explore') }}" class="inline-flex items-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-5 py-2.5 font-label text-label-lg">
+        <span class="material-symbols-outlined">explore</span> উপহার খুঁজুন
+      </a>
+    </div>
+  </div>
+@endsection

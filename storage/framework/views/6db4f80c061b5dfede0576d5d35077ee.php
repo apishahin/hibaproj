@@ -7,6 +7,8 @@
   <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
   <title><?php echo e($pageTitle); ?></title>
   <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
+  
+  <style id="hiba-theme"><?php echo \App\Support\Theme::css(); ?></style>
 </head>
 <body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col">
   <?php echo $__env->make('partials.member-header', ['heading' => $heading ?? ($title ?? 'হীবা'), 'subheading' => $subheading ?? 'হীবা সদস্য কর্মক্ষেত্র', 'back' => $back ?? route('dashboard')], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>

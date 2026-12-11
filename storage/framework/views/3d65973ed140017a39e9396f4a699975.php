@@ -1,10 +1,15 @@
 <?php $__env->startSection('content'); ?>
   <?php
     $layout = $page->layout ?? 'page';
-    $width = $layout === 'wide' ? 'max-w-7xl' : ($layout === 'landing' ? 'max-w-5xl' : 'max-w-4xl');
+    $width = match ($page->theme['width'] ?? null) {
+        'wide' => 'max-w-7xl',
+        'narrow' => 'max-w-2xl',
+        default => $layout === 'wide' ? 'max-w-7xl' : ($layout === 'landing' ? 'max-w-5xl' : 'max-w-4xl'),
+    };
+    $useBlocks = ! empty($page->blocks);
   ?>
 
-  <?php if($page->heroUrl()): ?>
+  <?php if($page->heroUrl() && ! $useBlocks && ! ($page->theme['hide_hero'] ?? false)): ?>
     <div class="relative w-full h-56 sm:h-72 lg:h-80 overflow-hidden bg-surface-container">
       <img src="<?php echo e($page->heroUrl()); ?>" alt="<?php echo e($page->title_bn); ?>" class="w-full h-full object-cover">
       <div class="absolute inset-0 bg-gradient-to-t from-black/55 to-black/10"></div>
@@ -22,7 +27,7 @@
       <a href="<?php echo e(route('home')); ?>" class="hover:text-primary">হোম</a> <span>/</span> <span><?php echo e($page->title_bn); ?></span>
     </nav>
 
-    <?php if (! ($page->heroUrl())): ?>
+    <?php if (! ($page->heroUrl() || $useBlocks)): ?>
       <header class="space-y-2 border-b border-outline-variant pb-5 <?php echo e($layout === 'landing' ? 'text-center' : ''); ?>">
         <h1 class="font-headline text-headline-lg text-on-surface"><?php echo e($page->title_bn); ?></h1>
         <?php if($page->title_en): ?>
@@ -34,10 +39,14 @@
       </header>
     <?php endif; ?>
 
-    <article class="prose-hiba space-y-4 font-body text-body-md text-on-surface leading-relaxed <?php echo e($layout === 'landing' ? 'text-center' : ''); ?>">
-      <?php echo $page->bodyHtml(); ?>
+    <?php if($useBlocks): ?>
+      <?php echo $__env->make('public.cms-blocks', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+    <?php else: ?>
+      <article class="prose-hiba space-y-4 font-body text-body-md text-on-surface leading-relaxed <?php echo e($layout === 'landing' ? 'text-center' : ''); ?>">
+        <?php echo $page->bodyHtml(); ?>
 
-    </article>
+      </article>
+    <?php endif; ?>
 
     <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-outline-variant">
       <p class="font-body text-body-sm text-on-surface-variant">

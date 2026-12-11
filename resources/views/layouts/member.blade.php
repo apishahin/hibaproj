@@ -7,6 +7,8 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ $pageTitle }}</title>
   @vite(['resources/css/app.css', 'resources/js/app.js'])
+  {{-- অ্যাডমিন-নিয়ন্ত্রিত থিম: রঙ, কোণ, ফন্ট স্কেল --}}
+  <style id="hiba-theme">{!! \App\Support\Theme::css() !!}</style>
 </head>
 <body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col">
   @include('partials.member-header', ['heading' => $heading ?? ($title ?? 'হীবা'), 'subheading' => $subheading ?? 'হীবা সদস্য কর্মক্ষেত্র', 'back' => $back ?? route('dashboard')])

@@ -24,6 +24,8 @@
       ['admin.cms', 'web', 'কনটেন্ট ড্যাশবোর্ড'],
     ],
     'সেটিংস' => [
+      ['admin.homepage', 'space_dashboard', 'হোমপেজ'],
+      ['admin.branding.editor', 'palette', 'থিম ও ব্র্যান্ডিং'],
       ['admin.settings.group', 'tune', 'সাইট সেটিংস'],
       ['admin.locations', 'pin_drop', 'লোকেশন'],
       ['admin.audit-logs', 'history', 'অডিট লগ'],

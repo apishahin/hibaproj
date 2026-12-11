@@ -5,9 +5,13 @@
         <span class="material-symbols-outlined">menu</span>
       </button>
       <a href="<?php echo e(route('home')); ?>" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-sm">
-          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;"><?php echo e(settings('site.logo_icon') ?: 'volunteer_activism'); ?></span>
-        </div>
+        <?php if(\App\Support\Theme::logoSvg()): ?>
+          <img src="<?php echo e(\App\Support\Theme::logoSvg()); ?>" alt="<?php echo e(settings('site.name') ?: 'হীবা'); ?>" class="w-9 h-9 rounded-xl object-contain bg-white border border-outline-variant p-0.5 shadow-sm">
+        <?php else: ?>
+          <div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-sm">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;"><?php echo e(settings('site.logo_icon') ?: 'volunteer_activism'); ?></span>
+          </div>
+        <?php endif; ?>
         <div class="flex flex-col">
           <span class="font-headline text-title-md text-on-surface leading-none"><?php echo e(settings('site.name') ?: 'হীবা'); ?></span>
           <span class="font-bilingual text-bilingual-hint text-on-surface-variant"><?php echo e(settings('site.tagline_en') ?: 'Hiba • প্রতিবেশী সহযোগিতা'); ?></span>

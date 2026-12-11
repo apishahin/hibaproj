@@ -10,6 +10,8 @@ class CmsPage extends Model
     protected $guarded = ['id'];
 
     protected $casts = [
+        'blocks' => 'array',
+        'theme' => 'array',
         'show_in_menu' => 'boolean',
         'show_in_footer' => 'boolean',
         'is_published' => 'boolean',

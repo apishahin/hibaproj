@@ -1,0 +1,114 @@
+@extends('layouts.member')
+
+@section('content')
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    {{-- স্বাগতম + কার্মা --}}
+    <section class="bg-primary text-on-primary rounded-xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div class="space-y-2">
+        <p class="font-label text-label-md text-on-primary-container">আসসালামু আলাইকুম</p>
+        <h1 class="font-headline text-headline-lg">{{ auth()->user()->name }}</h1>
+        <p class="font-body text-body-sm text-on-primary-container">
+          {{ auth()->user()->trustLabel() }} • কার্মা {{ auth()->user()->karma_points }} পয়েন্ট
+          • {{ auth()->user()->district->name_bn ?? 'এলাকা নির্ধারিত হয়নি' }}
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="{{ route('listings.create') }}" class="inline-flex items-center gap-2 bg-surface-container-lowest text-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
+          <span class="material-symbols-outlined">add_circle</span> উপহার দিন
+        </a>
+        <a href="{{ route('wishes.create') }}" class="inline-flex items-center gap-2 bg-primary-container text-on-primary-container rounded-xl px-5 py-2.5 font-label text-label-lg">
+          <span class="material-symbols-outlined">edit_note</span> চাওয়া জানান
+        </a>
+      </div>
+    </section>
+
+    {{-- স্ট্যাট --}}
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      @foreach ([
+        ['card_giftcard', 'আমার উপহার', $stats['listings']],
+        ['redeem', 'হস্তান্তর সম্পন্ন', $stats['handedOver']],
+        ['handshake', 'চলমান হস্তান্তর', $stats['handovers']],
+        ['stars', 'কার্মা পয়েন্ট', $stats['karma']],
+      ] as [$icon, $label, $value])
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-1">
+          <span class="material-symbols-outlined text-primary">{{ $icon }}</span>
+          <div class="font-display text-headline-md text-on-surface tabular-nums">{{ number_format($value) }}</div>
+          <div class="font-body text-body-sm text-on-surface-variant">{{ $label }}</div>
+        </div>
+      @endforeach
+    </section>
+
+    {{-- চলমান হস্তান্তর --}}
+    <section class="space-y-4">
+      <x-section-heading title="চলমান হস্তান্তর" subtitle="Active handovers" :link="route('handovers.index')" link-label="সব দেখুন" />
+      @forelse ($activeHandovers as $handover)
+        <a href="{{ route('handovers.show', $handover) }}" class="block bg-surface-container-lowest border border-outline-variant rounded-xl p-5 hover:bg-surface-container transition-colors">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <p class="font-headline text-title-md text-on-surface">{{ $handover->listing->title ?? 'উপহার' }}</p>
+              <p class="font-body text-body-sm text-on-surface-variant">
+                {{ $handover->hub->name_bn ?? 'সেফ হাব নির্ধারিত হয়নি' }} • রেফারেন্স {{ $handover->reference_code }}
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <x-status-chip tone="warning" icon="schedule">{{ $handover->scheduled_at?->isoFormat('D MMM, h:mm A') ?? 'সময় নির্ধারিত হয়নি' }}</x-status-chip>
+              <x-status-chip :tone="$handover->status === 'scheduled' ? 'success' : 'neutral'">{{ $handover->statusLabel() }}</x-status-chip>
+            </div>
+          </div>
+        </a>
+      @empty
+        <x-empty-state icon="handshake" title="এখন কোনো চলমান হস্তান্তর নেই"
+                       body="উপহার দিন অথবা উইশলিস্ট থেকে কাউকে সহায়তা করুন — শুরু হয়ে যাবে।"
+                       :action="route('listings.explore')" action-label="উপহার খুঁজুন" />
+      @endforelse
+    </section>
+
+    {{-- আমার তালিকা --}}
+    <section class="space-y-4">
+      <x-section-heading title="আমার উপহার তালিকা" subtitle="My listings" :link="route('listings.create')" link-label="নতুন যোগ করুন" />
+      @if ($myListings->isEmpty())
+        <x-empty-state icon="card_giftcard" title="এখনো কোনো তালিকা নেই" body="প্রথম উপহারটি যোগ করতে এক মিনিটও লাগবে না।"
+                       :action="route('listings.create')" action-label="উপহার দিন" />
+      @else
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          @foreach ($myListings as $listing)
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <x-status-chip :tone="$listing->status === 'approved' ? 'success' : ($listing->status === 'pending' ? 'warning' : 'neutral')">
+                  {{ $listing->statusLabel() }}
+                </x-status-chip>
+                <span class="font-body text-body-sm text-on-surface-variant">{{ $listing->created_at->diffForHumans() }}</span>
+              </div>
+              <h3 class="font-headline text-title-md text-on-surface">{{ $listing->title }}</h3>
+              <p class="font-body text-body-sm text-on-surface-variant">{{ $listing->category->name_bn ?? '' }}</p>
+              <div class="flex gap-2 pt-1">
+                <a href="{{ route('listings.edit', $listing) }}" class="flex-1 inline-flex items-center justify-center gap-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg px-3 py-2 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[16px]">edit</span> সম্পাদনা
+                </a>
+                <a href="{{ route('listings.show', $listing) }}" class="flex-1 inline-flex items-center justify-center gap-1 bg-primary text-on-primary rounded-lg px-3 py-2 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[16px]">visibility</span> দেখুন
+                </a>
+              </div>
+            </article>
+          @endforeach
+        </div>
+      @endif
+    </section>
+
+    {{-- আমার চাওয়া --}}
+    @if ($myWishes->isNotEmpty())
+      <section class="space-y-4">
+        <x-section-heading title="আমার চাওয়া" subtitle="My wishes" :link="route('wishes.index')" link-label="উইশলিস্ট" />
+        <div class="space-y-3">
+          @foreach ($myWishes as $wish)
+            <a href="{{ route('wishes.show', $wish) }}" class="flex flex-wrap items-center justify-between gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+              <span class="font-body text-body-md text-on-surface">{{ $wish->title }}</span>
+              <x-status-chip tone="neutral">{{ \App\Models\Wish::STATUSES[$wish->status] ?? $wish->status }}</x-status-chip>
+            </a>
+          @endforeach
+        </div>
+      </section>
+    @endif
+  </div>
+@endsection

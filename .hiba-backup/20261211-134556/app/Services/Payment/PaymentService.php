@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Services\Payment;
+
+use App\Models\Donation;
+use App\Models\WebhookEvent;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/**
+ * অনুদানের পুরো জীবনচক্র এক জায়গা থেকে:
+ *   pending → (গেটওয়ে) → completed / failed → লেজারে প্রকাশ
+ */
+class PaymentService
+{
+    public function __construct(
+        private DemoGateway $demo,
+        private BkashGateway $bkash,
+        private SslcommerzGateway $sslcommerz,
+    ) {}
+
+    public function gatewayFor(string $name): PaymentGateway
+    {
+        // লাইভ মোডে থাকলে খরচকারী গেটওয়ে, নাহলে নিরাপদ ডেমো — সবই অ্যাডমিন সেটিংস দিয়ে নিয়ন্ত্রিত
+        if (\App\Support\PaymentConfig::live()) {
+            return $this->realGateway($name);
+        }
+
+        return $this->demo;
+    }
+
+    private function realGateway(string $name): PaymentGateway
+    {
+        return match ($name) {
+            'bkash' => $this->bkash->enabled()
+                ? new BkashGatewayAdapter($this->bkash)
+                : throw new \RuntimeException('bKash চালু নেই — অ্যাডমিন প্যানেল → সেটিংস → পেমেন্ট API থেকে ক্রেডেনশিয়াল দিন।'),
+            'sslcommerz' => $this->sslcommerz->enabled()
+                ? new SslcommerzGatewayAdapter($this->sslcommerz)
+                : throw new \RuntimeException('SSLCommerz চালু নেই — অ্যাডমিন প্যানেল → সেটিংস → পেমেন্ট API থেকে Store ID ও Password দিন।'),
+            default => $this->demo,
+        };
+    }
+
+    public function createDonation(array $data, ?int $userId = null): Donation
+    {
+        // ১) আগে রেকর্ড তৈরি — গেটওয়ে ব্যর্থ হলেও অনুদানটি pending হিসেবে থেকে যায়
+        $donation = Donation::create($data + [
+            'user_id' => $userId,
+            'reference' => $this->uniqueReference(),
+            'transaction_id' => 'HBA-'.strtoupper(Str::random(10)),
+            'currency' => 'BDT',
+            'status' => 'pending',
+        ]);
+
+        // ২) তারপর গেটওয়েতে পাঠানো — ডেমোতে নিজের পাতা, লাইভে বাইরের URL
+        try {
+            $redirect = $this->gatewayFor($donation->gateway)->start($donation);
+            $donation->update([
+                'payment_url' => $redirect->url,
+                'payload' => array_merge((array) $donation->payload, ['redirect_error' => null]),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('[payment] gateway start failed for '.$donation->reference.': '.$e->getMessage());
+            $donation->update([
+                'payment_url' => route('donations.show', $donation->reference),
+                'payload' => array_merge((array) $donation->payload, [
+                    'redirect_error' => $e->getMessage(),
+                ]),
+            ]);
+        }
+
+        return $donation->fresh();
+    }
+
+    /** গেটওয়ে/ডেমো থেকে ফেরত আসা পে-লোড প্রসেস করে */
+    public function handleCallback(Donation $donation, array $payload): PaymentResult
+    {
+        $event = WebhookEvent::record($donation->gateway, $payload);
+
+        $result = $this->gatewayFor($donation->gateway)->verify($payload);
+
+        if ($result->success) {
+            $this->markCompleted($donation, $result);
+        } else {
+            $this->markFailed($donation, $result->message ?? 'পেমেন্ট ব্যর্থ হয়েছে');
+        }
+
+        // ইভেন্ট রেকর্ডটি ব্যবহার হয়েছে — ডুপ্লিকেট ধরা পড়লে কিছুই বদলায় না
+        Log::info('payment.callback', ['donation' => $donation->reference, 'event' => $event->id, 'ok' => $result->success]);
+
+        return $result;
+    }
+
+    public function markCompleted(Donation $donation, PaymentResult $result): Donation
+    {
+        if ($donation->status === 'completed') {
+            return $donation; // আগেই সম্পন্ন — দ্বিতীয়বার ক্যাম্পেইনে টাকা যোগ হবে না
+        }
+
+        DB::transaction(function () use ($donation, $result) {
+            $donation->update([
+                'status' => 'completed',
+                'gateway_trx_id' => $result->gatewayTrxId,
+                'payload' => $result->raw,
+                'verified_at' => now(),
+                'published_to_public_ledger' => true,
+            ]);
+
+            if ($donation->campaign) {
+                $donation->campaign->increment('raised_amount', (float) $donation->amount);
+                $donation->campaign->increment('current_pledges');
+            }
+        });
+
+        return $donation->refresh();
+    }
+
+    public function markFailed(Donation $donation, string $reason): Donation
+    {
+        $donation->update(['status' => 'failed', 'failure_reason' => $reason]);
+
+        return $donation;
+    }
+
+    private function uniqueReference(): string
+    {
+        do {
+            $ref = 'HB-D-'.strtoupper(Str::random(6));
+        } while (Donation::where('reference', $ref)->exists());
+
+        return $ref;
+    }
+}

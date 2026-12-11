@@ -1,0 +1,134 @@
+@extends('layouts.admin')
+
+@section('content')
+  <div class="space-y-5">
+
+    {{-- সারসংক্ষেপ --}}
+    <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 grid md:grid-cols-[180px_1fr] gap-5">
+      <div class="rounded-xl overflow-hidden bg-surface-container-high h-40 md:h-full">
+        <x-gift-media :listing="$listing" class="w-full h-full" />
+      </div>
+      <div class="space-y-2 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-headline text-title-md text-on-surface">{{ $listing->title }}</h2>
+          <span class="rounded-full bg-surface-container-high text-on-surface-variant px-2.5 py-0.5 font-label text-label-sm">{{ $listing->statusLabel() }}</span>
+          @if ($listing->is_featured)<span class="rounded-full bg-tertiary-container text-on-tertiary-container px-2.5 py-0.5 font-label text-label-sm">নির্বাচিত</span>@endif
+        </div>
+        <p class="font-body text-body-md text-on-surface whitespace-pre-line">{{ $listing->description }}</p>
+        <dl class="grid sm:grid-cols-2 gap-3 font-body text-body-sm pt-2">
+          <div><dt class="text-on-surface-variant">দাতা</dt><dd class="text-on-surface">{{ $listing->donor?->name }} • {{ $listing->donor?->phone ?? $listing->donor?->email }}</dd></div>
+          <div><dt class="text-on-surface-variant">ক্যাটাগরি</dt><dd class="text-on-surface">{{ $listing->category?->name_bn }}</dd></div>
+          <div><dt class="text-on-surface-variant">অবস্থা</dt><dd class="text-on-surface">{{ $listing::CONDITIONS[$listing->condition] ?? $listing->condition }}</dd></div>
+          <div><dt class="text-on-surface-variant">হস্তান্তর</dt><dd class="text-on-surface">{{ $listing->hub?->name_bn ?? 'নির্ধারিত নয়' }}</dd></div>
+        </dl>
+        @if ($listing->review_note)
+          <div class="bg-secondary-container/40 border border-secondary/20 rounded-xl p-3 font-body text-body-sm text-on-surface">
+            <strong class="font-label">সর্বশেষ নোট:</strong> {{ $listing->review_note }}
+          </div>
+        @endif
+      </div>
+    </section>
+
+    <div class="grid lg:grid-cols-2 gap-5">
+
+      {{-- সিদ্ধান্ত --}}
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+        <h3 class="font-headline text-title-sm text-on-surface inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">gavel</span> সিদ্ধান্ত
+        </h3>
+
+        <form method="POST" action="{{ route('admin.review.approve', $listing) }}" class="space-y-2">
+          @csrf
+          <x-form.field name="note" label="নোট (ঐচ্ছিক)" />
+          <button class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">check_circle</span> অনুমোদন করুন
+          </button>
+        </form>
+
+        <form method="POST" action="{{ route('admin.review.changes', $listing) }}" class="space-y-2 pt-2 border-t border-outline-variant">
+          @csrf
+          <x-form.field name="note" label="কী সংশোধন দরকার?" :required="true" hint="দাতা এই নোটটি দেখবেন ও ঠিক করে আবার জমা দেবেন" />
+          <button class="w-full inline-flex items-center justify-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">edit_note</span> সংশোধনের অনুরোধ
+          </button>
+        </form>
+
+        <form method="POST" action="{{ route('admin.review.reject', $listing) }}" class="space-y-2 pt-2 border-t border-outline-variant">
+          @csrf
+          <x-form.field name="note" label="প্রত্যাখ্যানের কারণ" :required="true" />
+          <button class="w-full inline-flex items-center justify-center gap-2 bg-error text-on-error rounded-xl py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">cancel</span> প্রত্যাখ্যান করুন
+          </button>
+        </form>
+
+        <form method="POST" action="{{ route('admin.review.featured', $listing) }}" class="pt-2 border-t border-outline-variant">
+          @csrf
+          <button class="w-full inline-flex items-center justify-center gap-2 bg-tertiary-container text-on-tertiary-container rounded-xl py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">star</span> {{ $listing->is_featured ? 'নির্বাচিত থেকে সরান' : 'নির্বাচিত উপহার করুন' }}
+          </button>
+        </form>
+      </section>
+
+      {{-- সম্পাদনা (সংশোধন) --}}
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+        <h3 class="font-headline text-title-sm text-on-surface inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">edit</span> তথ্য সংশোধন
+        </h3>
+        <form method="POST" action="{{ route('admin.review.update', $listing) }}" class="space-y-3">
+          @csrf
+          <x-form.field name="title" label="শিরোনাম" :value="$listing->title" required />
+          <x-form.field name="description" label="বর্ণনা" type="textarea" :value="$listing->description" rows="5" required />
+          <div class="grid grid-cols-2 gap-3">
+            <x-form.field name="category_id" label="ক্যাটাগরি" type="select" required>
+              @foreach ($categories as $cat)
+                <option value="{{ $cat->id }}" @selected($listing->category_id === $cat->id)>{{ $cat->name_bn }}</option>
+              @endforeach
+            </x-form.field>
+            <x-form.field name="condition" label="অবস্থা" type="select" required>
+              @foreach ($listing::CONDITIONS as $key => $label)
+                <option value="{{ $key }}" @selected($listing->condition === $key)>{{ $label }}</option>
+              @endforeach
+            </x-form.field>
+          </div>
+          <x-form.field name="preferred_hub_id" label="সেফ হাব" type="select">
+            <option value="">নির্ধারিত নয়</option>
+            @foreach ($hubs as $hub)
+              <option value="{{ $hub->id }}" @selected($listing->preferred_hub_id === $hub->id)>{{ $hub->name_bn }}</option>
+            @endforeach
+          </x-form.field>
+          <x-form.field name="note" label="সম্পাদনার কারণ (দাতাকে জানানো হবে)" />
+          <button class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">save</span> সংশোধন সংরক্ষণ
+          </button>
+        </form>
+      </section>
+    </div>
+
+    {{-- ইতিহাস --}}
+    <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+      <h3 class="font-headline text-title-sm text-on-surface inline-flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">history</span> পর্যালোচনার ইতিহাস
+      </h3>
+      <ol class="space-y-3">
+        @forelse ($history as $review)
+          <li class="flex gap-3 font-body text-body-sm">
+            <span class="material-symbols-outlined text-primary text-[18px]">circle</span>
+            <div>
+              <p class="text-on-surface"><strong class="font-label">{{ $review->actionLabel() }}</strong> — {{ $review->reviewer?->name ?? 'সিস্টেম' }} • {{ $review->created_at->isoFormat('D MMM YYYY, HH:mm') }}</p>
+              @if ($review->note)<p class="text-on-surface-variant">{{ $review->note }}</p>@endif
+              @if ($review->changes)
+                <ul class="text-on-surface-variant list-disc pl-4">
+                  @foreach ($review->changes as $field => $change)
+                    <li>{{ $field }}: {{ is_array($change) ? ($change['from'] ?? '—').' → '.($change['to'] ?? '—') : $change }}</li>
+                  @endforeach
+                </ul>
+              @endif
+            </div>
+          </li>
+        @empty
+          <li class="font-body text-body-sm text-on-surface-variant">এখনো কোনো সিদ্ধান্ত নেওয়া হয়নি।</li>
+        @endforelse
+      </ol>
+    </section>
+  </div>
+@endsection

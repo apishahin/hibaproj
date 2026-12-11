@@ -1,0 +1,20 @@
+@php($pageTitle = $title ?? 'হীবা')
+<!DOCTYPE html>
+<html lang="bn" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{{ $pageTitle }}</title>
+  @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col">
+  @include('partials.member-header', ['heading' => $heading ?? ($title ?? 'হীবা'), 'subheading' => $subheading ?? 'হীবা সদস্য কর্মক্ষেত্র', 'back' => $back ?? route('dashboard')])
+  @include('partials.mobile-drawer', ['active' => 'member'])
+  <main class="flex-1 pb-24 lg:pb-12">
+    @include('partials.flash')
+    @yield('content')
+  </main>
+  @include('partials.member-bottom-nav', ['active' => $activeNav ?? ''])
+</body>
+</html>

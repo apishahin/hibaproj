@@ -5,9 +5,13 @@
         <span class="material-symbols-outlined">menu</span>
       </button>
       <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-sm">
-          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">{{ settings('site.logo_icon') ?: 'volunteer_activism' }}</span>
-        </div>
+        @if (\App\Support\Theme::logoSvg())
+          <img src="{{ \App\Support\Theme::logoSvg() }}" alt="{{ settings('site.name') ?: 'হীবা' }}" class="w-9 h-9 rounded-xl object-contain bg-white border border-outline-variant p-0.5 shadow-sm">
+        @else
+          <div class="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-sm">
+            <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">{{ settings('site.logo_icon') ?: 'volunteer_activism' }}</span>
+          </div>
+        @endif
         <div class="flex flex-col">
           <span class="font-headline text-title-md text-on-surface leading-none">{{ settings('site.name') ?: 'হীবা' }}</span>
           <span class="font-bilingual text-bilingual-hint text-on-surface-variant">{{ settings('site.tagline_en') ?: 'Hiba • প্রতিবেশী সহযোগিতা' }}</span>

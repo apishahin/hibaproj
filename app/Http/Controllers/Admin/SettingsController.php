@@ -122,6 +122,11 @@ class SettingsController extends Controller
                 'listings.review_note_required' => ['label' => 'প্রত্যাখ্যানে নোট বাধ্যতামূলক', 'type' => 'bool'],
             ],
         ],
+        'theme' => [
+            'label' => 'ব্র্যান্ডিং ও থিম',
+            'icon' => 'palette',
+            'fields' => \App\Support\Theme::FIELDS,
+        ],
         'language' => [
             'label' => 'ভাষা ও লোকেল',
             'icon' => 'translate',
