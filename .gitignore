@@ -24,3 +24,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /database/*.sqlite
+.hiba-backup/
+__pycache__/
