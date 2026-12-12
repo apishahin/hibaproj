@@ -74,14 +74,14 @@ unset($__defined_vars, $__key, $__value); ?>
     <?php if($isNew): ?>
       <span class="absolute top-2 right-2 rounded-full bg-tertiary text-on-tertiary px-2 py-0.5 font-label text-label-sm"><?php echo e(__t('নতুন')); ?></span>
     <?php endif; ?>
-    <?php if($distanceKm !== null): ?>
-      <span class="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
-            title="<?php echo e(__t('আপনার অবস্থান থেকে আনুমানিক দূরত্ব')); ?>">
-        <span class="material-symbols-outlined text-[13px] text-primary">near_me</span>
-        <?php echo e(\App\Support\Locale::number($distanceKm)); ?> <?php echo e(__t('কিমি')); ?>
+    
+    <span <?php if($distanceKm === null && $listing->lat && $listing->lng): ?> data-distance-lat="<?php echo e($listing->lat); ?>" data-distance-lng="<?php echo e($listing->lng); ?>" <?php endif; ?>
+          class="absolute bottom-2 right-2 inline-flex <?php echo e($distanceKm === null ? 'hidden' : ''); ?> items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
+          title="<?php echo e(__t('আপনার অবস্থান থেকে আনুমানিক দূরত্ব')); ?>">
+      <span class="material-symbols-outlined text-[13px] text-primary">near_me</span>
+      <span data-distance-value><?php echo e($distanceKm !== null ? \App\Support\Locale::number($distanceKm) : ''); ?></span> <?php echo e(__t('কিমি')); ?>
 
-      </span>
-    <?php endif; ?>
+    </span>
     <?php if($thanks > 0): ?>
       <span class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-inverse-surface/70 text-white backdrop-blur px-2 py-0.5 font-label text-label-sm">
         <span class="material-symbols-outlined text-[13px]">volunteer_activism</span>
@@ -192,7 +192,7 @@ unset($__defined_vars, $__key, $__value); ?>
                   class="inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 font-label text-label-md transition-colors
                          <?php echo e($listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'); ?>">
             <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
-            <span data-thanks-label class="hidden sm:inline"><?php echo e($listing->thankedBy(auth()->user()) ? 'দোয়া হয়েছে' : 'দোয়া'); ?></span>
+            <span data-thanks-label class="hidden sm:inline"><?php echo e($listing->thankedBy(auth()->user()) ? __t('দোয়া হয়েছে') : __t('দোয়া')); ?></span>
           </button>
         </form>
       <?php else: ?>
@@ -205,11 +205,11 @@ unset($__defined_vars, $__key, $__value); ?>
       <?php if(auth()->guard()->check()): ?>
         <form method="POST" action="<?php echo e(route('saved.toggle', $listing)); ?>" class="contents js-save" data-listing-id="<?php echo e($listing->slug); ?>">
           <?php echo csrf_field(); ?>
-          <button type="submit" data-save-btn data-saved="<?php echo e($saved ? '1' : '0'); ?>" title="<?php echo e($saved ? 'সংরক্ষিত' : 'পরে দেখব'); ?>"
+          <button type="submit" data-save-btn data-saved="<?php echo e($saved ? '1' : '0'); ?>" title="<?php echo e($saved ? __t('সংরক্ষিত') : __t('পরে দেখব')); ?>"
                   class="inline-flex items-center justify-center rounded-lg border px-2 py-2 transition-colors
                          <?php echo e($saved ? 'border-primary text-primary bg-primary-fixed/40' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'); ?>">
             <span class="material-symbols-outlined text-[15px]" data-save-icon><?php echo e($saved ? 'bookmark_added' : 'bookmark_border'); ?></span>
-            <span data-save-label class="hidden"><?php echo e($saved ? 'সংরক্ষিত' : 'পরে দেখব'); ?></span>
+            <span data-save-label class="hidden"><?php echo e($saved ? __t('সংরক্ষিত') : __t('পরে দেখব')); ?></span>
           </button>
         </form>
       <?php endif; ?>

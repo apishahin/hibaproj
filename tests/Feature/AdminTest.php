@@ -59,7 +59,8 @@ class AdminTest extends TestCase
                   '/admin/review', '/admin/cms/pages', '/admin/cms/pages/create',
                   '/admin/locations/manage', '/admin/locations/manage?level=district'] as $url) {
             $response = $this->actingAs($admin)->get($url);
-            if (in_array($url, ['/admin/settings/login', '/admin/settings/storage'], true)) {
+            // v25 — /admin/settings/storage এখন নিজেই পূর্ণ পেজ (আর রিডাইরেক্ট নয়)
+            if (in_array($url, ['/admin/settings/login'], true)) {
                 // পুরোনো সেটিংস রুটগুলো এখন নতুন সেটিংস গ্রুপে রিডাইরেক্ট করে
                 // (/admin/settings/mail আর রিডাইরেক্ট নয় — v19-এ এটাই আসল SMTP ট্যাব)
                 $response->assertRedirect();

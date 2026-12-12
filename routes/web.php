@@ -42,6 +42,13 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/explore', [ListingController::class, 'explore'])->name('listings.explore');
 
+// v25 — হোমপেজের ক্যাটাগরি সেকশন খোলা/বন্ধ মনে রাখা (পাতা রিলোড ছাড়াই)
+Route::post('/home/categories-pref', function (\Illuminate\Http\Request $request) {
+    $open = $request->boolean('open');
+    $request->session()->put('home.categories.open', $open);
+    return response()->json(['ok' => true, 'open' => $open]);
+})->middleware('web')->name('home.categories.pref');
+
 // পেমেন্ট গেটওয়ের ওয়েবহুক/কলব্যাক — লগইন ছাড়াই (গেটওয়ে নিজেই কল করে)
 /* v23 — UddoktaPay: বাতিল ফেরত ও IPN (ওয়েবহুক) */
 Route::get('/payment/uddoktapay/cancel/{reference}', [PaymentController::class, 'uddoktapayCancel'])
@@ -335,7 +342,7 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/settings/login', fn () => redirect()->to(url('/admin/settings/auth')))->name('settings.login');
     // v19 — মেইল সেটিংস এখন সেটিংসের আসল ট্যাব: /admin/settings/mail (নিচের {group} রুটে)
     // পুরোনো আলাদা রুট আর নেই — একই পথে দুই রুট থাকলে redirect লুপ হতো।
-    Route::get('/settings/storage', fn () => redirect()->to(url('/admin/maintenance/storage')))->name('settings.storage');
+
     Route::get('/settings/system', [AdminController::class, 'settingsSystem'])->name('settings.system');
 
     /* v16 — ব্যাকআপ / রিস্টোর / ক্যাশে পরিষ্কার */
@@ -349,6 +356,9 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/maintenance/download/{name}', [\App\Http\Controllers\Admin\MaintenanceController::class, 'download'])->name('maintenance.download');
     Route::post('/maintenance/restore', [\App\Http\Controllers\Admin\MaintenanceController::class, 'restore'])->name('maintenance.restore');
     Route::get('/maintenance/storage', [\App\Http\Controllers\Admin\MaintenanceController::class, 'storage'])->name('maintenance.storage');
+    /* v25 — ক্লাউড স্টোরেজ (S3 / R2) পরীক্ষা ও পুরোনো ছবি স্থানান্তর */
+    Route::post('/settings/storage/test', [\App\Http\Controllers\Admin\StorageCloudController::class, 'test'])->name('settings.storage.test');
+    Route::post('/settings/storage/migrate', [\App\Http\Controllers\Admin\StorageCloudController::class, 'migrate'])->name('settings.storage.migrate');
     Route::post('/maintenance/storage/recompress', [\App\Http\Controllers\Admin\MaintenanceController::class, 'recompress'])->name('maintenance.recompress');
     Route::post('/maintenance/test-mail', [\App\Http\Controllers\Admin\MaintenanceController::class, 'testMail'])->name('maintenance.test-mail');
     Route::post('/maintenance/test-sms', [\App\Http\Controllers\Admin\MaintenanceController::class, 'testSms'])->name('maintenance.test-sms');

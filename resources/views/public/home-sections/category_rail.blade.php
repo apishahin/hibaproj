@@ -1,10 +1,11 @@
 {{--
-  ক্যাটাগরি রেল (v17) — ডিফল্টে বন্ধ (চিপ-বাটন), চাইলে খুলবে।
-  আগে ১২টি বড় কার্ডে পুরো স্ক্রিন ঢেকে যেত — এখন এক লাইনের বাটন, বাকিটা দরকার হলেই।
+  ক্যাটাগরি রেল (v25) — ডিফল্টে খোলা (অ্যাডমিন চাইলে বন্ধ করতে পারেন: home.categories_expanded)।
+  ব্যবহারকারী নিজে বন্ধ করলে সেটি সেশনে মনে থাকে, পাতায় ফিরলেও আর নিজে থেকে খোলে না।
 --}}
-<div class="shell" x-data="{ open: false }">
+@include('public.home-sections._categories_state')
+<div class="shell" x-data="hibaCategories()" x-init="init()">
 <section class="space-y-3">
-  <button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'"
+  <button type="button" @click="open = !open; save()" :aria-expanded="open ? 'true' : 'false'"
           class="w-full flex items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 hover:bg-surface-container transition-colors">
     <span class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface">
       <span class="material-symbols-outlined text-[18px] text-primary">category</span>

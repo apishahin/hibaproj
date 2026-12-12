@@ -45,6 +45,9 @@ class AdminControlTest extends TestCase
 
     public function test_admin_can_hide_and_reorder_home_sections(): void
     {
+        // v25 — ক্লাসিক লেআউটে (ডিফল্ট) সেকশন লুকানো/সাজানো যাবে
+        \App\Support\Settings::fake(['home.layout' => 'classic']);
+
         $this->actingAs($this->admin())
             ->post(route('admin.settings.update', 'home'), ['sections' => [
                 'hero' => ['visible' => '1', 'order' => 5],
@@ -52,14 +55,22 @@ class AdminControlTest extends TestCase
                 'campaign' => ['visible' => '1', 'order' => 2],
             ]])->assertRedirect('/admin/settings/home');
 
-        $sections = collect(Settings::get('home.sections'))->keyBy('key');
+        // v25 — চালু লেআউটের সেকশন এখন নিজের কী-তে রাখা হয় (home.sections.<layout>)
+        $saved = \App\Models\PlatformSetting::find('home.sections.classic')->value;
+        $sections = collect($saved)->keyBy('key');
 
         $this->assertFalse($sections['featured']['visible']);
         $this->assertSame(5, $sections['hero']['order']);
-        $this->assertSame('featured', Settings::get('home.sections')[0]['key']);
+        $this->assertSame('featured', $saved[0]['key']);
 
         // হোমপেজে লুকানো সেকশনের শিরোনাম থাকবে না
         $this->actingAs($this->admin())->get('/')->assertOk();
+
+        // fake() করা মান স্ট্যাটিক — পরের টেস্টে যেন না যায়
+        \App\Support\Settings::resetFake();
+        \Illuminate\Support\Facades\Cache::flush();
+
+
     }
 
     public function test_admin_can_edit_header_and_user_menu_links(): void

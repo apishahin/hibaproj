@@ -48,7 +48,8 @@ class HomeLayouts
         'marketplace' => ['search_hero', 'category_rail', 'filters', 'mp_trust', 'grid', 'mp_pager'],
         // ইমপ্যাক্ট — শুধু গল্প ও সংখ্যা: বড় আবেদন, লাইভ কাউন্টার, ক্যাম্পেইন, গল্প, প্রভাব, হাব
         'impact' => ['impact_hero', 'numbers', 'campaign', 'stories', 'impact', 'impact_hubs', 'cta'],
-        'civic' => ['civic_hero', 'civic_counters', 'campaign', 'civic_filters', 'civic_grid', 'civic_protocol', 'stories', 'civic_cta'],
+        // v25 — ক্যাটাগরি রেল যোগ: হোমপেজেই ক্যাটাগরি দেখা যায় (ডিফল্টে খোলা, অ্যাডমিন নিয়ন্ত্রণে)
+        'civic' => ['civic_hero', 'civic_counters', 'category_rail', 'campaign', 'civic_filters', 'civic_grid', 'civic_protocol', 'stories', 'civic_cta'],
     ];
 
     public const SECTION_LABELS = [

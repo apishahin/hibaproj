@@ -9,8 +9,9 @@
       : __t(__t('বার্তা'));
   ?>
 
-  <a href="<?php echo e(route('messages.index')); ?>" id="hiba-messages-btn"
+  <button type="button" id="hiba-messages-btn" data-chat-dock-open
      data-messages-button data-unread-url="<?php echo e(route('messages.unread')); ?>" data-has-count="<?php echo e($msgTotal > 0 ? '1' : '0'); ?>"
+     onclick="window.dispatchEvent(new CustomEvent('hiba-open-chat'))"
      aria-label="<?php echo e($msgTitle); ?>" title="<?php echo e($msgTitle); ?>"
      class="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border <?php echo e($isOnMessages ? 'border-primary text-primary bg-primary-fixed/40' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'); ?> focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
     <span class="material-symbols-outlined text-[22px]">forum</span>
@@ -19,6 +20,6 @@
       <?php echo e($msgTotal > 99 ? '৯৯+' : \App\Support\Locale::number($msgTotal)); ?>
 
     </span>
-  </a>
+  </button>
 <?php endif; ?>
 <?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/partials/header-messages.blade.php ENDPATH**/ ?>

@@ -92,7 +92,12 @@
           });
           const data = await r.json().catch(() => ({}));
           this.busy = false;
-          if (data.location) { this.applyLabel(data.location); this.open = false; location.reload(); }
+          if (data.location) {
+            // v25 — পাতা রিলোড না করেই নাম/দূরত্ব আপডেট
+            this.applyLabel(data.location);
+            window.HibaGeo?.paintLabels?.(data.location);
+            this.open = false;
+          }
           else { this.message = data.message || __t('এলাকা পাওয়া যায়নি।'); }
         },
         useGps() {
@@ -106,7 +111,12 @@
             });
             const data = await r.json().catch(() => ({}));
             this.busy = false;
-            if (data.location) { this.applyLabel(data.location); this.open = false; location.reload(); }
+            if (data.location) {
+            // v25 — পাতা রিলোড না করেই নাম/দূরত্ব আপডেট
+            this.applyLabel(data.location);
+            window.HibaGeo?.paintLabels?.(data.location);
+            this.open = false;
+          }
             else { this.message = data.message || __t('কাছাকাছি এলাকা পাওয়া যায়নি — নিজে বেছে নিন।'); }
           }, () => { this.busy = false; this.message = __t('অনুমতি দেওয়া হয়নি — নিজে বেছে নিন।'); }, { timeout: 8000 });
         },

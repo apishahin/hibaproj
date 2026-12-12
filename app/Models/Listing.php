@@ -120,7 +120,7 @@ class Listing extends Model
     {
         $path = $this->thumb_path ?: ($this->photos[0] ?? null);
 
-        return $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null;
+        return $path ? \App\Support\Media::url($path) : null;
     }
 
     public function reviews(): HasMany

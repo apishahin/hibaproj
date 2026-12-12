@@ -109,6 +109,58 @@ class SettingsController extends Controller
                 'pwa.install_prompt' => ['label' => 'ভিজিটরকে “অ্যাপটি বসান” প্রস্তাব দেখাও (বন্ধ করলে কেউ বিরক্ত হবে না)', 'type' => 'bool'],
                 'pwa.push_enabled' => ['label' => 'পুশ নোটিফিকেশন পাঠাও (HTTPS ও VAPID key লাগবে)', 'type' => 'bool'],
                 'pwa.theme_color' => ['label' => 'অ্যাপের রঙ (খালি = থিমের প্রাথমিক রঙ)', 'type' => 'text'],
+                'pwa.short_name' => ['label' => 'অ্যাপের ছোট নাম (হোম স্ক্রিনে)', 'type' => 'text'],
+                // v25 — অ্যাপ-ব্যানারের চেহারা, আকার, অবস্থান, কনটেন্ট (সবই অ্যাডমিন-নিয়ন্ত্রিত)
+                'pwa.prompt_pages' => ['label' => 'কোন পাতায় দেখাবে', 'type' => 'select', 'options' => [
+                    'all' => 'সব পাতায়',
+                    'home' => 'শুধু হোমপেজে',
+                    'except_home' => 'হোমপেজ ছাড়া সব পাতায়',
+                ]],
+                'pwa.prompt_style' => ['label' => 'পপ-আপের ধরন', 'type' => 'select', 'options' => [
+                    'card' => 'কার্ড (গোল কোণা)',
+                    'banner' => 'ব্যানার (চওড়া, কোণা সোজা)',
+                    'minimal' => 'মিনিমাল (হালকা ছায়া)',
+                ]],
+                'pwa.prompt_position' => ['label' => 'কোথায় দেখাবে', 'type' => 'select', 'options' => [
+                    'bottom' => 'নিচে মাঝখানে',
+                    'bottom-left' => 'নিচে বাঁয়ে',
+                    'bottom-right' => 'নিচে ডানে',
+                    'top' => 'উপরে মাঝখানে',
+                    'top-left' => 'উপরে বাঁয়ে',
+                    'top-right' => 'উপরে ডানে',
+                ]],
+                'pwa.prompt_size' => ['label' => 'প্রস্থ (পিক্সেল, ২৮০–৭২০)', 'type' => 'number'],
+                'pwa.prompt_radius' => ['label' => 'কোণ কতটা গোল (পিক্সেল)', 'type' => 'number'],
+                'pwa.prompt_bg' => ['label' => 'পেছনের রঙ (#hex; খালি = থিমের রঙ)', 'type' => 'color'],
+                'pwa.prompt_text_color' => ['label' => 'লেখার রঙ (#hex)', 'type' => 'color'],
+                'pwa.prompt_icon' => ['label' => 'আইকন (উপাদান আইকনের নাম; খালি = install_mobile)', 'type' => 'text'],
+                'pwa.prompt_image' => ['label' => 'ব্যানারের ছবি (আপলোড করলে আইকনের বদলে দেখাবে)', 'type' => 'file'],
+                'pwa.prompt_title_bn' => ['label' => 'শিরোনাম — বাংলা', 'type' => 'text'],
+                'pwa.prompt_title_en' => ['label' => 'শিরোনাম — English', 'type' => 'text'],
+                'pwa.prompt_body_bn' => ['label' => 'বর্ণনা — বাংলা', 'type' => 'textarea'],
+                'pwa.prompt_body_en' => ['label' => 'বর্ণনা — English', 'type' => 'textarea'],
+                'pwa.prompt_accept' => ['label' => '“বসান” বাটনের লেখা (খালি = এখনই বসান)', 'type' => 'text'],
+                'pwa.prompt_later' => ['label' => '“পরে” বাটনের লেখা (খালি = পরে)', 'type' => 'text'],
+                'pwa.prompt_delay' => ['label' => 'কত সেকেন্ড পর দেখাবে', 'type' => 'number'],
+                'pwa.prompt_snooze_days' => ['label' => '“পরে” বললে কত দিন আর দেখাবে না', 'type' => 'number'],
+            ],
+        ],
+        'storage' => [
+            'label' => 'ক্লাউড স্টোরেজ (S3 / R2 / Drive)',
+            'icon' => 'cloud_upload',
+            'fields' => [
+                'storage.disk' => ['label' => 'ছবি কোথায় রাখবে (public / s3 / r2)', 'type' => 'text'],
+                's3.key' => ['label' => 'S3 / R2 — Access Key', 'type' => 'text'],
+                's3.secret' => ['label' => 'S3 / R2 — Secret (গোপন)', 'type' => 'password'],
+                's3.region' => ['label' => 'Region (যেমন ap-south-1; Cloudflare R2-এ auto)', 'type' => 'text'],
+                's3.bucket' => ['label' => 'Bucket নাম', 'type' => 'text'],
+                's3.endpoint' => ['label' => 'Endpoint (R2 হলে https://<account>.r2.cloudflarestorage.com)', 'type' => 'text'],
+                's3.url' => ['label' => 'Public URL / CDN (খালি = endpoint ব্যবহার হবে)', 'type' => 'text'],
+                's3.use_path_style' => ['label' => 'Path-style URL (R2 / MinIO-তে দরকার)', 'type' => 'bool'],
+                'gdrive.enabled' => ['label' => 'Google Drive-এ ব্যাকআপ রাখো (নিচে JSON key ও Folder ID দিন)', 'type' => 'bool'],
+                'gdrive.service_json' => ['label' => 'Service Account JSON (পুরো ফাইলের লেখা)', 'type' => 'textarea'],
+                'gdrive.folder_id' => ['label' => 'Drive Folder ID', 'type' => 'text'],
+                'gdrive.backup_hour' => ['label' => 'প্রতিদিন কয়টায় ব্যাকআপ (০–২৩)', 'type' => 'number'],
             ],
         ],
         'notify' => [
@@ -301,8 +353,39 @@ class SettingsController extends Controller
                 'activeNav' => 'admin.settings.group',
                 'group' => $group,
                 'groups' => self::GROUPS,
-                'sections' => collect(Settings::get('home.sections') ?? Settings::DEFAULTS['home.sections'])
-                    ->sortBy('order')->values()->all(),
+                'sections' => (function () {
+                    // v25 — চালু লেআউটের সেকশনগুলো সবসময় তালিকায় দেখাবে (নতুন হলে ডিফল্ট মান নিয়ে)
+                    // v25 — নির্দিষ্ট লেআউটের সেটিং থাকলে সেটাই; নাহলে পুরোনো共通 তালিকা থেকে শুরু
+                    $layoutKey = 'home.sections.' . \App\Support\HomeLayouts::current();
+                    $own = Settings::get($layoutKey);
+                    $base = is_array($own) && $own !== [] ? $own : (Settings::get('home.sections') ?? Settings::DEFAULTS['home.sections']);
+                    $saved = collect($base)->keyBy('key');
+                    $layoutKeys = \App\Support\HomeLayouts::SECTIONS[\App\Support\HomeLayouts::current()] ?? [];
+                    $rows = [];
+                    foreach (\App\Support\HomeLayouts::SECTIONS as $keys) {
+                        foreach ($keys as $i => $k) {
+                            $rows[$k] = [
+                                'key' => $k,
+                                'label' => \App\Support\HomeLayouts::SECTION_LABELS[$k] ?? $k,
+                                'visible' => in_array($k, $layoutKeys, true),
+                                'order' => $i,
+                                'in_layout' => in_array($k, $layoutKeys, true),
+                            ];
+                        }
+                    }
+                    foreach ($saved as $k => $row) {
+                        if (! is_array($row) || ! isset($row['key'])) {
+                            continue;
+                        }
+                        if (isset($rows[$k])) {
+                            $rows[$k] = array_merge($rows[$k], array_intersect_key($row, array_flip(['visible', 'order', 'label', 'key'])));
+                        } else {
+                            $rows[$k] = $row + ['in_layout' => false];
+                        }
+                    }
+                    usort($rows, fn ($a, $b) => ($a['order'] ?? 99) <=> ($b['order'] ?? 99));
+                    return $rows;
+                })(),
             ]);
         }
 
@@ -350,6 +433,61 @@ class SettingsController extends Controller
         ]);
     }
 
+    /**
+     * v25 — পুরোনো “হোম সেকশন” ফর্মটি একসাথে সব লেআউটের সেকশন পাঠায়।
+     * তাই চালু লেআউটের অংশ home.sections.<layout>-এ রাখি, আর অন্য লেআউটের
+     * আগের সেটিংস (থাকলে) অপরিবর্তিত রাখি — এক লেআউটের সেভ অন্যটা নষ্ট করবে না।
+     */
+
+    /**
+     * একটি লেআউটের জন্য কোন সেকশন-কী গ্রহণ করা হবে।
+     * v25 — পুরোনো সেটিংস/ফর্মে ক্লাসিক সেকশনও থাকতে পারে, তাই চালু লেআউটের তালিকা,
+     * ডিফল্ট তালিকা ও ব্যবহারকারীর পাঠানো কী — তিনটির মিলন নিই (কিছুই যেন হারিয়ে না যায়)।
+     */
+    private static function acceptedSectionKeys(string $layout): array
+    {
+        return array_values(array_unique(array_merge(
+            \App\Support\HomeLayouts::SECTIONS[$layout] ?? [],
+            \App\Support\HomeLayouts::SECTIONS['classic'] ?? [],
+            array_column(\App\Support\Settings::DEFAULTS['home.sections'] ?? [], 'key')
+        )));
+    }
+
+    private function saveHomeSections(Request $request, array $incoming, \Illuminate\Support\Collection $known): array
+    {
+        $current = \App\Support\HomeLayouts::current();
+        $activeKeys = self::acceptedSectionKeys($current);
+
+        $rows = [];
+        foreach ($incoming as $key => $row) {
+            if (! $known->has($key)) {
+                continue;
+            }
+            if ($activeKeys !== [] && ! in_array($key, $activeKeys, true)) {
+                continue;
+            }
+            $rows[] = [
+                'key' => $key,
+                'label' => $known[$key]['label'],
+                'visible' => ! empty($row['visible']),
+                'order' => (int) ($row['order'] ?? 99),
+            ];
+        }
+        usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
+
+        // চালু লেআউটের সেকশন শুধু নিজের কী-তেই
+        Settings::put('home.sections.' . $current, $rows, 'home');
+
+        // পুরোনো জায়গায় শুধু সেই সেকশনগুলোই রাখি যেগুলো অন্য লেআউটের (আগের মান অক্ষত)
+        $legacy = collect(Settings::get('home.sections') ?? [])
+            ->filter(fn ($r) => is_array($r) && isset($r['key']))
+            ->reject(fn ($r) => in_array($r['key'], $activeKeys, true))
+            ->values()->all();
+        Settings::put('home.sections', $legacy, 'home');
+
+        return $rows;
+    }
+
     public function update(Request $request, string $group)
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
@@ -372,21 +510,26 @@ class SettingsController extends Controller
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'sections') {
             $incoming = $request->input('sections', []);
-            $defaults = collect(Settings::DEFAULTS['home.sections'])->keyBy('key');
-            $rows = [];
-            foreach ($incoming as $key => $row) {
-                if (! $defaults->has($key)) {
-                    continue;
+            // v25 — বর্তমানে চালু লেআউটের ডিফল্ট তালিকাও গ্রহণ করি (civic/marketplace/impact-এর সেকশনগুলো
+            // DEFAULTS-এ ছিল না, তাই আগে ওগুলো সংরক্ষণ করতে গেলে হারিয়ে যেত)
+            $defaultKeys = collect(Settings::DEFAULTS['home.sections'])->keyBy('key');
+            foreach (\App\Support\HomeLayouts::SECTIONS as $keys) {
+                foreach ($keys as $k) {
+                    if (! $defaultKeys->has($k)) {
+                        $defaultKeys[$k] = ['key' => $k, 'label' => \App\Support\HomeLayouts::SECTION_LABELS[$k] ?? $k];
+                    }
                 }
-                $rows[] = [
-                    'key' => $key,
-                    'label' => $defaults[$key]['label'],
-                    'visible' => ! empty($row['visible']),
-                    'order' => (int) ($row['order'] ?? 99),
-                ];
             }
-            usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
-            Settings::put('home.sections', $rows, 'home');
+            $defaults = $defaultKeys;
+            $this->saveHomeSections($request, (array) $request->input('sections', []), $defaultKeys);
+
+            // v25 — ক্যাটাগরি সেকশনের ডিফল্ট অবস্থা, সংখ্যা ও সাজ
+            $catIn = (array) $request->input('settings', []);
+            Settings::put('home.categories_expanded', ! empty($catIn['home.categories_expanded']), 'home');
+            Settings::put('home.categories_count', max(4, min(30, (int) ($catIn['home.categories_count'] ?? 12))), 'home');
+            $style = (string) ($catIn['home.categories_style'] ?? 'grid');
+            Settings::put('home.categories_style', in_array($style, ['grid', 'chips', 'list'], true) ? $style : 'grid', 'home');
+
             AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'home']);
 
             return redirect()->to(url('/admin/settings/home'))->with('status', __t('হোম সেকশনের ক্রম ও দৃশ্যমানতা সংরক্ষিত হয়েছে।'));
@@ -425,13 +568,30 @@ class SettingsController extends Controller
 
             $value = match ($meta['type']) {
                 'bool' => $request->boolean(str_replace('.', '_', $key)),
-                'image' => $request->hasFile(str_replace('.', '_', $key))
+                'image', 'file' => $request->hasFile(str_replace('.', '_', $key))
                     ? app(\App\Services\Media\ImageOptimizer::class)->store($request->file(str_replace('.', '_', $key)), 'settings')[0]
                     : (string) $request->input(str_replace('.', '_', $key) . '_existing', Settings::get($key)),
                 'number' => (int) ($input ?? 0),
                 'password' => filled($input) ? (string) $input : Settings::get($key),
                 default => (string) ($input ?? ''),
             };
+
+            // v25 — অ্যাপ-ব্যানারের সাংখ্যিক সীমা (ভাঙা লেআউট ঠেকাতে)
+            if (in_array($key, ['pwa.prompt_size', 'pwa.prompt_radius', 'pwa.prompt_delay', 'pwa.prompt_snooze_days'], true)) {
+                $value = (int) $value;
+            }
+            if ($key === 'pwa.prompt_size') {
+                $value = max(280, min(720, $value ?: 416));
+            }
+            if ($key === 'pwa.prompt_radius') {
+                $value = max(0, min(40, $value));
+            }
+            if ($key === 'pwa.prompt_delay') {
+                $value = max(0, min(60, $value));
+            }
+            if ($key === 'pwa.prompt_snooze_days') {
+                $value = max(1, min(365, $value ?: 14));
+            }
 
             Settings::put($key, $value, $group);
             $saved[$key] = $value;

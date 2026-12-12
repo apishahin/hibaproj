@@ -74,7 +74,7 @@ class ProfileController extends Controller
         $user->forceFill(['avatar_path' => $path])->save();
 
         if ($old && $old !== $path) {
-            Storage::disk('public')->delete([$old, preg_replace('/(\.[a-z0-9]+)$/i', '_thumb$1', $old)]);
+            \App\Support\Media::store()->delete([$old, preg_replace('/(\.[a-z0-9]+)$/i', '_thumb$1', $old)]);
         }
 
         return back()->with('status', __t('প্রোফাইল ছবি সেভ হয়েছে।'))
@@ -88,7 +88,7 @@ class ProfileController extends Controller
         $old = $user->avatar_path;
 
         if ($old) {
-            Storage::disk('public')->delete([$old, preg_replace('/(\.[a-z0-9]+)$/i', '_thumb$1', $old)]);
+            \App\Support\Media::store()->delete([$old, preg_replace('/(\.[a-z0-9]+)$/i', '_thumb$1', $old)]);
             $user->forceFill(['avatar_path' => null])->save();
         }
 

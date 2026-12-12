@@ -31,13 +31,13 @@
     @if ($isNew)
       <span class="absolute top-2 right-2 rounded-full bg-tertiary text-on-tertiary px-2 py-0.5 font-label text-label-sm">{{ __t('নতুন') }}</span>
     @endif
-    @if ($distanceKm !== null)
-      <span class="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
-            title="{{ __t('আপনার অবস্থান থেকে আনুমানিক দূরত্ব') }}">
-        <span class="material-symbols-outlined text-[13px] text-primary">near_me</span>
-        {{ \App\Support\Locale::number($distanceKm) }} {{ __t('কিমি') }}
-      </span>
-    @endif
+    {{-- v25 — দূরত্ব: সার্ভারে হিসাব থাকলে সেটাই, নাহলে ব্রাউজার localStorage থেকে সঙ্গে সঙ্গে --}}
+    <span @if ($distanceKm === null && $listing->lat && $listing->lng) data-distance-lat="{{ $listing->lat }}" data-distance-lng="{{ $listing->lng }}" @endif
+          class="absolute bottom-2 right-2 inline-flex {{ $distanceKm === null ? 'hidden' : '' }} items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
+          title="{{ __t('আপনার অবস্থান থেকে আনুমানিক দূরত্ব') }}">
+      <span class="material-symbols-outlined text-[13px] text-primary">near_me</span>
+      <span data-distance-value>{{ $distanceKm !== null ? \App\Support\Locale::number($distanceKm) : '' }}</span> {{ __t('কিমি') }}
+    </span>
     @if ($thanks > 0)
       <span class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-inverse-surface/70 text-white backdrop-blur px-2 py-0.5 font-label text-label-sm">
         <span class="material-symbols-outlined text-[13px]">volunteer_activism</span>
@@ -124,7 +124,7 @@
                   class="inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 font-label text-label-md transition-colors
                          {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
             <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
-            <span data-thanks-label class="hidden sm:inline">{{ $listing->thankedBy(auth()->user()) ? 'দোয়া হয়েছে' : 'দোয়া' }}</span>
+            <span data-thanks-label class="hidden sm:inline">{{ $listing->thankedBy(auth()->user()) ? __t('দোয়া হয়েছে') : __t('দোয়া') }}</span>
           </button>
         </form>
       @else
@@ -137,11 +137,11 @@
       @auth
         <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="contents js-save" data-listing-id="{{ $listing->slug }}">
           @csrf
-          <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" title="{{ $saved ? 'সংরক্ষিত' : 'পরে দেখব' }}"
+          <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" title="{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}"
                   class="inline-flex items-center justify-center rounded-lg border px-2 py-2 transition-colors
                          {{ $saved ? 'border-primary text-primary bg-primary-fixed/40' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
             <span class="material-symbols-outlined text-[15px]" data-save-icon>{{ $saved ? 'bookmark_added' : 'bookmark_border' }}</span>
-            <span data-save-label class="hidden">{{ $saved ? 'সংরক্ষিত' : 'পরে দেখব' }}</span>
+            <span data-save-label class="hidden">{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}</span>
           </button>
         </form>
       @endauth

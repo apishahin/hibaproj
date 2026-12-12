@@ -185,7 +185,7 @@ class CmsPageController extends Controller
             ]);
 
             if ($page?->{$column}) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($page->{$column});
+                \App\Support\Media::store()->delete($page->{$column});
             }
 
             // v18 — ছবি ছোট করে সেভ (কোয়ালিটি রেখে)
@@ -195,12 +195,12 @@ class CmsPageController extends Controller
         }
 
         if ($request->boolean('remove_thumbnail') && $page?->thumbnail_path) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($page->thumbnail_path);
+            \App\Support\Media::store()->delete($page->thumbnail_path);
             $data['thumbnail_path'] = null;
         }
 
         if ($request->boolean('remove_hero') && $page?->hero_path) {
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($page->hero_path);
+            \App\Support\Media::store()->delete($page->hero_path);
             $data['hero_path'] = null;
         }
 

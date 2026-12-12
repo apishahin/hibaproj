@@ -52,16 +52,40 @@
                       class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px]">{{ $values[$key] }}</textarea>
             <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
           </div>
-        @elseif ($meta['type'] === 'image')
+        @elseif (in_array($meta['type'], ['image', 'file'], true))
           <div class="space-y-2">
             <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ __t($meta['label']) }}</label>
             @if ($values[$key])
-              <img src="{{ str_starts_with($values[$key], 'http') ? $values[$key] : url('storage/' . $values[$key]) }}"
+              <img src="{{ str_starts_with($values[$key], 'http') ? $values[$key] : \App\Support\Media::url($values[$key]) }}"
                    alt="" class="h-24 rounded-lg border border-outline-variant object-cover">
             @endif
             <input id="{{ $field }}" name="{{ $field }}" type="file" accept="image/*"
                    class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
             <input type="hidden" name="{{ $field }}_existing" value="{{ $values[$key] }}">
+            <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
+          </div>
+        @elseif ($meta['type'] === 'select')
+          <div class="space-y-1">
+            <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ __t($meta['label']) }}</label>
+            <select id="{{ $field }}" name="{{ $field }}"
+                    class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
+              @foreach (($meta['options'] ?? []) as $optVal => $optLabel)
+                <option value="{{ $optVal }}" @selected((string) $values[$key] === (string) $optVal)>{{ __t($optLabel) }}</option>
+              @endforeach
+            </select>
+            <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
+          </div>
+        @elseif ($meta['type'] === 'color')
+          <div class="space-y-1">
+            <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ __t($meta['label']) }}</label>
+            <div class="flex items-center gap-2">
+              <input id="{{ $field }}" name="{{ $field }}" type="text" value="{{ $values[$key] }}"
+                     placeholder="#0f766e"
+                     class="flex-1 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px]">
+              <input type="color" value="{{ $values[$key] ?: '#0f766e' }}" aria-label="{{ __t('রঙ বাছুন') }}"
+                     oninput="this.previousElementSibling.value = this.value"
+                     class="w-12 h-11 rounded-lg border border-outline-variant bg-surface p-1">
+            </div>
             <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
           </div>
         @else
@@ -74,6 +98,40 @@
           </div>
         @endif
       @endforeach
+
+      @if ($group === 'storage')
+        {{-- v25 — ক্লাউড স্টোরেজ: সংযোগ পরীক্ষা ও পুরোনো ছবি স্থানান্তর --}}
+        <div class="rounded-xl border border-outline-variant bg-surface-container-low p-4 space-y-2">
+          <p class="font-label text-label-lg text-on-surface inline-flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">cloud_done</span> {{ __t('সংযোগ ও স্থানান্তর') }}
+          </p>
+          <p class="font-body text-body-sm text-on-surface-variant">
+            {{ __t('মানগুলো সেভ করার পর “সংযোগ পরীক্ষা” চাপলে একটি ছোট ফাইল আপলোড-ডাউন করে দেখা হয়। ঠিক থাকলে “পুরোনো ছবি ক্লাউডে পাঠান” চাপুন।') }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <form method="POST" action="{{ route('admin.settings.storage.test') }}" class="inline">
+              @csrf
+              <button class="inline-flex items-center gap-1.5 rounded-lg bg-primary text-on-primary px-4 py-2 font-label text-label-md">
+                <span class="material-symbols-outlined text-[18px]">speed</span> {{ __t('সংযোগ পরীক্ষা') }}
+              </button>
+            </form>
+            <form method="POST" action="{{ route('admin.settings.storage.migrate') }}" class="inline"
+                  onsubmit="return confirm('{{ __t('সব পুরোনো ছবি ক্লাউডে কপি করা হবে। চালিয়ে যাবেন?') }}')">
+              @csrf
+              <button class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-label text-label-md">
+                <span class="material-symbols-outlined text-[18px]">upload</span> {{ __t('পুরোনো ছবি ক্লাউডে পাঠান') }}
+              </button>
+            </form>
+            <a href="{{ route('admin.settings.system') }}" class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]">description</span> {{ __t('Drive ব্যাকআপ এখনই') }}
+            </a>
+          </div>
+          <p class="font-body text-[12px] text-on-surface-variant">
+            {{ __t('এখন ব্যবহৃত ডিস্ক:') }} <b>{{ \App\Support\Media::disk() }}</b>
+            @if (\App\Support\Media::onCloud()) · {{ __t('ক্লাউড চালু') }} @else · {{ __t('সার্ভারের লোকাল ফোল্ডার') }} @endif
+          </p>
+        </div>
+      @endif
 
       <div class="flex flex-wrap gap-3 pt-2">
         <button type="submit" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">

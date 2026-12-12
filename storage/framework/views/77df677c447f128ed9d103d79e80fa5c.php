@@ -41,14 +41,20 @@
   </div>
 </div>
 
-<?php if (! $__env->hasRenderedOnce('59bdfb3a-2ec7-4504-a403-b36bba87f8d5')): $__env->markAsRenderedOnce('59bdfb3a-2ec7-4504-a403-b36bba87f8d5'); ?>
+<?php if (! $__env->hasRenderedOnce('c33452c8-4f00-4734-97e6-d9911f36bb08')): $__env->markAsRenderedOnce('c33452c8-4f00-4734-97e6-d9911f36bb08'); ?>
 <script>
   function hibaGeoBar(config) {
     return {
       open: false, busy: false, hasLoc: !!config.hasLocation,
       init() {
-        // আগেই কোঅর্ডিনেট থাকলে আর কিছু লাগে না
-        if (sessionStorage.getItem('hiba_latlng')) { this.hasLoc = true; return; }
+        // v25 — আগেই কোঅর্ডিনেট থাকলে সঙ্গে সঙ্গে চিপ দেখাই (কোনো নেটওয়ার্ক অপেক্ষা নেই)
+        const cached = window.HibaGeo?.coords?.();
+        if (cached && cached.lat !== null) {
+          this.hasLoc = true;
+          window.HibaGeo.paintDistances();
+          return;
+        }
+        if (sessionStorage.getItem('hiba_latlng') || localStorage.getItem('hiba_latlng')) { this.hasLoc = true; return; }
         // সেশন/আইপি থেকে অবস্থান এলে সেটাই ব্যবহার করি — কোনো প্রম্পট ছাড়াই
         fetch('<?php echo e(url('/location/current')); ?>', { headers: { 'Accept': 'application/json' } })
           .then(r => r.ok ? r.json() : {})
@@ -68,24 +74,36 @@
       allow() {
         if (!navigator.geolocation) { this.open = false; return; }
         this.busy = true;
+        // v25 — আগে থেকে সংরক্ষিত কোঅর্ডিনেট থাকলে GPS-এর অপেক্ষা ছাড়াই সঙ্গে সঙ্গে দেখাই
+        const cached = window.HibaGeo?.coords?.();
+        if (cached && cached.lat !== null) {
+          window.HibaGeo.paintDistances();
+          this.hasLoc = true;
+          this.open = false;
+        }
         navigator.geolocation.getCurrentPosition(async (pos) => {
           const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
-          sessionStorage.setItem('hiba_latlng', JSON.stringify({ lat, lng }));
-          localStorage.setItem('hiba_latlng', JSON.stringify({ lat, lng }));
-          await fetch('<?php echo e(route('location.detect')); ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '<?php echo e(csrf_token()); ?>', 'Accept': 'application/json' },
-            body: JSON.stringify({ lat, lng, remember: true })
-          }).catch(() => null);
+          // ব্রাউজারেই সংরক্ষণ + দূরত্বের ব্যাজ当即 আপডেট (আর পাতা রিলোড নয়)
+          window.HibaGeo?.save?.(lat, lng);
           this.busy = false;
           this.open = false;
           this.hasLoc = true;
-          window.location.reload();
+          try {
+            const res = await fetch('<?php echo e(route('location.detect')); ?>', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '<?php echo e(csrf_token()); ?>', 'Accept': 'application/json' },
+              body: JSON.stringify({ lat, lng, remember: true })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (data.location) {
+              window.HibaGeo?.paintLabels?.(data.location);
+            }
+          } catch (e) { /* নেটওয়ার্ক সমস্যা — লোকাল কোঅর্ডিনেট তবু কাজ করবে */ }
         }, () => {
           this.busy = false;
           this.open = false;
           localStorage.setItem('hiba_geo_snooze', String(Date.now() + 7 * 864e5));
-        }, { timeout: 9000, maximumAge: 600000 });
+        }, { timeout: 8000, maximumAge: 600000, enableHighAccuracy: false });
       },
       dismiss() {
         this.open = false;

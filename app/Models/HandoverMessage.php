@@ -34,7 +34,7 @@ class HandoverMessage extends Model
     public function attachmentUrl(): ?string
     {
         return $this->attachment_path
-            ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->attachment_path)
+            ? \App\Support\Media::url($this->attachment_path)
             : null;
     }
 
@@ -42,7 +42,7 @@ class HandoverMessage extends Model
     {
         foreach ([$this->attachment_thumb, $this->attachment_path] as $path) {
             if (filled($path)) {
-                return \Illuminate\Support\Facades\Storage::disk('public')->url($path);
+                return \App\Support\Media::url($path);
             }
         }
 

@@ -22,6 +22,7 @@
   @include('partials.member-bottom-nav', ['active' => $activeNav ?? ''])
   @include('partials.request-modal')
   @stack('scripts')
+  @include('partials.chat-dock')
   @include('partials.pwa-install')
 </body>
 </html>

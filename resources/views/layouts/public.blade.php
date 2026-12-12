@@ -8,6 +8,15 @@
   <title>{{ \App\Support\Seo::title($pageTitle ?? null) }}</title>
   @include('partials.seo-meta')
   @include('partials.pwa-head')
+  @include('partials.geo-instant')
+  {{-- v25 — ইনলাইন স্ক্রিপ্টে __t(...) ব্যবহারের জন্য (আগে এটা ডিফাইনই ছিল না) --}}
+  <script>
+    window.__t = function (s) {
+      if (typeof s !== 'string') return s;
+      var map = @json(app()->getLocale() === 'en' ? (\Illuminate\Support\Facades\Lang::get('ui') ?? []) : []);
+      return Object.prototype.hasOwnProperty.call(map, s) ? map[s] : s;
+    };
+  </script>
   @if (setting_bool('font.load_google', true))
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +47,7 @@
   @include('partials.request-modal')
   @include('partials.public-bottom-nav')
   @stack('scripts')
+  @include('partials.chat-dock')
   @include('partials.pwa-install')
 </body>
 </html>

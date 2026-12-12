@@ -53,16 +53,40 @@
                       class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px]"><?php echo e($values[$key]); ?></textarea>
             <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
           </div>
-        <?php elseif($meta['type'] === 'image'): ?>
+        <?php elseif(in_array($meta['type'], ['image', 'file'], true)): ?>
           <div class="space-y-2">
             <label for="<?php echo e($field); ?>" class="block font-label text-label-md text-on-surface"><?php echo e(__t($meta['label'])); ?></label>
             <?php if($values[$key]): ?>
-              <img src="<?php echo e(str_starts_with($values[$key], 'http') ? $values[$key] : url('storage/' . $values[$key])); ?>"
+              <img src="<?php echo e(str_starts_with($values[$key], 'http') ? $values[$key] : \App\Support\Media::url($values[$key])); ?>"
                    alt="" class="h-24 rounded-lg border border-outline-variant object-cover">
             <?php endif; ?>
             <input id="<?php echo e($field); ?>" name="<?php echo e($field); ?>" type="file" accept="image/*"
                    class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
             <input type="hidden" name="<?php echo e($field); ?>_existing" value="<?php echo e($values[$key]); ?>">
+            <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
+          </div>
+        <?php elseif($meta['type'] === 'select'): ?>
+          <div class="space-y-1">
+            <label for="<?php echo e($field); ?>" class="block font-label text-label-md text-on-surface"><?php echo e(__t($meta['label'])); ?></label>
+            <select id="<?php echo e($field); ?>" name="<?php echo e($field); ?>"
+                    class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
+              <?php $__currentLoopData = ($meta['options'] ?? []); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $optVal => $optLabel): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <option value="<?php echo e($optVal); ?>" <?php if((string) $values[$key] === (string) $optVal): echo 'selected'; endif; ?>><?php echo e(__t($optLabel)); ?></option>
+              <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </select>
+            <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
+          </div>
+        <?php elseif($meta['type'] === 'color'): ?>
+          <div class="space-y-1">
+            <label for="<?php echo e($field); ?>" class="block font-label text-label-md text-on-surface"><?php echo e(__t($meta['label'])); ?></label>
+            <div class="flex items-center gap-2">
+              <input id="<?php echo e($field); ?>" name="<?php echo e($field); ?>" type="text" value="<?php echo e($values[$key]); ?>"
+                     placeholder="#0f766e"
+                     class="flex-1 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px]">
+              <input type="color" value="<?php echo e($values[$key] ?: '#0f766e'); ?>" aria-label="<?php echo e(__t('রঙ বাছুন')); ?>"
+                     oninput="this.previousElementSibling.value = this.value"
+                     class="w-12 h-11 rounded-lg border border-outline-variant bg-surface p-1">
+            </div>
             <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
           </div>
         <?php else: ?>
@@ -75,6 +99,45 @@
           </div>
         <?php endif; ?>
       <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+
+      <?php if($group === 'storage'): ?>
+        
+        <div class="rounded-xl border border-outline-variant bg-surface-container-low p-4 space-y-2">
+          <p class="font-label text-label-lg text-on-surface inline-flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">cloud_done</span> <?php echo e(__t('সংযোগ ও স্থানান্তর')); ?>
+
+          </p>
+          <p class="font-body text-body-sm text-on-surface-variant">
+            <?php echo e(__t('মানগুলো সেভ করার পর “সংযোগ পরীক্ষা” চাপলে একটি ছোট ফাইল আপলোড-ডাউন করে দেখা হয়। ঠিক থাকলে “পুরোনো ছবি ক্লাউডে পাঠান” চাপুন।')); ?>
+
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <form method="POST" action="<?php echo e(route('admin.settings.storage.test')); ?>" class="inline">
+              <?php echo csrf_field(); ?>
+              <button class="inline-flex items-center gap-1.5 rounded-lg bg-primary text-on-primary px-4 py-2 font-label text-label-md">
+                <span class="material-symbols-outlined text-[18px]">speed</span> <?php echo e(__t('সংযোগ পরীক্ষা')); ?>
+
+              </button>
+            </form>
+            <form method="POST" action="<?php echo e(route('admin.settings.storage.migrate')); ?>" class="inline"
+                  onsubmit="return confirm('<?php echo e(__t('সব পুরোনো ছবি ক্লাউডে কপি করা হবে। চালিয়ে যাবেন?')); ?>')">
+              <?php echo csrf_field(); ?>
+              <button class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-label text-label-md">
+                <span class="material-symbols-outlined text-[18px]">upload</span> <?php echo e(__t('পুরোনো ছবি ক্লাউডে পাঠান')); ?>
+
+              </button>
+            </form>
+            <a href="<?php echo e(route('admin.settings.system')); ?>" class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-4 py-2 font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]">description</span> <?php echo e(__t('Drive ব্যাকআপ এখনই')); ?>
+
+            </a>
+          </div>
+          <p class="font-body text-[12px] text-on-surface-variant">
+            <?php echo e(__t('এখন ব্যবহৃত ডিস্ক:')); ?> <b><?php echo e(\App\Support\Media::disk()); ?></b>
+            <?php if(\App\Support\Media::onCloud()): ?> · <?php echo e(__t('ক্লাউড চালু')); ?> <?php else: ?> · <?php echo e(__t('সার্ভারের লোকাল ফোল্ডার')); ?> <?php endif; ?>
+          </p>
+        </div>
+      <?php endif; ?>
 
       <div class="flex flex-wrap gap-3 pt-2">
         <button type="submit" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">

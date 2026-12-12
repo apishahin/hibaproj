@@ -100,10 +100,6 @@
   const countEl = document.getElementById('hiba-map-count');
 
   const TILE = 256;
-  // শুরুতে বাংলাদেশের মাঝখানে
-  let center = { lat: parseFloat(el.dataset.userLat) || 23.8103, lng: parseFloat(el.dataset.userLng) || 90.4125 };
-  let zoom = 8;
-
   const proj = (lat, lng, z) => {
     const scale = TILE * Math.pow(2, z);
     const x = (lng + 180) / 360 * scale;
@@ -120,7 +116,69 @@
     return { lat, lng };
   };
 
+  // v25 — ম্যাপে কেবল বাংলাদেশ: দেশের বাইরে সরানো যাবে না, আর জুম-আউট করলে পুরো দেশ একসাথে দেখা যাবে
+  const BD = { minLat: 20.55, maxLat: 26.7, minLng: 87.95, maxLng: 92.72 };
+  const BD_CENTER = { lat: 23.685, lng: 90.356 };
+
+  // পর্দার মাপ অনুযায়ী কেন্দ্র এমনভাবে আটকাই যেন দেখা-অঞ্চল কখনো দেশের বাইরে চলে না
+  const clampCenter = (c) => {
+    const w = el.clientWidth || 360;
+    const h = el.clientHeight || 480;
+    const p = proj(c.lat, c.lng, zoom);
+    const yTop = proj(BD.maxLat, 0, zoom).y;   // উত্তরের প্রান্ত (ছোট y)
+    const yBottom = proj(BD.minLat, 0, zoom).y; // দক্ষিণের প্রান্ত (বড় y)
+    const scale = TILE * Math.pow(2, zoom);
+
+    let y = p.y;
+    if (yBottom + h / 2 > yTop - h / 2) {          // দেশের চেয়ে পর্দা বড় → কেন্দ্র মাঝখানে
+      y = (yTop + yBottom) / 2;
+    } else {
+      y = Math.min(yBottom - h / 2, Math.max(yTop + h / 2, y));
+    }
+
+    let x = p.x;
+    const xLeft = (BD.minLng + 180) / 360 * scale;
+    const xRight = (BD.maxLng + 180) / 360 * scale;
+    if (xRight + w / 2 > xLeft - w / 2) {
+      x = (xLeft + xRight) / 2;
+    } else {
+      x = Math.min(xRight - w / 2, Math.max(xLeft + w / 2, x));
+    }
+
+    return unproj(x, y, zoom);
+  };
+  const MAX_ZOOM = 17;
+  let zoom = 7; // নিচে পর্দার মাপ দেখে ঠিক হবে (fitZoom)
+  const BD_FIT_MIN = 6;   // বাংলাদেশ পুরোটা একসাথে দেখানোর জন্য সর্বনিম্ন জুম
+
+  // কতটুকু জুম-আউট করলে পুরো দেশ পর্দায় ধরে — তার চেয়ে ছোট জুম হবে না
+  function fitZoom() {
+    const w = el.clientWidth || 360;
+    const h = el.clientHeight || 480;
+    const xSpan = ((BD.maxLng - BD.minLng) / 360) * TILE;           // zoom 0-এ প্রস্থ (px)
+    const ySpan = proj(BD.minLat, 0, 0).y - proj(BD.maxLat, 0, 0).y;  // zoom 0-এ উচ্চতা (px)
+    // পুরো দেশ যাতে ধরে, দুই দিকের জুমের ছোটটাই নিই
+    return Math.min(Math.log2(w / Math.max(xSpan, 0.001)), Math.log2(h / Math.max(ySpan, 0.001)));
+  }
+  // সর্বনিম্ন জুম = পুরো দেশ ধরে যাওয়া জুম; ভগ্নাংশ জুমেও OSM টাইল কাজ করে (তাই floor করি না)
+  function minZoom() {
+    return Math.max(BD_FIT_MIN, Math.min(MAX_ZOOM - 4, fitZoom() - 0.05));
+  }
+
+  // শুরুতে পুরো বাংলাদেশ একসাথে
+  const inBd = (lat, lng) => lat >= BD.minLat && lat <= BD.maxLat && lng >= BD.minLng && lng <= BD.maxLng;
+  const startLat = parseFloat(el.dataset.userLat);
+  const startLng = parseFloat(el.dataset.userLng);
+  zoom = Math.min(MAX_ZOOM, fitZoom() - 0.05);
+  let center = clampCenter(
+    Number.isFinite(startLat) && Number.isFinite(startLng) && inBd(startLat, startLng)
+      ? { lat: startLat, lng: startLng }
+      : BD_CENTER
+  );
+
   function render() {
+    center = clampCenter(center);
+    zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, zoom));
     const w = el.clientWidth;
     const h = el.clientHeight;
     const c = proj(center.lat, center.lng, zoom);
@@ -216,8 +274,8 @@
           ev.stopPropagation();
           const avgLat = c.items.reduce((s, i) => s + i.lat, 0) / c.items.length;
           const avgLng = c.items.reduce((s, i) => s + i.lng, 0) / c.items.length;
-          center = { lat: avgLat, lng: avgLng };
-          zoom = Math.min(17, zoom + 2);
+          center = clampCenter({ lat: avgLat, lng: avgLng });
+          zoom = Math.min(MAX_ZOOM, zoom + 2);
           render();
           showCard({ title: __t('এই এলাকায় ') + c.items.length + __t('টি ') + (kind === 'hub' ? __t('হাব') : __t('উপহার')),
                      name: __t('এই এলাকায় ') + c.items.length + __t('টি ') + (kind === 'hub' ? __t('হাব') : __t('উপহার')),
@@ -231,7 +289,8 @@
 
     const v1 = plot(listings, 'listing');
     const v2 = plot(hubs, 'hub');
-    countEl.textContent = `এই দৃশ্যে ${v1}টি উপহার, ${v2}টি হাব · জুম ${zoom}`;
+    // v25 — ভাষা অনুযায়ী কাউন্টার (তিন টুকরো করে অনুবাদ, তাই সংখ্যা মিলিয়ে যায়)
+    countEl.textContent = __t('এই দৃশ্যে ') + v1 + __t('টি উপহার, ') + v2 + __t('টি হাব · জুম ') + zoom.toFixed(1);
   }
 
   function showCard(p, kind, list) {
@@ -299,7 +358,7 @@
     if (!drag) return;
     const c = proj(drag.center.lat, drag.center.lng, zoom);
     const moved = unproj(c.x - (e.clientX - drag.x), c.y - (e.clientY - drag.y), zoom);
-    center = { lat: Math.max(-85, Math.min(85, moved.lat)), lng: moved.lng };
+    center = clampCenter(moved);
     render();
   });
   const endDrag = () => { drag = null; el.classList.remove('cursor-grabbing'); };
@@ -309,7 +368,7 @@
   // জুম
   el.querySelectorAll('[data-map-zoom]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      zoom = Math.max(5, Math.min(17, zoom + parseInt(btn.dataset.mapZoom, 10)));
+      zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, zoom + parseInt(btn.dataset.mapZoom, 10)));
       render();
     });
   });
@@ -318,7 +377,7 @@
   el.addEventListener('wheel', (e) => {
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
-    zoom = Math.max(5, Math.min(17, zoom + (e.deltaY < 0 ? 1 : -1)));
+    zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, zoom + (e.deltaY < 0 ? 1 : -1)));
     render();
   }, { passive: false });
 
@@ -326,8 +385,9 @@
   document.querySelector('[data-map-locate]')?.addEventListener('click', () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
-      center = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      zoom = 12;
+      const got = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      center = inBd(got.lat, got.lng) ? got : BD_CENTER;
+      zoom = inBd(got.lat, got.lng) ? 12 : minZoom();
       render();
       showCard({ title: __t('আপনার অবস্থান'), name: __t('আপনার অবস্থান'), address: '' }, 'hub');
     }, () => {

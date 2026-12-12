@@ -147,7 +147,7 @@ class ApiController extends Controller
             'category' => $listing->category?->name_bn,
             'district' => $listing->district?->name_bn,
             'condition' => $listing->condition,
-            'photos' => collect($listing->photos ?? [])->map(fn ($p) => \Illuminate\Support\Facades\Storage::disk('public')->url($p)),
+            'photos' => collect($listing->photos ?? [])->map(fn ($p) => \App\Support\Media::url($p)),
             'url' => route('listings.show', $listing),
         ]]);
     }

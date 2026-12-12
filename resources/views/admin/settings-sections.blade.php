@@ -40,6 +40,36 @@
         @endforeach
       </div>
 
+
+      {{-- v25 — ক্যাটাগরি সেকশন: ডিফল্টে খোলা থাকবে কি না, কতটি, কোন স্টাইলে --}}
+      <div class="pt-4 border-t border-outline-variant space-y-3">
+        <h3 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">grid_view</span> {{ __t('ক্যাটাগরি সেকশন') }}
+        </h3>
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('হোমপেজে ক্যাটাগরিগুলো ডিফল্টে খোলা থাকবে কি না, কতটি দেখাবে আর কী সাজে দেখাবে — এখান থেকে ঠিক করুন। ব্যবহারকারী নিজে বন্ধ করলে সেটি তাঁর ব্রাউজারে মনে থাকবে।') }}</p>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <label class="flex items-center gap-2 bg-surface-container-low rounded-xl px-4 py-3 font-body text-body-md text-on-surface">
+            <input type="hidden" name="settings[home.categories_expanded]" value="0">
+            <input type="checkbox" name="settings[home.categories_expanded]" value="1"
+                   @checked(\App\Support\Settings::get('home.categories_expanded', true)) class="w-4 h-4 rounded border-outline text-primary">
+            {{ __t('ডিফল্টে খোলা') }}
+          </label>
+          <label class="flex items-center gap-2 bg-surface-container-low rounded-xl px-4 py-3 font-label text-label-md text-on-surface">
+            {{ __t('কতটি') }}
+            <input type="number" min="4" max="30" name="settings[home.categories_count]"
+                   value="{{ (int) \App\Support\Settings::get('home.categories_count', 12) }}"
+                   class="w-20 rounded-lg border border-outline-variant bg-surface px-2 py-1.5 font-body text-body-md text-on-surface">
+          </label>
+          <label class="flex items-center gap-2 bg-surface-container-low rounded-xl px-4 py-3 font-label text-label-md text-on-surface">
+            {{ __t('সাজ') }}
+            <select name="settings[home.categories_style]" class="flex-1 rounded-lg border border-outline-variant bg-surface px-2 py-1.5 font-body text-body-md text-on-surface">
+              @foreach (['grid' => __t('গ্রিড (কার্ড)'), 'chips' => __t('চিপ (ছোট বাটন)'), 'list' => __t('তালিকা')] as $val => $lbl)
+                <option value="{{ $val }}" @selected(\App\Support\Settings::get('home.categories_style', 'grid') === $val)>{{ $lbl }}</option>
+              @endforeach
+            </select>
+          </label>
+        </div>
+      </div>
       <div class="flex flex-wrap gap-3 items-center">
         <button type="submit" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
           <span class="material-symbols-outlined text-[18px]">save</span> {{ __t('সংরক্ষণ') }}

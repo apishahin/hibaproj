@@ -128,7 +128,7 @@ class SafeHub extends Model
     public function coverUrl(): ?string
     {
         return $this->cover_path
-            ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->cover_path)
+            ? \App\Support\Media::url($this->cover_path)
             : null;
     }
 

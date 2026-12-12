@@ -39,6 +39,29 @@ class AppServiceProvider extends ServiceProvider
 
         // v19 — মেইল (SMTP) অ্যাডমিন সেটিংস থেকে: .env ছোঁয়া লাগে না
         $this->configureMailFromSettings();
+
+        // v25 — S3 / Cloudflare R2: অ্যাডমিন সেটিংস থেকে ডিস্ক কনফিগার
+        $this->configureCloudStorage();
+    }
+
+    /**
+     * v25 — ছবি/ফাইল S3 বা Cloudflare R2-তে রাখার ব্যবস্থা।
+     * অ্যাক্সেস-কি অ্যাডমিন প্যানেলের সেটিংসে থাকে; সেখানে কিছু দেওয়া থাকলে
+     * `s3` ও `r2` ডিস্ক রানটাইমে সেই মান দিয়ে সাজানো হয়।
+     */
+    private function configureCloudStorage(): void
+    {
+        try {
+            if (\App\Support\Media::onCloud()) {
+                $disk = \App\Support\Media::disk();
+                config(['filesystems.disks.'.$disk => \App\Support\Media::diskConfig($disk)]);
+
+                // ডিস্ক আগে থেকেই রেজলভ হয়ে গেলে সেটাও নতুন কনফিগে বদলে দিই
+                \Illuminate\Support\Facades\Storage::forgetDisk($disk);
+            }
+        } catch (\Throwable) {
+            // সেটিংস টেবিল না থাকলেও (ফ্রেশ ইনস্টল) সাইট চলবে
+        }
     }
 
     /**

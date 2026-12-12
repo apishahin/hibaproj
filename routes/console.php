@@ -15,3 +15,10 @@ Illuminate\Support\Facades\Schedule::command('hiba:prune-media', ['--backups' =>
     ->description('এতিম ছবি ও পুরোনো ব্যাকআপ পরিষ্কার');
 
 Illuminate\Support\Facades\Schedule::command('queue:prune-failed --hours=168')->weekly();
+
+/* v25 — Google Drive ব্যাকআপ (সেটিংসে চালু থাকলে প্রতিদিন একবার) */
+Illuminate\Support\Facades\Schedule::command('hiba:drive-backup')
+    ->dailyAt('03:10')
+    ->when(fn () => (bool) setting_bool('gdrive.enabled', false))
+    ->withoutOverlapping()
+    ->description('Google Drive-এ দৈনিক ব্যাকআপ');

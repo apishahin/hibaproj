@@ -22,14 +22,14 @@ class CmsPage extends Model
     {
         $path = $this->thumb_derived ?: $this->thumbnail_path;
 
-        return $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null;
+        return $path ? \App\Support\Media::url($path) : null;
     }
 
     public function heroUrl(): ?string
     {
         $path = $this->hero_derived ?: $this->hero_path;
 
-        return $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null;
+        return $path ? \App\Support\Media::url($path) : null;
     }
 
     public function publicUrl(): string

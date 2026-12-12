@@ -27,14 +27,19 @@ class CivicHomeTest extends TestCase
     {
         $keys = array_column(HomeLayouts::sections('civic'), 'key');
 
+        // v25 — hibav2-এর ক্রমেই, তবে ক্যাটাগরি রেল যোগ হয়েছে (হোমপেজেই ক্যাটাগরি দেখা যায়)
         $this->assertSame([
-            'civic_hero', 'civic_counters', 'campaign', 'civic_filters',
+            'civic_hero', 'civic_counters', 'category_rail', 'campaign', 'civic_filters',
             'civic_grid', 'civic_protocol', 'stories', 'civic_cta',
         ], $keys);
     }
 
     public function test_admin_can_switch_to_civic_and_home_renders_it(): void
     {
+        // v25 — আগের টেস্টের স্ট্যাটিক ওভাররাইড/ক্যাশ যেন না থাকে
+        \App\Support\Settings::resetFake();
+        \Illuminate\Support\Facades\Cache::flush();
+
         $admin = User::factory()->create();
         $admin->syncRoles(['super-admin']);
 

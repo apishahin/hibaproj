@@ -29,7 +29,7 @@ class ImageOptimizer
         $info = @getimagesize($file->getRealPath()) ?: null;
         if (! $info) {
             // ছবি না হলে সরাসরি রাখি (নিরাপত্তার জন্য ডিফল্ট path)
-            return [$file->store($dir, 'public'), null];
+            return [\App\Support\Media::put($dir, uniqid('gift_', true).'.'.$file->getClientOriginalExtension(), fopen($file->getRealPath(), 'r')), null];
         }
 
         [$width, $height] = $info;
@@ -37,7 +37,7 @@ class ImageOptimizer
 
         $image = $this->open($file->getRealPath(), $mime);
         if (! $image) {
-            return [$file->store($dir, 'public'), null];
+            return [\App\Support\Media::put($dir, uniqid('gift_', true).'.'.$file->getClientOriginalExtension(), fopen($file->getRealPath(), 'r')), null];
         }
 
         $image = $this->orient($image, $file->getRealPath(), $mime);
@@ -48,14 +48,14 @@ class ImageOptimizer
         imagedestroy($image);
 
         $name = $dir . '/' . uniqid('gift_', true) . '.' . $ext;
-        Storage::disk('public')->put($name, $binary);
+        \App\Support\Media::store()->put($name, $binary, \App\Support\Media::putOptions());
 
         // থাম্বনেইল (কার্ড/লিস্টে)
         $thumb = $this->thumb($binary, $mimeOut, $thumbSide, $quality);
         $thumbName = null;
         if ($thumb) {
             $thumbName = preg_replace('/\.(\w+)$/', '_thumb.$1', $name);
-            Storage::disk('public')->put($thumbName, $thumb);
+            \App\Support\Media::store()->put($thumbName, $thumb, \App\Support\Media::putOptions());
         }
 
         return [$name, $thumbName];
