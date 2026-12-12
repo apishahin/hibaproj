@@ -12,6 +12,16 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // v18 — চাওয়ার (wish) সাথে ছবি
+        Schema::table('wishes', function (Blueprint $table) {
+            if (! Schema::hasColumn('wishes', 'photos')) {
+                $table->json('photos')->nullable()->after('story');
+            }
+            if (! Schema::hasColumn('wishes', 'thumb_path')) {
+                $table->string('thumb_path')->nullable()->after('photos');
+            }
+        });
+
         Schema::table('listings', function (Blueprint $table) {
             if (! Schema::hasColumn('listings', 'handover_modes')) {
                 $table->json('handover_modes')->nullable()->after('handover_mode');
@@ -37,6 +47,9 @@ return new class extends Migration
             if (! Schema::hasColumn('users', 'lat')) {
                 $table->decimal('lat', 10, 7)->nullable()->after('union_id');
             }
+            if (! Schema::hasColumn('users', 'password_set')) {
+                $table->boolean('password_set')->default(true)->after('password');
+            }
             if (! Schema::hasColumn('users', 'bio')) {
                 $table->text('bio')->nullable()->after('avatar_path');
             }
@@ -48,6 +61,14 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::table('wishes', function (Blueprint $table) {
+            foreach (['photos', 'thumb_path'] as $col) {
+                if (Schema::hasColumn('wishes', $col)) {
+                    $table->dropColumn($col);
+                }
+            }
+        });
+
         Schema::table('listings', function (Blueprint $table) {
             foreach (['handover_modes', 'person_to_person', 'accepts_pickup', 'lat', 'lng', 'thanks_count'] as $col) {
                 if (Schema::hasColumn('listings', $col)) {
@@ -57,7 +78,7 @@ return new class extends Migration
         });
 
         Schema::table('users', function (Blueprint $table) {
-            foreach (['lat', 'lng', 'bio'] as $col) {
+            foreach (['lat', 'lng', 'bio', 'password_set'] as $col) {
                 if (Schema::hasColumn('users', $col)) {
                     $table->dropColumn($col);
                 }

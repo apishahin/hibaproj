@@ -20,7 +20,7 @@ class WishController extends Controller
             ->paginate(9);
 
         return view('public.wishes', [
-            'title' => 'কমিউনিটি উইশলিস্ট — হীবা',
+            'title' => __t('কমিউনিটি উইশলিস্ট — হীবা'),
             'activeNav' => 'wishes.index',
             'wishes' => $wishes,
             'categories' => Category::active()->get(),
@@ -30,7 +30,7 @@ class WishController extends Controller
     public function show(Wish $wish)
     {
         return view('public.wish-show', [
-            'title' => $wish->title.' — হীবা',
+            'title' => $wish->title.__t(' — হীবা'),
             'wish' => $wish->load(['category', 'district', 'requester']),
         ]);
     }
@@ -38,11 +38,12 @@ class WishController extends Controller
     public function create()
     {
         return view('member.wish-create', [
-            'title' => 'মর্যাদাপূর্ণ চাওয়া — হীবা',
-            'heading' => 'চাওয়া জানান',
-            'subheading' => 'প্রয়োজনটা গোপন রেখে সহায়তা চান',
+            'title' => __t('মর্যাদাপূর্ণ চাওয়া — হীবা'),
+            'heading' => __t('চাওয়া জানান'),
+            'subheading' => __t('প্রয়োজনটা গোপন রেখে সহায়তা চান'),
             'categories' => Category::active()->get(),
             'districts' => District::orderBy('name_bn')->get(),
+            'divisions' => \App\Models\Division::orderBy('name_bn')->get(),
         ]);
     }
 
@@ -54,8 +55,32 @@ class WishController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'urgency' => ['required', 'in:normal,urgent,medical'],
             'district_id' => ['nullable', 'exists:districts,id'],
+            'division_id' => ['nullable', 'exists:divisions,id'],
+            'upazila_id' => ['nullable', 'exists:upazilas,id'],
+            'union_id' => ['nullable', 'exists:unions,id'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
             'is_anonymous' => ['nullable', 'boolean'],
+            'photos' => ['nullable', 'array', 'max:3'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ]);
+
+        // v18 — ছবি (কোয়ালিটি ঠিক রেখে ছোট করে) + থাম্বনেইল
+        $paths = [];
+        $optimizer = app(\App\Services\Media\ImageOptimizer::class);
+        foreach (array_slice($request->file('photos') ?? [], 0, 3) as $file) {
+            if ($file && $file->isValid()) {
+                [$path] = $optimizer->store($file, 'wishes');
+                if ($path) {
+                    $paths[] = $path;
+                }
+            }
+        }
+        unset($data['photos']);
+        if ($paths) {
+            $data['photos'] = $paths;
+            $data['thumb_path'] = \App\Support\ImageThumb::make($paths[0], 640);
+        }
 
         $wish = Wish::create($data + [
             'requester_id' => $request->user()->id,
@@ -64,7 +89,7 @@ class WishController extends Controller
         ]);
 
         return redirect()->route('wishes.show', $wish)
-            ->with('status', 'আপনার চাওয়া প্রকাশিত হয়েছে। নিরাপত্তার জন্য আপনার পরিচয় গোপন রাখা হয়েছে।');
+            ->with('status', __t('আপনার চাওয়া প্রকাশিত হয়েছে। নিরাপত্তার জন্য আপনার পরিচয় গোপন রাখা হয়েছে।'));
     }
 
     /** দাতা হিসেবে চাওয়ার সাথে মিলে যাওয়া প্রস্তাব পর্যালোচনা (#23) */
@@ -73,9 +98,9 @@ class WishController extends Controller
         abort_unless($listing->donor_id === $request->user()->id || $request->user()->isAdmin(), 403);
 
         return view('member.wish-match', [
-            'title' => 'চাওয়ার সাথে মিল — হীবা',
-            'heading' => 'চাওয়ার সাথে মিল',
-            'subheading' => 'প্রস্তাবটি পর্যালোচনা করে গ্রহণ করুন',
+            'title' => __t('চাওয়ার সাথে মিল — হীবা'),
+            'heading' => __t('চাওয়ার সাথে মিল'),
+            'subheading' => __t('প্রস্তাবটি পর্যালোচনা করে গ্রহণ করুন'),
             'listing' => $listing->load('category', 'district'),
             'wishes' => Wish::where('status', 'open')
                 ->where(fn ($q) => $q->where('category_id', $listing->category_id)
@@ -110,7 +135,7 @@ class WishController extends Controller
         $wish->update(['status' => 'matched']);
 
         return redirect()->route('handovers.show', $handover)
-            ->with('status', 'ম্যাচ গৃহীত হয়েছে। গ্রহীতার সম্মতির অপেক্ষায় — হস্তান্তর রেফারেন্স '.$handover->reference_code);
+            ->with('status', __t('ম্যাচ গৃহীত হয়েছে। গ্রহীতার সম্মতির অপেক্ষায় — হস্তান্তর রেফারেন্স ').$handover->reference_code);
     }
 
     public function offer(Request $request, Wish $wish)
@@ -134,6 +159,6 @@ class WishController extends Controller
         $wish->update(['status' => 'matched']);
 
         return redirect()->route('wishes.show', $wish)
-            ->with('status', 'আপনার সহায়তার প্রস্তাব পাঠানো হয়েছে। মধ্যস্থতাকারী শীঘ্রই যোগাযোগ করবেন।');
+            ->with('status', __t('আপনার সহায়তার প্রস্তাব পাঠানো হয়েছে। মধ্যস্থতাকারী শীঘ্রই যোগাযোগ করবেন।'));
     }
 }

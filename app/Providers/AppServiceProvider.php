@@ -36,6 +36,60 @@ class AppServiceProvider extends ServiceProvider
         if (! function_exists('setting')) {
             require_once app_path('Support/helpers.php');
         }
-        //
+
+        // v19 — মেইল (SMTP) অ্যাডমিন সেটিংস থেকে: .env ছোঁয়া লাগে না
+        $this->configureMailFromSettings();
+    }
+
+    /**
+     * অ্যাডমিন প্যানেলে SMTP দেওয়া থাকলে সেটাই ব্যবহার হয়, নইলে .env-এর মান।
+     * সবসময় try/catch — সেটিংস টেবিল না থাকলেও (ফ্রেশ ইনস্টলে migrate-এর আগে) সাইট চলবে।
+     */
+    private function configureMailFromSettings(): void
+    {
+        if (app()->runningInConsole() && ! app()->bound('request')) {
+            // তবুও চালাই — কনসোল/কিউ থেকেও মেইল যেতে হবে
+        }
+
+        try {
+            // ব্র্যান্ডের নাম — মেইলের হেডার ও ফুটার "Laravel" এর বদলে সাইটের নাম দেখাবে
+            $siteName = (string) setting('site.name', '');
+            if ($siteName !== '' && $siteName !== 'হীবা') {
+                config(['app.name' => $siteName]);
+            } elseif ($siteName !== '') {
+                config(['app.name' => $siteName]);
+            }
+
+            $host = (string) setting('mail.host', '');
+
+            if ($host !== '') {
+                $encryption = (string) setting('mail.encryption', 'tls');
+                $username = (string) setting('mail.username', '');
+                $password = (string) setting('mail.password', '');
+
+                config([
+                    'mail.default' => 'smtp',
+                    'mail.mailers.smtp.host' => $host,
+                    'mail.mailers.smtp.port' => (int) setting('mail.port', 587),
+                    'mail.mailers.smtp.encryption' => $encryption !== '' ? $encryption : null,
+                    'mail.mailers.smtp.username' => $username !== '' ? $username : null,
+                    'mail.mailers.smtp.password' => $password !== '' ? $password : null,
+                ]);
+            }
+
+            $from = (string) setting('mail.from_address', '');
+            if ($from === '' && (string) setting('mail.username', '') !== '') {
+                $from = (string) setting('mail.username');
+            }
+
+            if ($from !== '') {
+                config([
+                    'mail.from.address' => $from,
+                    'mail.from.name' => setting('mail.from_name') ?: setting('site.name', 'হীবা'),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // ডাটাবেস এখনো প্রস্তুত নয় — .env-এর মানই থাকবে
+        }
     }
 }

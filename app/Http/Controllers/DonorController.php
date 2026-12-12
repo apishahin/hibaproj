@@ -36,14 +36,14 @@ class DonorController extends Controller
             ->where('status', 'approved')
             ->with('category')
             ->get()
-            ->groupBy(fn ($l) => $l->category?->name_bn ?? 'অন্যান্য')
+            ->groupBy(fn ($l) => $l->category?->name_bn ?? __t('অন্যান্য'))
             ->map->count()
             ->sortDesc()
             ->take(6);
 
         return view('public.donor', [
-            'title' => ($user->name ?? 'দাতা') . ' — হীবা দাতা প্রোফাইল',
-            'metaDescription' => ($user->name ?? 'দাতা') . ' হীবায় ' . \App\Support\Locale::number($totalGiven) . 'টি উপহার দিয়েছেন এবং ' . \App\Support\Locale::number($thanks) . 'টি দোয়া পেয়েছেন।',
+            'title' => ($user->name ?? __t('দাতা')) . __t(' — হীবা দাতা প্রোফাইল'),
+            'metaDescription' => ($user->name ?? __t('দাতা')) . __t(' হীবায় ') . \App\Support\Locale::number($totalGiven) . __t('টি উপহার দিয়েছেন এবং ') . \App\Support\Locale::number($thanks) . __t('টি দোয়া পেয়েছেন।'),
             'donor' => $user,
             'seoDonor' => $user,
             'gifts' => $gifts,

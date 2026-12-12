@@ -41,7 +41,7 @@ class LocationController extends Controller
         }
 
         return view('admin.locations-manage', [
-            'title' => 'লোকেশন ব্যবস্থাপনা — হীবা',
+            'title' => __t('লোকেশন ব্যবস্থাপনা — হীবা'),
             'activeNav' => 'admin.locations',
             'level' => $level,
             'rows' => $query->orderBy('name_bn')->paginate(25)->withQueryString(),
@@ -86,7 +86,7 @@ class LocationController extends Controller
 
         AuditLog::record('location.created', $request->user()->id, get_class($row), $row->id, ['level' => $data['level']]);
 
-        return back()->with('status', $data['name_bn'].' যোগ হয়েছে।');
+        return back()->with('status', $data['name_bn'].__t(' যোগ হয়েছে।'));
     }
 
     public function toggle(Request $request, string $level, int $id)
@@ -98,7 +98,7 @@ class LocationController extends Controller
         $row->update(['is_active' => ! $row->fresh()->is_active]);
         AuditLog::record('location.toggled', $request->user()->id, $model, $row->id, ['is_active' => $row->is_active]);
 
-        return back()->with('status', $row->name_bn.($row->is_active ? ' সক্রিয় করা হয়েছে।' : ' নিষ্ক্রিয় করা হয়েছে।'));
+        return back()->with('status', $row->name_bn.($row->is_active ? __t(' সক্রিয় করা হয়েছে।') : __t(' নিষ্ক্রিয় করা হয়েছে।')));
     }
 
     public function destroy(Request $request, string $level, int $id)
@@ -111,7 +111,7 @@ class LocationController extends Controller
         $row->delete();
         AuditLog::record('location.deleted', $request->user()->id, $model, $id, ['name' => $name]);
 
-        return back()->with('status', $name.' মুছে ফেলা হয়েছে।');
+        return back()->with('status', $name.__t(' মুছে ফেলা হয়েছে।'));
     }
 
     private function validated(Request $request): array
@@ -124,7 +124,7 @@ class LocationController extends Controller
             'name_bn' => ['required', 'string', 'max:80'],
             'name_en' => ['required', 'string', 'max:80'],
         ], [
-            'parent_id.required' => 'উপরের স্তরটি বেছে নিন (বিভাগ/জেলা/উপজেলা)।',
+            'parent_id.required' => __t('উপরের স্তরটি বেছে নিন (বিভাগ/জেলা/উপজেলা)।'),
         ]);
     }
 

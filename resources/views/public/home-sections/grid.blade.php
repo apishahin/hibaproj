@@ -4,7 +4,7 @@
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <h2 class="font-headline text-title-lg text-on-surface">{{ __t('সদ্য যোগ হওয়া উপহার') }}</h2>
-      <p class="font-body text-body-sm text-on-surface-variant">{{ settings('home.recommended_note') ?: 'আপনার এলাকার কাছাকাছি' }} · {{ \App\Support\Locale::number($feed->count()) }}টি দেখানো হচ্ছে</p>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ \App\Support\Locale::text(settings('home.recommended_note'), 'আপনার এলাকার কাছাকাছি') }} · {{ \App\Support\Locale::number($feed->count()) }}{{ __t('টি দেখানো হচ্ছে') }}</p>
     </div>
     <a href="{{ route('listings.explore') }}" class="font-label text-label-md text-primary inline-flex items-center gap-1">
       {{ __t('আরও দেখুন') }} <span class="material-symbols-outlined text-[16px]">arrow_forward</span>

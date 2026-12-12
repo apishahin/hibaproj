@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Category;
+use App\Models\Listing;
+use App\Models\ListingReview;
+use App\Models\SafeHub;
+use App\Notifications\HibaNotice;
+use Illuminate\Http\Request;
+
+/**
+ * অ্যাডমিন/মোডারেটর: প্রতিটি উপহার যাচাই, সম্পাদনা (সংশোধন) ও অনুমোদন।
+ * প্রতিটি সিদ্ধান্ত listing_reviews-এ ইতিহাস হিসেবে থাকে, দাতাকে নোটিফিকেশন যায়।
+ */
+class ListingReviewController extends Controller
+{
+    /** মডারেশন কিউ — পেন্ডিং, সংশোধন চাওয়া, সাম্প্রতিক সিদ্ধান্ত */
+    public function queue(Request $request)
+    {
+        $tab = $request->query('tab', 'pending');
+
+        $query = Listing::with(['donor', 'category', 'district', 'hub'])
+            ->when($tab === 'pending', fn ($q) => $q->where('status', 'pending'))
+            ->when($tab === 'changes', fn ($q) => $q->where('status', 'changes_requested'))
+            ->when ($tab === 'approved', fn ($q) => $q->where('status', 'approved'))
+            ->when ($tab === 'rejected', fn ($q) => $q->where('status', 'rejected'))
+            ->when ($tab === 'all', fn ($q) => $q)
+            ->latest();
+
+        return view('admin.review-queue', [
+            'title' => 'মডারেশন কিউ — হীবা',
+            'activeNav' => 'admin.review.queue',
+            'tab' => $tab,
+            'listings' => $query->paginate(15)->withQueryString(),
+            'counts' => [
+                'pending' => Listing::where('status', 'pending')->count(),
+                'changes' => Listing::where('status', 'changes_requested')->count(),
+                'approved' => Listing::where('status', 'approved')->count(),
+                'rejected' => Listing::where('status', 'rejected')->count(),
+            ],
+        ]);
+    }
+
+    /** একটি উপহারের পূর্ণ পর্যালোচনা পাতা — অনুমোদন / সংশোধন চাওয়া / প্রত্যাখ্যান / সম্পাদনা */
+    public function show(Listing $listing)
+    {
+        return view('admin.review-listing', [
+            'title' => 'পর্যালোচনা — '.$listing->title,
+            'activeNav' => 'admin.review.queue',
+            'listing' => $listing->load(['donor', 'category', 'district', 'preferredHub']),
+            'categories' => Category::orderBy('name_bn')->get(),
+            'hubs' => SafeHub::orderBy('name_bn')->get(),
+            'history' => $listing->reviews()->with('reviewer')->latest()->get(),
+        ]);
+    }
+
+    public function approve(Request $request, Listing $listing)
+    {
+        $this->record($listing, 'approved', $request);
+
+        $listing->update([
+            'status' => 'approved',
+            'approved_at' => now(),
+            'rejection_reason' => null,
+            'review_note' => $request->input('note'),
+            'changes_requested_at' => null,
+        ]);
+
+        $this->notify($listing, 'উপহার অনুমোদিত হয়েছে', 'আপনার "'.$listing->title.'" উপহারটি যাচাই করে অনুমোদিত হয়েছে। এখন সবাই এটি দেখতে পাবে।', 'check_circle');
+
+        return back()->with('status', 'উপহারটি অনুমোদিত হয়েছে।');
+    }
+
+    public function reject(Request $request, Listing $listing)
+    {
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:1000']]);
+
+        if (setting_bool('listings.review_note_required') && blank($data['note'] ?? null)) {
+            return back()->withErrors(['note' => 'প্রত্যাখ্যানের কারণ লিখুন — দাতা এটি দেখতে পাবেন।']);
+        }
+
+        $this->record($listing, 'rejected', $request, $data['note'] ?? null);
+
+        $listing->update([
+            'status' => 'rejected',
+            'rejection_reason' => $data['note'] ?? 'নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়',
+            'review_note' => $data['note'] ?? null,
+        ]);
+
+        $this->notify($listing, 'উপহার প্রত্যাখ্যাত হয়েছে', 'কারণ: '.($data['note'] ?? 'নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়'), 'cancel');
+
+        return back()->with('status', 'উপহারটি প্রত্যাখ্যাত হয়েছে ও দাতাকে জানানো হয়েছে।');
+    }
+
+    public function requestChanges(Request $request, Listing $listing)
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:1000']]);
+
+        $this->record($listing, 'changes_requested', $request, $data['note']);
+
+        $listing->update([
+            'status' => 'changes_requested',
+            'review_note' => $data['note'],
+            'changes_requested_at' => now(),
+        ]);
+
+        $this->notify($listing, 'উপহারে সংশোধন প্রয়োজন', $data['note'], 'edit_note');
+
+        return back()->with('status', 'সংশোধনের অনুরোধ দাতাকে পাঠানো হয়েছে।');
+    }
+
+    /** অ্যাডমিন নিজেই লিস্টিং সংশোধন করবেন */
+    public function update(Request $request, Listing $listing)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'description' => ['required', 'string', 'max:4000'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'condition' => ['required', 'in:'.implode(',', array_keys(Listing::CONDITIONS))],
+            'preferred_hub_id' => ['nullable', 'exists:safe_hubs,id'],
+            'is_featured' => ['nullable', 'boolean'],
+        ]);
+
+        $changes = [];
+        foreach ($data as $field => $value) {
+            if ($field === 'is_featured') {
+                continue;
+            }
+            if ((string) $listing->{$field} !== (string) $value) {
+                $changes[$field] = ['from' => $listing->{$field}, 'to' => $value];
+            }
+        }
+
+        $listing->update($data + ['is_featured' => $request->boolean('is_featured')]);
+
+        if ($changes) {
+            $this->record($listing, 'edited', $request, $request->input('note'), $changes);
+            $this->notify($listing, 'উপহারের তথ্য সম্পাদিত হয়েছে', 'প্রশাসন আপনার উপহারের কিছু তথ্য সংশোধন করেছেন।', 'edit');
+        }
+
+        return back()->with('status', 'উপহারের তথ্য সংরক্ষিত হয়েছে।');
+    }
+
+    public function toggleFeatured(Request $request, Listing $listing)
+    {
+        $listing->update(['is_featured' => ! $listing->is_featured]);
+        $this->record($listing, $listing->is_featured ? 'featured' : 'unfeatured', $request);
+
+        return back()->with('status', $listing->is_featured ? 'নির্বাচিত উপহারে যোগ হয়েছে।' : 'নির্বাচিত তালিকা থেকে সরানো হয়েছে।');
+    }
+
+    private function record(Listing $listing, string $action, Request $request, ?string $note = null, array $changes = []): ListingReview
+    {
+        AuditLog::record('listing.'.$action, $request->user()->id, Listing::class, $listing->id, ['note' => $note]);
+
+        return ListingReview::create([
+            'listing_id' => $listing->id,
+            'reviewer_id' => $request->user()->id,
+            'action' => $action,
+            'note' => $note,
+            'changes' => $changes ?: null,
+        ]);
+    }
+
+    private function notify(Listing $listing, string $title, string $body, string $icon): void
+    {
+        $listing->donor?->notify(new HibaNotice($title, $body, $icon, route('listings.show', $listing)));
+    }
+}

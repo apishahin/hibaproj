@@ -31,7 +31,7 @@ class ListingReviewController extends Controller
             ->latest();
 
         return view('admin.review-queue', [
-            'title' => 'মডারেশন কিউ — হীবা',
+            'title' => __t('মডারেশন কিউ — হীবা'),
             'activeNav' => 'admin.review.queue',
             'tab' => $tab,
             'listings' => $query->paginate(15)->withQueryString(),
@@ -48,7 +48,7 @@ class ListingReviewController extends Controller
     public function show(Listing $listing)
     {
         return view('admin.review-listing', [
-            'title' => 'পর্যালোচনা — '.$listing->title,
+            'title' => __t('পর্যালোচনা — ').$listing->title,
             'activeNav' => 'admin.review.queue',
             'listing' => $listing->load(['donor', 'category', 'district', 'preferredHub']),
             'categories' => Category::orderBy('name_bn')->get(),
@@ -69,30 +69,30 @@ class ListingReviewController extends Controller
             'changes_requested_at' => null,
         ]);
 
-        $this->notify($listing, 'উপহার অনুমোদিত হয়েছে', 'আপনার "'.$listing->title.'" উপহারটি যাচাই করে অনুমোদিত হয়েছে। এখন সবাই এটি দেখতে পাবে।', 'check_circle');
+        $this->notify($listing, __t('উপহার অনুমোদিত হয়েছে'), __t('আপনার "').$listing->title.__t('" উপহারটি যাচাই করে অনুমোদিত হয়েছে। এখন সবাই এটি দেখতে পাবে।'), 'check_circle');
 
-        return back()->with('status', 'উপহারটি অনুমোদিত হয়েছে।');
+        return back()->with('status', __t('উপহারটি অনুমোদিত হয়েছে।'));
     }
 
     public function reject(Request $request, Listing $listing)
     {
         $data = $request->validate(['note' => ['nullable', 'string', 'max:1000']]);
 
-        if (setting_bool('listings.review_note_required') && blank($data['note'] ?? null)) {
-            return back()->withErrors(['note' => 'প্রত্যাখ্যানের কারণ লিখুন — দাতা এটি দেখতে পাবেন।']);
+        if (setting_bool('listings.review_note_required', true) && blank($data['note'] ?? null)) {
+            return back()->withErrors(['note' => __t('প্রত্যাখ্যানের কারণ লিখুন — দাতা এটি দেখতে পাবেন।')]);
         }
 
         $this->record($listing, 'rejected', $request, $data['note'] ?? null);
 
         $listing->update([
             'status' => 'rejected',
-            'rejection_reason' => $data['note'] ?? 'নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়',
+            'rejection_reason' => $data['note'] ?? __t('নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়'),
             'review_note' => $data['note'] ?? null,
         ]);
 
-        $this->notify($listing, 'উপহার প্রত্যাখ্যাত হয়েছে', 'কারণ: '.($data['note'] ?? 'নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়'), 'cancel');
+        $this->notify($listing, __t('উপহার প্রত্যাখ্যাত হয়েছে'), __t('কারণ: ').($data['note'] ?? __t('নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়')), 'cancel');
 
-        return back()->with('status', 'উপহারটি প্রত্যাখ্যাত হয়েছে ও দাতাকে জানানো হয়েছে।');
+        return back()->with('status', __t('উপহারটি প্রত্যাখ্যাত হয়েছে ও দাতাকে জানানো হয়েছে।'));
     }
 
     public function requestChanges(Request $request, Listing $listing)
@@ -107,9 +107,9 @@ class ListingReviewController extends Controller
             'changes_requested_at' => now(),
         ]);
 
-        $this->notify($listing, 'উপহারে সংশোধন প্রয়োজন', $data['note'], 'edit_note');
+        $this->notify($listing, __t('উপহারে সংশোধন প্রয়োজন'), $data['note'], 'edit_note');
 
-        return back()->with('status', 'সংশোধনের অনুরোধ দাতাকে পাঠানো হয়েছে।');
+        return back()->with('status', __t('সংশোধনের অনুরোধ দাতাকে পাঠানো হয়েছে।'));
     }
 
     /** অ্যাডমিন নিজেই লিস্টিং সংশোধন করবেন */
@@ -138,10 +138,10 @@ class ListingReviewController extends Controller
 
         if ($changes) {
             $this->record($listing, 'edited', $request, $request->input('note'), $changes);
-            $this->notify($listing, 'উপহারের তথ্য সম্পাদিত হয়েছে', 'প্রশাসন আপনার উপহারের কিছু তথ্য সংশোধন করেছেন।', 'edit');
+            $this->notify($listing, __t('উপহারের তথ্য সম্পাদিত হয়েছে'), __t('প্রশাসন আপনার উপহারের কিছু তথ্য সংশোধন করেছেন।'), 'edit');
         }
 
-        return back()->with('status', 'উপহারের তথ্য সংরক্ষিত হয়েছে।');
+        return back()->with('status', __t('উপহারের তথ্য সংরক্ষিত হয়েছে।'));
     }
 
     public function toggleFeatured(Request $request, Listing $listing)
@@ -149,7 +149,7 @@ class ListingReviewController extends Controller
         $listing->update(['is_featured' => ! $listing->is_featured]);
         $this->record($listing, $listing->is_featured ? 'featured' : 'unfeatured', $request);
 
-        return back()->with('status', $listing->is_featured ? 'নির্বাচিত উপহারে যোগ হয়েছে।' : 'নির্বাচিত তালিকা থেকে সরানো হয়েছে।');
+        return back()->with('status', $listing->is_featured ? __t('নির্বাচিত উপহারে যোগ হয়েছে।') : __t('নির্বাচিত তালিকা থেকে সরানো হয়েছে।'));
     }
 
     private function record(Listing $listing, string $action, Request $request, ?string $note = null, array $changes = []): ListingReview
@@ -167,6 +167,10 @@ class ListingReviewController extends Controller
 
     private function notify(Listing $listing, string $title, string $body, string $icon): void
     {
-        $listing->donor?->notify(new HibaNotice($title, $body, $icon, route('listings.show', $listing)));
+        \App\Services\Notify\Notifier::send(
+            $listing->donor,
+            new HibaNotice($title, $body, $icon, route('listings.show', $listing), \App\Services\Notify\Notifier::TYPE_LISTING),
+            \App\Services\Notify\Notifier::TYPE_LISTING,
+        );
     }
 }

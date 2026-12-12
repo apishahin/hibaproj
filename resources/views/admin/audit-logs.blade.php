@@ -4,13 +4,13 @@
   <div class="space-y-4">
     <div class="bg-primary-fixed border border-primary/20 rounded-xl p-4 flex gap-3">
       <span class="material-symbols-outlined text-primary">verified_user</span>
-      <p class="font-body text-body-sm text-on-primary-fixed">প্রতিটি লগে আগের লগের হ্যাশ সংরক্ষিত থাকে — তাই লেজার পরিবর্তন করা সম্ভব নয় (hash-chain)।</p>
+      <p class="font-body text-body-sm text-on-primary-fixed">{{ __t('প্রতিটি লগে আগের লগের হ্যাশ সংরক্ষিত থাকে — তাই লেজার পরিবর্তন করা সম্ভব নয় (hash-chain)।') }}</p>
     </div>
 
     <div class="overflow-x-auto bg-surface-container-lowest border border-outline-variant rounded-xl">
       <table class="w-full text-left font-body text-body-sm">
         <thead class="bg-surface-container-low text-on-surface-variant">
-          <tr><th class="px-4 py-3">সময়</th><th class="px-4 py-3">কার্যক্রম</th><th class="px-4 py-3">ব্যবহারকারী</th><th class="px-4 py-3">টার্গেট</th><th class="px-4 py-3">IP</th></tr>
+          <tr><th class="px-4 py-3">{{ __t('সময়') }}</th><th class="px-4 py-3">{{ __t('কার্যক্রম') }}</th><th class="px-4 py-3">{{ __t('ব্যবহারকারী') }}</th><th class="px-4 py-3">{{ __t('টার্গেট') }}</th><th class="px-4 py-3">IP</th></tr>
         </thead>
         <tbody>
           @foreach ($logs as $log)

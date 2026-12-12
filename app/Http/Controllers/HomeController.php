@@ -25,7 +25,7 @@ class HomeController extends Controller
         ];
 
         return view('public.home', array_merge([
-            'title' => 'হোম — হীবা (Hiba) | যা প্রয়োজন, তা কাছেই আছে',
+            'title' => __t('হোম — হীবা (Hiba) | যা প্রয়োজন, তা কাছেই আছে'),
             'activeNav' => 'home',
             'categories' => Category::active()->get(),
             'featured' => Listing::approved()->with(['category', 'district', 'preferredHub'])

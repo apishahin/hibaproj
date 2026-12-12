@@ -10,9 +10,9 @@ class SavedController extends Controller
     public function index()
     {
         return view('member.saved', [
-            'title' => 'সংরক্ষিত উপহার — হীবা',
-            'heading' => 'সংরক্ষিত উপহার',
-            'subheading' => 'পরে দেখার জন্য রাখা তালিকা',
+            'title' => __t('সংরক্ষিত উপহার — হীবা'),
+            'heading' => __t('সংরক্ষিত উপহার'),
+            'subheading' => __t('পরে দেখার জন্য রাখা তালিকা'),
             'listings' => auth()->user()->savedListings()->with('category', 'district')->paginate(12),
         ]);
     }
@@ -23,9 +23,9 @@ class SavedController extends Controller
         $saved = ! empty($result['attached']);
 
         if ($request->expectsJson()) {
-            return response()->json(['saved' => $saved, 'message' => $saved ? 'সংরক্ষিত তালিকায় যোগ হয়েছে।' : 'সংরক্ষিত থেকে সরানো হয়েছে।']);
+            return response()->json(['saved' => $saved, 'message' => $saved ? __t('সংরক্ষিত তালিকায় যোগ হয়েছে।') : __t('সংরক্ষিত থেকে সরানো হয়েছে।')]);
         }
 
-        return back()->with('status', 'সংরক্ষিত তালিকা হালনাগাদ হয়েছে।');
+        return back()->with('status', __t('সংরক্ষিত তালিকা হালনাগাদ হয়েছে।'));
     }
 }

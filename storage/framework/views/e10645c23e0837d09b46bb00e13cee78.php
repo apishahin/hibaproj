@@ -24,10 +24,29 @@
 
   <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
     <button type="button" @click="open = !open" aria-haspopup="true" :aria-expanded="open"
-            class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-on-primary font-label text-label-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            aria-label="আমার অ্যাকাউন্ট">
-      <?php echo e(mb_substr(auth()->user()->name, 0, 1)); ?>
-
+            class="inline-flex items-center justify-center rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            aria-label="<?php echo e(__t('আমার অ্যাকাউন্ট')); ?>">
+      
+      <?php if (isset($component)) { $__componentOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.avatar','data' => ['user' => auth()->user(),'size' => '10','id' => 'hiba-user-avatar']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('avatar'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['user' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(auth()->user()),'size' => '10','id' => 'hiba-user-avatar']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b)): ?>
+<?php $attributes = $__attributesOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b; ?>
+<?php unset($__attributesOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b)): ?>
+<?php $component = $__componentOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b; ?>
+<?php unset($__componentOriginal8ca5b43b8fff8bb34ab2ba4eb4bdd67b); ?>
+<?php endif; ?>
     </button>
 
     <div x-show="open" x-cloak @click.outside="open = false" x-transition
@@ -43,11 +62,17 @@
       </div>
 
       <nav class="py-1.5">
+        
+        <a href="<?php echo e(route('messages.index')); ?>"
+           class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant">forum</span> <?php echo e(__t('বার্তা')); ?>
+
+        </a>
         <?php $__currentLoopData = $menu; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
           <a href="<?php echo e(route($item['route'])); ?>"
              class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
             <span class="material-symbols-outlined text-[20px] text-on-surface-variant"><?php echo e($item['icon'] ?? 'chevron_right'); ?></span>
-            <?php echo e($item['label']); ?>
+            <?php echo e(__t($item['label'])); ?>
 
           </a>
         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>

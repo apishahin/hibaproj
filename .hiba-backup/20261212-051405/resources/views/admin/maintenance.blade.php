@@ -1,0 +1,155 @@
+@extends('layouts.admin')
+
+@section('content')
+<div class="space-y-6">
+
+  {{-- শিরোনাম --}}
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="font-headline text-headline-md text-on-surface font-bold">ব্যাকআপ, রিস্টোর ও ক্যাশে</h1>
+      <p class="font-body text-body-sm text-on-surface-variant">ডাটাবেস ও আপলোড করা ছবির সম্পূর্ণ ব্যাকআপ — এক ক্লিকে ডাউনলোড, আপলোড করে রিস্টোর।</p>
+    </div>
+    <form method="POST" action="{{ route('admin.maintenance.backup') }}">
+      @csrf
+      <button type="submit" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
+        <span class="material-symbols-outlined text-[18px]">save</span> নতুন ব্যাকআপ তৈরি করুন
+      </button>
+    </form>
+  </div>
+
+  {{-- সিস্টেম কার্ড --}}
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    @foreach ([
+      ['ডাটাবেস', strtoupper($dbDriver), 'storage'],
+      ['ক্যাশে', strtoupper($cacheDriver), 'bolt'],
+      ['সেশন', strtoupper($sessionDriver), 'cookie'],
+      ['সংরক্ষণ ডিস্ক', strtoupper($storageDisk), 'cloud'],
+      ['PHP', $phpVersion, 'code'],
+      ['Laravel', $laravelVersion, 'deployed_code'],
+      ['কিউ', strtoupper($queueDriver), 'pending_actions'],
+      ['রাখা হবে', $keep . 'টি ব্যাকআপ', 'inventory'],
+    ] as [$label, $value, $icon])
+      <div class="rounded-xl border border-outline-variant/70 bg-surface-container-lowest p-3">
+        <p class="font-body text-[12px] text-on-surface-variant inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[15px] text-primary">{{ $icon }}</span>{{ $label }}
+        </p>
+        <p class="font-label text-label-lg text-on-surface mt-0.5 truncate">{{ $value }}</p>
+      </div>
+    @endforeach
+  </div>
+
+  <div class="grid lg:grid-cols-2 gap-5">
+
+    {{-- ব্যাকআপ তালিকা --}}
+    <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 space-y-3">
+      <h2 class="font-headline text-title-md text-on-surface font-bold inline-flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-primary text-[20px]">folder_zip</span> সংরক্ষিত ব্যাকআপ
+      </h2>
+
+      @if ($backups->isEmpty())
+        <p class="font-body text-body-sm text-on-surface-variant rounded-lg border border-dashed border-outline-variant p-4">
+          এখনো কোনো ব্যাকআপ নেই — উপরের বাটনে চাপ দিলে প্রথম ব্যাকআপ তৈরি হবে (storage/app/backups)।
+        </p>
+      @else
+        <ul class="divide-y divide-outline-variant/60">
+          @foreach ($backups as $b)
+            <li class="flex items-center gap-2 py-2.5">
+              <span class="material-symbols-outlined text-on-surface-variant text-[20px]">archive</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-label text-label-md text-on-surface truncate">{{ $b['name'] }}</p>
+                <p class="font-body text-[12px] text-on-surface-variant">
+                  {{ \App\Http\Controllers\Admin\MaintenanceController::humanSize($b['size']) }} ·
+                  {{ \Carbon\Carbon::createFromTimestamp($b['at'])->diffForHumans() }}
+                </p>
+              </div>
+              <a href="{{ route('admin.maintenance.download', $b['name']) }}"
+                 class="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-2.5 py-1.5 font-label text-label-sm hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[16px]">download</span> ডাউনলোড
+              </a>
+              <form method="POST" action="{{ route('admin.maintenance.destroy', $b['name']) }}"
+                    onsubmit="return confirm('এই ব্যাকআপটি মুছে ফেলবেন?')">
+                @csrf @method('DELETE')
+                <button class="rounded-lg border border-outline-variant px-2 py-1.5 text-error hover:bg-error-container/40" title="মুছুন">
+                  <span class="material-symbols-outlined text-[16px]">delete</span>
+                </button>
+              </form>
+            </li>
+          @endforeach
+        </ul>
+      @endif
+    </section>
+
+    {{-- রিস্টোর --}}
+    <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 space-y-3">
+      <h2 class="font-headline text-title-md text-on-surface font-bold inline-flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-secondary text-[20px]">restore</span> ব্যাকআপ থেকে রিস্টোর
+      </h2>
+      <p class="font-body text-body-sm text-on-surface-variant">
+        রিস্টোর করলে বর্তমান ডাটাবেস ও ছবি প্রতিস্থাপিত হবে। রিস্টোরের আগে একটি স্বয়ংক্রিয় “pre-restore” ব্যাকআপ তৈরি হয়।
+      </p>
+
+      <form method="POST" action="{{ route('admin.maintenance.restore') }}" enctype="multipart/form-data" class="space-y-3">
+        @csrf
+        <div class="space-y-1">
+          <label class="block font-label text-label-md text-on-surface">তালিকা থেকে বেছে নিন</label>
+          <select name="name" class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
+            <option value="">— বেছে নিন —</option>
+            @foreach ($backups as $b)
+              <option value="{{ $b['name'] }}">{{ $b['name'] }}</option>
+            @endforeach
+          </select>
+        </div>
+
+        <div class="space-y-1">
+          <label class="block font-label text-label-md text-on-surface">অথবা .zip ব্যাকআপ আপলোড করুন</label>
+          <input type="file" name="backup" accept=".zip"
+                 class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
+        </div>
+
+        <label class="flex items-start gap-2 font-body text-body-sm text-on-surface">
+          <input type="checkbox" name="confirm" value="1" class="mt-1 w-4 h-4 rounded text-secondary">
+          আমি বুঝেছি — বর্তমান তথ্য প্রতিস্থাপিত হবে
+        </label>
+
+        @error('confirm')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
+        @error('backup')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
+
+        <button type="submit" class="inline-flex items-center gap-2 bg-secondary hover:bg-secondary/90 text-on-secondary rounded-xl px-5 py-2.5 font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px]">settings_backup_restore</span> রিস্টোর শুরু করুন
+        </button>
+      </form>
+    </section>
+  </div>
+
+  {{-- ক্যাশে --}}
+  <section class="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 space-y-3">
+    <h2 class="font-headline text-title-md text-on-surface font-bold inline-flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-primary text-[20px]">cleaning_services</span> লারাভেল ক্যাশে পরিষ্কার
+    </h2>
+    <p class="font-body text-body-sm text-on-surface-variant">
+      সেটিংস বা থিম বদলানোর পর পুরোনো ক্যাশে দেখালে এখান থেকে এক ক্লিকে পরিষ্কার করুন।
+    </p>
+    <div class="flex flex-wrap gap-2">
+      @foreach ([
+        ['all', 'সব পরিষ্কার', 'delete_sweep'],
+        ['cache', 'অ্যাপ্লিকেশন ক্যাশে', 'memory'],
+        ['config', 'কনফিগ', 'settings'],
+        ['route', 'রুট', 'alt_route'],
+        ['view', 'ভিউ', 'visibility'],
+      ] as [$what, $label, $icon])
+        <form method="POST" action="{{ route('admin.maintenance.cache') }}">
+          @csrf
+          <input type="hidden" name="what" value="{{ $what }}">
+          <button class="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-4 py-2 font-label text-label-md hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[18px]">{{ $icon }}</span> {{ $label }}
+          </button>
+        </form>
+      @endforeach
+    </div>
+    <p class="font-body text-[12px] text-on-surface-variant">
+      <span class="material-symbols-outlined text-[14px] align-middle">info</span>
+      ডিফল্ট রাখা হবে শেষ {{ $keep }}টি ব্যাকআপ — পরিবর্তন করতে “ব্যাকআপ সংখ্যা” সেটিংসে যান।
+    </p>
+  </section>
+</div>
+@endsection

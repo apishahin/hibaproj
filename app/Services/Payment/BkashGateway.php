@@ -53,7 +53,7 @@ class BkashGateway
     {
         $token = $this->grantToken();
         if (! $token) {
-            return ['ok' => false, 'message' => 'bKash টোকেন পাওয়া যায়নি — অ্যাডমিন সেটিংসে ক্রেডেনশিয়াল যাচাই করুন।'];
+            return ['ok' => false, 'message' => __t('bKash টোকেন পাওয়া যায়নি — অ্যাডমিন সেটিংসে ক্রেডেনশিয়াল যাচাই করুন।')];
         }
 
         try {
@@ -77,7 +77,7 @@ class BkashGateway
         } catch (\Throwable $e) {
             Log::error('[bKash] create: '.$e->getMessage());
 
-            return ['ok' => false, 'message' => 'bKash-এ সংযোগ ব্যর্থ।'];
+            return ['ok' => false, 'message' => __t('bKash-এ সংযোগ ব্যর্থ।')];
         }
     }
 

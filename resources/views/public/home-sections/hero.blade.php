@@ -4,41 +4,41 @@
         <div class="max-w-3xl space-y-6">
           <div class="inline-flex items-center gap-2 bg-primary-fixed text-on-primary-fixed rounded-full px-3.5 py-1.5">
             <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">verified_user</span>
-            <span class="font-label text-label-md">যাচাইকৃত প্রতিবেশী • নিরাপদ হস্তান্তর</span>
+            <span class="font-label text-label-md">{{ __t('যাচাইকৃত প্রতিবেশী • নিরাপদ হস্তান্তর') }}</span>
           </div>
 
           <div class="space-y-3">
             <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">
-              যা প্রয়োজন, তা কাছেই আছে
+              {{ __t('যা প্রয়োজন, তা কাছেই আছে') }}
             </h1>
             <p class="font-body text-body-lg text-on-surface-variant text-pretty">
-              ঘরের অব্যবহৃত ও ভালো মানের জিনিস প্রতিবেশীর হাতে তুলে দিন মর্যাদার সাথে—কোনো মূল্য ছাড়াই, নিকটস্থ সেফ হাবের নিরাপদ মাধ্যমে।
+              {{ __t('ঘরের অব্যবহৃত ও ভালো মানের জিনিস প্রতিবেশীর হাতে তুলে দিন মর্যাদার সাথে—কোনো মূল্য ছাড়াই, নিকটস্থ সেফ হাবের নিরাপদ মাধ্যমে।') }}
             </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
             <a href="{{ route('listings.create') }}" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-6 py-3 font-label text-label-lg shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
               <span class="material-symbols-outlined">volunteer_activism</span>
-              <span>উপহার দিন</span>
+              <span>{{ __t('উপহার দিন') }}</span>
             </a>
             <a href="{{ route('listings.explore') }}" class="inline-flex items-center gap-2 bg-secondary-fixed hover:bg-surface-container-high text-on-secondary-fixed rounded-xl px-6 py-3 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
               <span class="material-symbols-outlined">explore</span>
-              <span>কাছের উপহার দেখুন</span>
+              <span>{{ __t('কাছের উপহার দেখুন') }}</span>
             </a>
           </div>
 
           <form action="{{ route('listings.explore') }}" method="GET" class="pt-2" novalidate>
             <label for="home-search-input" class="block font-label text-label-md text-on-surface mb-1.5">
-              এলাকা বা উপহার খুঁজুন (Search by area or item)
+              {{ __t('এলাকা বা উপহার খুঁজুন (Search by area or item)') }}
             </label>
             <div class="flex flex-col sm:flex-row gap-2.5">
               <div class="flex-1">
-                <input id="home-search-input" name="q" type="text" minlength="2" placeholder="যেমন: ধানমন্ডি, 1205 বা পড়ার টেবিল"
+                <input id="home-search-input" name="q" type="text" minlength="2" placeholder="{{ __t('যেমন: ধানমন্ডি, 1205 বা পড়ার টেবিল') }}"
                        class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3.5 py-2.5 font-body text-body-md text-on-surface focus:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
               </div>
               <button type="submit" class="inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
                 <span class="material-symbols-outlined">search</span>
-                <span>খুঁজুন</span>
+                <span>{{ __t('খুঁজুন') }}</span>
               </button>
             </div>
             @error('q')

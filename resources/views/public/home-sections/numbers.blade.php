@@ -2,10 +2,10 @@
 @php
   $s = $stats ?? ['gifts' => 0, 'members' => 0, 'hubs' => 0, 'handovers' => 0];
   $tiles = [
-      ['handovers', 'handshake', 'সম্পন্ন হস্তান্তর'],
-      ['gifts', 'card_giftcard', 'উপহার তালিকায়'],
-      ['members', 'group', 'সদস্য'],
-      ['hubs', 'hub', 'সক্রিয় সেফ হাব'],
+      ['handovers', 'handshake', __t(__t('সম্পন্ন হস্তান্তর'))],
+      ['gifts', 'card_giftcard', __t(__t('উপহার তালিকায়'))],
+      ['members', 'group', __t(__t('সদস্য'))],
+      ['hubs', 'hub', __t(__t('সক্রিয় সেফ হাব'))],
   ];
 @endphp
 <div class="shell">

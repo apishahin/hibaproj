@@ -21,7 +21,7 @@ class BkashGatewayAdapter implements PaymentGateway
         );
 
         if (! ($result['ok'] ?? false) || empty($result['url'])) {
-            return new PaymentRedirect(route('donations.show', $donation->reference), $result['message'] ?? 'bKash শুরু করা যায়নি');
+            return new PaymentRedirect(route('donations.show', $donation->reference), $result['message'] ?? __t('bKash শুরু করা যায়নি'));
         }
 
         return new PaymentRedirect($result['url'], true);
@@ -32,11 +32,11 @@ class BkashGatewayAdapter implements PaymentGateway
         $paymentId = $payload['paymentID'] ?? null;
 
         if (! $paymentId) {
-            return new PaymentResult(false, 'paymentID পাওয়া যায়নি', $payload);
+            return new PaymentResult(false, __t('paymentID পাওয়া যায়নি'), $payload);
         }
 
         $ok = $this->gateway->execute($paymentId);
 
-        return new PaymentResult($ok, $ok ? 'bKash পেমেন্ট সফল' : 'bKash পেমেন্ট ব্যর্থ', $payload);
+        return new PaymentResult($ok, $ok ? __t('bKash পেমেন্ট সফল') : __t('bKash পেমেন্ট ব্যর্থ'), $payload);
     }
 }

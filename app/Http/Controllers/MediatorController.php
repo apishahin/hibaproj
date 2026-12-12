@@ -19,9 +19,9 @@ class MediatorController extends Controller
             ->paginate(12);
 
         return view('mediator.desk', [
-            'title' => 'মধ্যস্থতাকারী ডেস্ক — হীবা',
-            'heading' => 'মধ্যস্থতাকারী ডেস্ক',
-            'subheading' => 'হস্তান্তর নিয়ন্ত্রণ ও যাচাই',
+            'title' => __t('মধ্যস্থতাকারী ডেস্ক — হীবা'),
+            'heading' => __t('মধ্যস্থতাকারী ডেস্ক'),
+            'subheading' => __t('হস্তান্তর নিয়ন্ত্রণ ও যাচাই'),
             'handovers' => $handovers,
             'hubs' => SafeHub::where('assigned_mediator_id', $user->id)->get(),
         ]);

@@ -16,7 +16,7 @@ class OnboardingController extends Controller
         }
 
         return view('auth.onboarding', [
-            'title' => 'স্বাগতম — হীবা',
+            'title' => __t('স্বাগতম — হীবা'),
             'divisions' => Division::orderBy('name_bn')->get(),
         ]);
     }
@@ -30,7 +30,7 @@ class OnboardingController extends Controller
             'preferred_intent' => ['required', 'in:give,receive,both'],
             'accept_charter' => ['accepted'],
         ], [
-            'accept_charter.accepted' => 'কমিউনিটি সনদে সম্মতি দেওয়া আবশ্যক।',
+            'accept_charter.accepted' => __t('কমিউনিটি সনদে সম্মতি দেওয়া আবশ্যক।'),
         ]);
 
         $request->user()->update([
@@ -42,6 +42,6 @@ class OnboardingController extends Controller
             'onboarding_completed_at' => now(),
         ]);
 
-        return redirect()->route('dashboard')->with('status', 'স্বাগতম! আপনার অ্যাকাউন্ট প্রস্তুত।');
+        return redirect()->route('dashboard')->with('status', __t('স্বাগতম! আপনার অ্যাকাউন্ট প্রস্তুত।'));
     }
 }

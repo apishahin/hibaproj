@@ -16,8 +16,9 @@ class Seo
     /** পেজের শিরোনাম — সাফিক্স সহ */
     public static function title(?string $title = null): string
     {
-        $site = setting('site.name', 'হীবা');
-        $suffix = trim((string) setting('seo.title_suffix', '')) ?: '— ' . $site;
+        $site = \App\Support\Locale::text((string) setting('site.name', ''), __t('হীবা'));
+        $rawSuffix = trim((string) setting('seo.title_suffix', ''));
+        $suffix = $rawSuffix !== '' ? \App\Support\Locale::text($rawSuffix) : __t('— হীবা');
 
         if (! $title) {
             return $site . ' ' . $suffix;
@@ -55,7 +56,7 @@ class Seo
             return '';
         }
 
-        $site = (string) setting('site.name', 'হীবা');
+        $site = (string) setting('site.name', __t('হীবা'));
         $base = url('/');
 
         $graph = [[

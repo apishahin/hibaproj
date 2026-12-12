@@ -101,6 +101,56 @@ class SettingsController extends Controller
                 'seo.robots' => ['label' => 'robots.txt-এর কনটেন্ট', 'type' => 'textarea'],
             ],
         ],
+        'pwa' => [
+            'label' => 'অ্যাপ / PWA',
+            'icon' => 'install_mobile',
+            'fields' => [
+                'pwa.enabled' => ['label' => 'ফোনে অ্যাপ হিসেবে বসানোর সুবিধা চালু (হোম স্ক্রিনে যোগ করুন)', 'type' => 'bool'],
+                'pwa.install_prompt' => ['label' => 'ভিজিটরকে “অ্যাপটি বসান” প্রস্তাব দেখাও (বন্ধ করলে কেউ বিরক্ত হবে না)', 'type' => 'bool'],
+                'pwa.push_enabled' => ['label' => 'পুশ নোটিফিকেশন পাঠাও (HTTPS ও VAPID key লাগবে)', 'type' => 'bool'],
+                'pwa.theme_color' => ['label' => 'অ্যাপের রঙ (খালি = থিমের প্রাথমিক রঙ)', 'type' => 'text'],
+            ],
+        ],
+        'notify' => [
+            'label' => 'নোটিফিকেশন',
+            'icon' => 'notifications_active',
+            'fields' => [
+                'notify.email' => ['label' => 'ইমেইলে জানাও (নোটিফিকেশন মেইল)', 'type' => 'bool'],
+                'notify.sms' => ['label' => 'SMS-এ জানাও (OTP ও SMS সেটিংসে API key দিলে কাজ করবে)', 'type' => 'bool'],
+                'notify.types' => ['label' => 'কোন খবরগুলো যাবে (কমা দিয়ে: listing,request,handover,message,account,general; খালি = সব)', 'type' => 'text'],
+                'notify.sms_types' => ['label' => 'কোনগুলো SMS-এ যাবে (কমা দিয়ে; খালি = সব — খরচ বাঁচাতে শুধু request,handover দিতে পারেন)', 'type' => 'text'],
+                'notify.sms_max_per_day' => ['label' => 'একজনকে দিনে সর্বোচ্চ কতটি SMS (০ = সীমা নেই)', 'type' => 'number'],
+            ],
+        ],
+        'mail' => [
+            'label' => 'ইমেইল / SMTP',
+            'icon' => 'mail',
+            'fields' => [
+                'mail.host' => ['label' => 'SMTP Host (যেমন smtp.gmail.com)', 'type' => 'text'],
+                'mail.port' => ['label' => 'Port (587 / 465)', 'type' => 'number'],
+                'mail.encryption' => ['label' => 'নিরাপত্তা (tls / ssl / খালি)', 'type' => 'text'],
+                'mail.username' => ['label' => 'Username', 'type' => 'text'],
+                'mail.password' => ['label' => 'Password (গোপন — খালি রাখলে পুরোনোই থাকবে)', 'type' => 'password'],
+                'mail.from_address' => ['label' => 'প্রেরকের ইমেইল (খালি = লগইনের username)', 'type' => 'text'],
+                'mail.from_name' => ['label' => 'প্রেরকের নাম (খালি = সাইটের নাম)', 'type' => 'text'],
+            ],
+        ],
+        'mail_branding' => [
+            'label' => 'নোটিফিকেশন মেইল',
+            'icon' => 'mark_email_read',
+            'custom' => 'mail_branding',
+            'fields' => [],
+        ],
+        'media' => [
+            'label' => 'ছবি ও স্টোরেজ',
+            'icon' => 'image',
+            'fields' => [
+                'media.max_side' => ['label' => 'ছবির বড় পাশ সর্বোচ্চ (px) — ১৬০০ ভালো', 'type' => 'number'],
+                'media.quality' => ['label' => 'JPEG/WebP কোয়ালিটি (৭০–৯৫, ৮২ সেরা ভারসাম্য)', 'type' => 'number'],
+                'media.thumb_side' => ['label' => 'থাম্বনেইলের বড় পাশ (px)', 'type' => 'number'],
+                'media.prune_enabled' => ['label' => 'প্রতিদিন রাতে এতিম ছবি ও পুরোনো ব্যাকআপ নিজে নিজে পরিষ্কার করো (সার্ভারে cron চালু থাকতে হবে)', 'type' => 'bool'],
+            ],
+        ],
         'font' => [
             'label' => 'ফন্ট',
             'icon' => 'font_download',
@@ -122,6 +172,9 @@ class SettingsController extends Controller
                 'auth.google_client_id' => ['label' => 'Google Client ID', 'type' => 'text'],
                 'auth.google_client_secret' => ['label' => 'Google Client Secret (গোপন)', 'type' => 'password'],
                 'auth.google_only' => ['label' => 'শুধু Google লগইন (বাকি সব লুকাও)', 'type' => 'bool'],
+                'auth.google_require_otp' => ['label' => 'Google লগইনের পর মোবাইল OTP বাধ্যতামূলক', 'type' => 'bool'],
+                'auth.otp_auto_account' => ['label' => 'OTP যাচাই হলেই নতুন অ্যাকাউন্ট তৈরি হবে (আগে রেজিস্ট্রেশন লাগবে না)', 'type' => 'bool'],
+                'auth.distance_prompt' => ['label' => 'লোকেশন না থাকলে দূরত্ব দেখাতে ছোট অনুরোধ দেখাও', 'type' => 'bool'],
                 'auth.allow_register' => ['label' => 'নতুন রেজিস্ট্রেশন চালু', 'type' => 'bool'],
             ],
         ],
@@ -158,6 +211,18 @@ class SettingsController extends Controller
                 'payment.sslcz_store_id' => ['label' => 'SSLCommerz Store ID', 'type' => 'text'],
                 'payment.sslcz_store_password' => ['label' => 'SSLCommerz Store Password (গোপন)', 'type' => 'password'],
                 'payment.sslcz_callback_url' => ['label' => 'IPN / Callback URL (খালি রাখলে স্বয়ংক্রিয়)', 'type' => 'text'],
+
+                /* v23 — UddoktaPay (bKash / Nagad / Rocket / Upay / ব্যাংক একসাথে) */
+                'payment.uddoktapay_enabled' => ['label' => 'UddoktaPay চালু (API key দিলে তবেই কাজ করবে)', 'type' => 'bool'],
+                'payment.uddoktapay_mode' => ['label' => 'UddoktaPay মোড (sandbox / live)', 'type' => 'text'],
+                'payment.uddoktapay_base_url' => ['label' => 'UddoktaPay Base URL (যেমন https://pay.your-domain.com)', 'type' => 'text'],
+                'payment.uddoktapay_api_key' => ['label' => 'UddoktaPay API Key (গোপন)', 'type' => 'password'],
+
+                /* v23 — অনুদান ফেরত */
+                'payment.refund_enabled' => ['label' => 'সদস্য নিজে অনুদান ফেরত চাইতে পারবেন', 'type' => 'bool'],
+                'payment.refund_requires_approval' => ['label' => 'প্রতিটি রিফান্ডে অ্যাডমিনের অনুমোদন লাগবে (নিরাপদ)', 'type' => 'bool'],
+                'payment.refund_window_days' => ['label' => 'কত দিন পর্যন্ত ফেরত চাওয়া যাবে (০ = সীমা নেই)', 'type' => 'number'],
+                'payment.refund_gateway' => ['label' => 'অটো রিফান্ড কোন গেটওয়েতে (auto = অনুদানের মাধ্যমই)', 'type' => 'text'],
             ],
         ],
         'listings' => [
@@ -168,6 +233,13 @@ class SettingsController extends Controller
                 'listings.require_photo' => ['label' => 'ছবি বাধ্যতামূলক', 'type' => 'bool'],
                 'listings.max_active_per_user' => ['label' => 'জনপ্রতি সর্বোচ্চ সক্রিয় উপহার', 'type' => 'number'],
                 'listings.review_note_required' => ['label' => 'প্রত্যাখ্যানে নোট বাধ্যতামূলক', 'type' => 'bool'],
+                'intent.safe_hub' => ['label' => 'অপশন: নিরাপদ হাব', 'type' => 'bool'],
+                'intent.public_landmark' => ['label' => 'অপশন: পাবলিক ল্যান্ডমার্ক', 'type' => 'bool'],
+                'intent.courier' => ['label' => 'অপশন: কুরিয়ার / ডেলিভারি', 'type' => 'bool'],
+                'intent.self_drop' => ['label' => 'অপশন: দাতা নিজে পৌঁছে দেবেন', 'type' => 'bool'],
+                'intent.pickup' => ['label' => 'অপশন: গ্রহীতা এসে নেবে (ব্যক্তি-থেকে-ব্যক্তি)', 'type' => 'bool'],
+                'intent.order' => ['label' => 'ক্রম (আগে কোনটা দেখাবে — কমা দিয়ে: safe_hub,public_landmark,courier,self_drop,pickup)', 'type' => 'text'],
+                'intent.defaults' => ['label' => 'আগে থেকেই টিক থাকবে (কমা দিয়ে, যেমন: safe_hub)', 'type' => 'text'],
             ],
         ],
         'home_media' => [
@@ -225,7 +297,7 @@ class SettingsController extends Controller
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'sections') {
             return view('admin.settings-sections', [
-                'title' => 'হোম সেকশন — হীবা',
+                'title' => __t('হোম সেকশন — হীবা'),
                 'activeNav' => 'admin.settings.group',
                 'group' => $group,
                 'groups' => self::GROUPS,
@@ -234,15 +306,32 @@ class SettingsController extends Controller
             ]);
         }
 
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'mail_branding') {
+            // v21 — নোটিফিকেশন মেইলের ব্র্যান্ডিং (লোগো, রং, ফুটার, প্রিভিউ)
+            return view('admin.settings-mail-branding', [
+                'title' => __t('নোটিফিকেশন মেইল — হীবা'),
+                'activeNav' => 'admin.settings.group',
+                'group' => $group,
+                'groups' => self::GROUPS,
+                'values' => [
+                    'brand_header' => setting('mail.header_note', __t('প্রতিবেশী সহযোগিতা — বিনামূল্যে উপহার দিন ও নিন')),
+                    'brand_color' => setting('mail.brand_color'),
+                    'brand_footer' => setting('mail.footer_note'),
+                    'brand_show_logo' => setting_bool('mail.show_logo', true),
+                    'brand_preview' => (bool) request('preview'),
+                ],
+            ]);
+        }
+
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'menu') {
             return view('admin.settings-menu', [
-                'title' => 'মেনু ও লিংক — হীবা',
+                'title' => __t('মেনু ও লিংক — হীবা'),
                 'activeNav' => 'admin.settings.group',
                 'group' => $group,
                 'groups' => self::GROUPS,
                 'navLinks' => Settings::get('nav.links') ?? Settings::DEFAULTS['nav.links'],
                 'menuItems' => Settings::get('usermenu.items') ?? Settings::DEFAULTS['usermenu.items'],
-                'showLanguage' => setting_bool('usermenu.show_language'),
+                'showLanguage' => setting_bool('usermenu.show_language', true),
                 'roles' => \Spatie\Permission\Models\Role::orderBy('name')->pluck('name'),
                 'routes' => collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())
                     ->map(fn ($r) => $r->getName())->filter()->sort()->values(),
@@ -251,7 +340,7 @@ class SettingsController extends Controller
         }
 
         return view('admin.settings-index', [
-            'title' => 'সেটিংস — হীবা',
+            'title' => __t('সেটিংস — হীবা'),
             'activeNav' => 'admin.settings',
             'group' => $group,
             'groups' => self::GROUPS,
@@ -264,6 +353,22 @@ class SettingsController extends Controller
     public function update(Request $request, string $group)
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
+
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'mail_branding') {
+            $incoming = $request->validate([
+                'header_note' => ['nullable', 'string', 'max:160'],
+                'brand_color' => ['nullable', 'string', 'max:7'],
+                'footer_note' => ['nullable', 'string', 'max:300'],
+                'show_logo' => ['nullable'],
+            ]);
+            Settings::put('mail.header_note', $incoming['header_note'] ?? '', 'mail');
+            Settings::put('mail.brand_color', $incoming['brand_color'] ?: '', 'mail');
+            Settings::put('mail.footer_note', $incoming['footer_note'] ?? '', 'mail');
+            Settings::put('mail.show_logo', $request->boolean('show_logo') ? '1' : '0', 'mail');
+            AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'mail_branding']);
+
+            return back()->with('status', __t('নোটিফিকেশন মেইলের ব্র্যান্ডিং সংরক্ষণ হয়েছে।'));
+        }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'sections') {
             $incoming = $request->input('sections', []);
@@ -284,7 +389,7 @@ class SettingsController extends Controller
             Settings::put('home.sections', $rows, 'home');
             AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'home']);
 
-            return redirect()->to(url('/admin/settings/home'))->with('status', 'হোম সেকশনের ক্রম ও দৃশ্যমানতা সংরক্ষিত হয়েছে।');
+            return redirect()->to(url('/admin/settings/home'))->with('status', __t('হোম সেকশনের ক্রম ও দৃশ্যমানতা সংরক্ষিত হয়েছে।'));
         }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'menu') {
@@ -309,7 +414,7 @@ class SettingsController extends Controller
             \Illuminate\Support\Facades\Cache::forget('cms.menu');
             AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'menu']);
 
-            return redirect()->to(url('/admin/settings/menu'))->with('status', 'মেনু ও লিংক সংরক্ষিত হয়েছে।');
+            return redirect()->to(url('/admin/settings/menu'))->with('status', __t('মেনু ও লিংক সংরক্ষিত হয়েছে।'));
         }
 
         $fields = self::GROUPS[$group]['fields'];
@@ -321,7 +426,7 @@ class SettingsController extends Controller
             $value = match ($meta['type']) {
                 'bool' => $request->boolean(str_replace('.', '_', $key)),
                 'image' => $request->hasFile(str_replace('.', '_', $key))
-                    ? $request->file(str_replace('.', '_', $key))->store('settings', 'public')
+                    ? app(\App\Services\Media\ImageOptimizer::class)->store($request->file(str_replace('.', '_', $key)), 'settings')[0]
                     : (string) $request->input(str_replace('.', '_', $key) . '_existing', Settings::get($key)),
                 'number' => (int) ($input ?? 0),
                 'password' => filled($input) ? (string) $input : Settings::get($key),
@@ -335,6 +440,6 @@ class SettingsController extends Controller
         AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => $group, 'values' => $saved]);
 
         return redirect()->to(url('/admin/settings/' . $group))
-            ->with('status', self::GROUPS[$group]['label'].' সেটিংস সংরক্ষিত হয়েছে।');
+            ->with('status', self::GROUPS[$group]['label'].__t(' সেটিংস সংরক্ষিত হয়েছে।'));
     }
 }

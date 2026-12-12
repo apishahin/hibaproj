@@ -33,16 +33,17 @@ unset($__defined_vars, $__key, $__value); ?>
   $hue = [160, 145, 28, 200, 120][$seed % 5];
 ?>
 <?php if($listing && $listing->thumbUrl()): ?>
-  <img <?php echo e($attributes->merge(['class' => $class.' object-cover'])); ?> src="<?php echo e($listing->thumbUrl()); ?>" alt="<?php echo e($listing->title); ?>" loading="lazy">
+  <img <?php echo e($attributes->merge(['class' => $class.' object-cover'])); ?> src="<?php echo e($listing->thumbUrl()); ?>" alt="<?php echo e(content_t($listing->title)); ?>" loading="lazy">
 <?php else: ?>
 <div <?php echo e($attributes->merge(['class' => $class.' relative overflow-hidden bg-surface-container flex items-center justify-center'])); ?>
 
      style="background-image: linear-gradient(135deg, hsl(<?php echo e($hue); ?> 28% 92%), hsl(<?php echo e($hue); ?> 30% 82%));" role="img"
-     aria-label="<?php echo e($listing->title ?? 'উপহারের ছবি'); ?>">
+     aria-label="<?php echo e($listing->title ? content_t($listing->title) : __t('উপহারের ছবি')); ?>">
   <span class="material-symbols-outlined text-on-surface-variant/60" style="font-size: 64px;"><?php echo e($icon); ?></span>
   <?php if($listing): ?>
     <span class="absolute bottom-2 right-2 inline-flex items-center gap-1 bg-surface-container-lowest/85 rounded-full px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
-      <span class="material-symbols-outlined text-[14px]">photo_camera</span> ছবি শীঘ্রই
+      <span class="material-symbols-outlined text-[14px]">photo_camera</span> <?php echo e(__t('ছবি শীঘ্রই')); ?>
+
     </span>
   <?php endif; ?>
 </div>

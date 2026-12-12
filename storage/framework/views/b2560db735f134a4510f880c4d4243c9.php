@@ -2,13 +2,13 @@
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-headline text-title-md text-on-surface">মডারেশন কিউ</h2>
-        <p class="font-body text-body-sm text-on-surface-variant">প্রতিটি উপহার যাচাই করে অনুমোদন, সংশোধন বা প্রত্যাখ্যান করুন।</p>
+        <h2 class="font-headline text-title-md text-on-surface"><?php echo e(__t('মডারেশন কিউ')); ?></h2>
+        <p class="font-body text-body-sm text-on-surface-variant"><?php echo e(__t('প্রতিটি উপহার যাচাই করে অনুমোদন, সংশোধন বা প্রত্যাখ্যান করুন।')); ?></p>
       </div>
     </div>
 
     <div class="flex flex-wrap gap-2">
-      <?php $__currentLoopData = ['pending' => 'অপেক্ষমাণ', 'changes' => 'সংশোধন চাওয়া', 'approved' => 'অনুমোদিত', 'rejected' => 'প্রত্যাখ্যাত', 'all' => 'সব']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+      <?php $__currentLoopData = ['pending' => __t('অপেক্ষমাণ'), 'changes' => __t('সংশোধন চাওয়া'), 'approved' => __t('অনুমোদিত'), 'rejected' => __t('প্রত্যাখ্যাত'), 'all' => __t('সব')]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
         <a href="<?php echo e(route('admin.review.queue', ['tab' => $key])); ?>"
            class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border
                   <?php echo e($tab === $key ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container'); ?>">
@@ -46,31 +46,32 @@
           </div>
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h3 class="font-headline text-title-sm text-on-surface"><?php echo e($listing->title); ?></h3>
+              <h3 class="font-headline text-title-sm text-on-surface"><?php echo e(content_t($listing->title)); ?></h3>
               <?php if($listing->is_featured): ?>
-                <span class="rounded-full bg-tertiary-container text-on-tertiary-container px-2 py-0.5 font-label text-label-sm">নির্বাচিত</span>
+                <span class="rounded-full bg-tertiary-container text-on-tertiary-container px-2 py-0.5 font-label text-label-sm"><?php echo e(__t('নির্বাচিত')); ?></span>
               <?php endif; ?>
               <span class="rounded-full bg-surface-container-high text-on-surface-variant px-2 py-0.5 font-label text-label-sm"><?php echo e($listing->statusLabel()); ?></span>
             </div>
             <p class="font-body text-body-sm text-on-surface-variant line-clamp-2"><?php echo e(Str::limit($listing->description, 140)); ?></p>
             <p class="font-body text-body-sm text-on-surface-variant">
-              দাতা: <?php echo e($listing->donor?->name); ?> • <?php echo e($listing->category?->name_bn); ?> • <?php echo e($listing->hub?->name_bn ?? 'হাব নির্ধারিত নয়'); ?>
+              <?php echo e(__t('দাতা')); ?> <?php echo e($listing->donor?->name); ?> • <?php echo e(place($listing->category)); ?> • <?php echo e(place($listing->hub)); ?>
 
             </p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
             <a href="<?php echo e(route('admin.review.show', $listing)); ?>"
                class="inline-flex items-center gap-1.5 bg-primary text-on-primary rounded-lg px-4 py-2 font-label text-label-md">
-              <span class="material-symbols-outlined text-[18px]">rate_review</span> পর্যালোচনা
+              <span class="material-symbols-outlined text-[18px]">rate_review</span> <?php echo e(__t('পর্যালোচনা')); ?>
+
             </a>
             <a href="<?php echo e(route('listings.show', $listing)); ?>" target="_blank"
-               class="inline-flex items-center gap-1.5 bg-surface-container text-on-surface rounded-lg px-3 py-2 font-label text-label-md">দেখুন</a>
+               class="inline-flex items-center gap-1.5 bg-surface-container text-on-surface rounded-lg px-3 py-2 font-label text-label-md"><?php echo e(__t('দেখুন')); ?></a>
           </div>
         </article>
       <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-10 text-center">
           <span class="material-symbols-outlined text-[40px] text-primary">task_alt</span>
-          <p class="font-body text-body-md text-on-surface mt-2">এই তালিকায় কিছু নেই — সব পরিষ্কার!</p>
+          <p class="font-body text-body-md text-on-surface mt-2"><?php echo e(__t('এই তালিকায় কিছু নেই — সব পরিষ্কার!')); ?></p>
         </div>
       <?php endif; ?>
     </div>

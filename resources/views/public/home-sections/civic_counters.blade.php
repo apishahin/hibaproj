@@ -5,10 +5,10 @@
 @php
   $m = $civicMetrics ?? [];
   $tiles = [
-    ['label' => 'বিনামূল্যের উপহার', 'value' => $m['gifts'] ?? 0, 'icon' => 'redeem', 'note' => 'এখনই অনুরোধ করা যায়'],
-    ['label' => 'সম্পন্ন হস্তান্তর', 'value' => $m['handovers'] ?? 0, 'icon' => 'handshake', 'note' => 'PIN যাচাই হয়ে সম্পন্ন'],
-    ['label' => 'সক্রিয় সেফ হাব', 'value' => $m['hubs'] ?? 0, 'icon' => 'location_on', 'note' => 'সরকার-অনুমোদিত জায়গা'],
-    ['label' => 'নিবন্ধিত প্রতিবেশী', 'value' => $m['members'] ?? 0, 'icon' => 'groups', 'note' => 'মর্যাদার সাথে যুক্ত'],
+    ['label' => __t(__t('বিনামূল্যের উপহার')), 'value' => $m['gifts'] ?? 0, 'icon' => 'redeem', 'note' => __t(__t('এখনই অনুরোধ করা যায়'))],
+    ['label' => __t(__t('সম্পন্ন হস্তান্তর')), 'value' => $m['handovers'] ?? 0, 'icon' => 'handshake', 'note' => __t(__t('PIN যাচাই হয়ে সম্পন্ন'))],
+    ['label' => __t(__t('সক্রিয় সেফ হাব')), 'value' => $m['hubs'] ?? 0, 'icon' => 'location_on', 'note' => __t(__t('সরকার-অনুমোদিত জায়গা'))],
+    ['label' => __t(__t('নিবন্ধিত প্রতিবেশী')), 'value' => $m['members'] ?? 0, 'icon' => 'groups', 'note' => __t(__t('মর্যাদার সাথে যুক্ত'))],
   ];
 @endphp
 
@@ -22,7 +22,7 @@
             {{ \App\Support\Locale::number($tile['value']) }}
           </span>
           <span class="flex items-center gap-1 font-body text-bilingual-hint text-primary">
-            <span class="material-symbols-outlined text-[13px]">bolt</span> লাইভ · {{ $tile['note'] }}
+            <span class="material-symbols-outlined text-[13px]">bolt</span> {{ __t('লাইভ ·') }} {{ $tile['note'] }}
           </span>
         </div>
       @endforeach

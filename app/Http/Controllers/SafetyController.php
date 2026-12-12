@@ -11,7 +11,7 @@ class SafetyController extends Controller
     public function index()
     {
         return view('public.safety', [
-            'title' => 'নিরাপত্তা কেন্দ্র — হীবা',
+            'title' => __t('নিরাপত্তা কেন্দ্র — হীবা'),
             'activeNav' => 'safety.index',
         ]);
     }
@@ -19,9 +19,9 @@ class SafetyController extends Controller
     public function reportForm()
     {
         return view('public.safety-report', [
-            'title' => 'নিরাপত্তা ঘটনা রিপোর্ট — হীবা',
-            'heading' => 'ঘটনা রিপোর্ট করুন',
-            'subheading' => 'আপনার নিরাপত্তা সবার আগে',
+            'title' => __t('নিরাপত্তা ঘটনা রিপোর্ট — হীবা'),
+            'heading' => __t('ঘটনা রিপোর্ট করুন'),
+            'subheading' => __t('আপনার নিরাপত্তা সবার আগে'),
         ]);
     }
 
@@ -54,6 +54,6 @@ class SafetyController extends Controller
         }
 
         return redirect()->route('safety.index')
-            ->with('status', 'রিপোর্টটি গৃহীত হয়েছে। আমাদের নিরাপত্তা দল ২৪ ঘণ্টার মধ্যে যোগাযোগ করবে। রেফারেন্স: '.strtoupper(\Illuminate\Support\Str::random(6)));
+            ->with('status', __t('রিপোর্টটি গৃহীত হয়েছে। আমাদের নিরাপত্তা দল ২৪ ঘণ্টার মধ্যে যোগাযোগ করবে। রেফারেন্স: ').strtoupper(\Illuminate\Support\Str::random(6)));
     }
 }

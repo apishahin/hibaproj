@@ -2,7 +2,7 @@
 <?php
   $slot = $slot ?? 'sidebar';
   $code = trim((string) setting('ad.code_' . $slot, ''));
-  $label = setting('ad.label', 'স্পনসরড');
+  $label = \App\Support\Locale::text((string) setting('ad.label', ''), __t('বিজ্ঞাপন'));
 ?>
 
 <?php if($code !== ''): ?>
@@ -13,14 +13,14 @@
     <div class="ad-slot-body"><?php echo $code; ?></div>
   </aside>
   </div>
-<?php elseif(setting_bool('ad.enabled') && $slot === 'sidebar'): ?>
+<?php elseif(setting_bool('ad.enabled', true) && $slot === 'sidebar'): ?>
   <aside class="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 p-4 space-y-1.5">
     <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant"><?php echo e($label); ?></p>
-    <?php if($t = setting('ad.title')): ?><p class="font-label text-label-lg text-on-surface"><?php echo e($t); ?></p><?php endif; ?>
-    <?php if($b = setting('ad.body')): ?><p class="font-body text-body-sm text-on-surface-variant"><?php echo e($b); ?></p><?php endif; ?>
+    <?php if($t = setting('ad.title')): ?><p class="font-label text-label-lg text-on-surface"><?php echo e(\App\Support\Locale::text($t)); ?></p><?php endif; ?>
+    <?php if($b = setting('ad.body')): ?><p class="font-body text-body-sm text-on-surface-variant"><?php echo e(\App\Support\Locale::text($b)); ?></p><?php endif; ?>
     <?php if(($u = setting('ad.cta_url')) && ($l = setting('ad.cta_label'))): ?>
       <a href="<?php echo e($u); ?>" rel="nofollow sponsored" class="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline">
-        <?php echo e($l); ?><span class="material-symbols-outlined text-[15px]">arrow_outward</span>
+        <?php echo e(\App\Support\Locale::text($l)); ?><span class="material-symbols-outlined text-[15px]">arrow_outward</span>
       </a>
     <?php endif; ?>
   </aside>

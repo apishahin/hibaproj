@@ -25,12 +25,12 @@ class GiftRequestController extends Controller
             'preferred_at' => ['nullable', 'date', 'after:now'],
             // কীভাবে নিতে চান — দাতা দেখবেন, বাধ্যতামূলক নয়
             'handover_methods' => ['nullable', 'array'],
-            'handover_methods.*' => ['string', 'in:safe_hub,public_landmark,courier'],
+            'handover_methods.*' => ['string', 'in:safe_hub,public_landmark,courier,self_drop,pickup'],
         ], [
-            'note.required' => 'প্রতিবেশীর জন্য অন্তত একটি ছোট বার্তা লিখুন।',
-            'note.min' => 'বার্তাটি অন্তত ১০ অক্ষরের হতে হবে।',
-            'preferred_at.after' => 'একটি ভবিষ্যতের সময় বেছে নিন।',
-        ], ['note' => 'বার্তা', 'preferred_at' => 'সময়']);
+            'note.required' => __t('প্রতিবেশীর জন্য অন্তত একটি ছোট বার্তা লিখুন।'),
+            'note.min' => __t('বার্তাটি অন্তত ১০ অক্ষরের হতে হবে।'),
+            'preferred_at.after' => __t('একটি ভবিষ্যতের সময় বেছে নিন।'),
+        ], ['note' => __t('বার্তা'), 'preferred_at' => __t('সময়')]);
 
         $fail = function (string $message) use ($request, $listing) {
             if ($request->expectsJson()) {
@@ -41,11 +41,11 @@ class GiftRequestController extends Controller
         };
 
         if ($listing->donor_id === $user->id) {
-            return $fail('এটি আপনার নিজের দেওয়া উপহার — নিজেই অনুরোধ করা যাবে না।');
+            return $fail(__t('এটি আপনার নিজের দেওয়া উপহার — নিজেই অনুরোধ করা যাবে না।'));
         }
 
         if ($listing->status !== 'approved') {
-            return $fail('এই উপহারটি এখন অনুরোধের জন্য খোলা নেই (' . $listing->statusLabel() . ')।');
+            return $fail(__t('এই উপহারটি এখন অনুরোধের জন্য খোলা নেই (') . $listing->statusLabel() . ')।');
         }
 
         $already = Handover::where('listing_id', $listing->id)
@@ -54,7 +54,7 @@ class GiftRequestController extends Controller
             ->exists();
 
         if ($already) {
-            return $fail('আপনি ইতিমধ্যেই এই উপহারের জন্য অনুরোধ পাঠিয়েছেন।');
+            return $fail(__t('আপনি ইতিমধ্যেই এই উপহারের জন্য অনুরোধ পাঠিয়েছেন।'));
         }
 
         // আগে প্রত্যাহার/বাতিল করা অনুরোধ থাকলে সেটিই আবার জাগিয়ে দিই (নতুন সারি নয়)
@@ -67,7 +67,13 @@ class GiftRequestController extends Controller
         // হস্তান্তরের উপায় ও সময় — অনুরোধের নোটেই লিখে রাখি, দাতা হস্তান্তর পাতায় দেখেন
         $note = $data['note'];
         if (! empty($data['handover_methods'])) {
-            $labels = ['safe_hub' => 'সেফ হাব', 'public_landmark' => 'পাবলিক ল্যান্ডমার্ক', 'courier' => 'কুরিয়ার'];
+            $labels = [
+                'safe_hub' => __t('সেফ হাব'),
+                'public_landmark' => __t('পাবলিক ল্যান্ডমার্ক'),
+                'courier' => __t('কুরিয়ার'),
+                'self_drop' => __t('দাতা নিজে পৌঁছে দেবেন'),
+                'pickup' => __t('গ্রহীতা নিজে এসে নেবেন'),
+            ];
             $picked = array_filter(array_map(fn ($k) => $labels[$k] ?? null, $data['handover_methods']));
             $note .= "\n\nপছন্দের উপায়: " . implode(', ', $picked);
         }
@@ -89,16 +95,29 @@ class GiftRequestController extends Controller
             ? tap($revivable)->update($attrs)
             : Handover::create($attrs);
 
+        // v19 — উপহারদাতাকে জানাই: কেউ তাঁর উপহার চেয়েছেন (ইন-অ্যাপ + ইমেইল/SMS)
+        \App\Services\Notify\Notifier::send(
+            $listing->donor,
+            new \App\Notifications\HibaNotice(
+                __t('কেউ আপনার উপহার চেয়েছেন'),
+                $user->name.__t(' আপনার "').$listing->title.__t('" উপহারটি চেয়েছেন। রেফারেন্স ').$handover->reference_code.__t(' — সিদ্ধান্ত নিন।'),
+                'volunteer_activism',
+                route('handovers.show', $handover),
+                \App\Services\Notify\Notifier::TYPE_REQUEST,
+            ),
+            \App\Services\Notify\Notifier::TYPE_REQUEST,
+        );
+
         if ($request->expectsJson()) {
             return response()->json([
                 'requested' => true,
                 'count' => $this->pendingCount($listing),
-                'message' => 'অনুরোধ পাঠানো হয়েছে — উপহারদাতার সম্মতির অপেক্ষায়। রেফারেন্স ' . $handover->reference_code,
+                'message' => __t('অনুরোধ পাঠানো হয়েছে — উপহারদাতার সম্মতির অপেক্ষায়। রেফারেন্স ') . $handover->reference_code,
             ]);
         }
 
         return redirect()->route('handovers.show', $handover)
-            ->with('status', 'অনুরোধ পাঠানো হয়েছে। উপহারদাতা সম্মতি দিলে হাব ও সময় নির্ধারিত হবে। রেফারেন্স ' . $handover->reference_code);
+            ->with('status', __t('অনুরোধ পাঠানো হয়েছে। উপহারদাতা সম্মতি দিলে হাব ও সময় নির্ধারিত হবে। রেফারেন্স ') . $handover->reference_code);
     }
 
     /** উপহারদাতা অনুরোধ গ্রহণ করলে — লিস্টিং reserved হয়, হাব ও সময় নির্ধারিত হয় */
@@ -114,14 +133,19 @@ class GiftRequestController extends Controller
 
         $handover->listing?->update(['status' => 'reserved']);
 
-        $handover->recipient?->notify(new \App\Notifications\HibaNotice(
-            'আপনার অনুরোধ গৃহীত হয়েছে',
-            'রেফারেন্স '.$handover->reference_code.' — অনুমোদিত সেফ হাবে সময়মতো আসুন।',
-            'handshake',
-            route('handovers.show', $handover),
-        ));
+        \App\Services\Notify\Notifier::send(
+            $handover->recipient,
+            new \App\Notifications\HibaNotice(
+                __t('আপনার অনুরোধ গৃহীত হয়েছে'),
+                __t('রেফারেন্স ').$handover->reference_code.__t(' — অনুমোদিত সেফ হাবে সময়মতো আসুন।'),
+                'handshake',
+                route('handovers.show', $handover),
+                \App\Services\Notify\Notifier::TYPE_REQUEST,
+            ),
+            \App\Services\Notify\Notifier::TYPE_REQUEST,
+        );
 
-        return back()->with('status', 'অনুরোধ গৃহীত — উপহারটি সংরক্ষিত হয়েছে। হাব ও সময় নির্ধারণ করুন।');
+        return back()->with('status', __t('অনুরোধ গৃহীত — উপহারটি সংরক্ষিত হয়েছে। হাব ও সময় নির্ধারণ করুন।'));
     }
 
     /** উপহারদাতা অনুরোধ প্রত্যাখ্যান করলে */
@@ -136,10 +160,10 @@ class GiftRequestController extends Controller
         $handover->update(['status' => 'cancelled']);
 
         if ($request->expectsJson()) {
-            return response()->json(['cancelled' => true, 'message' => 'অনুরোধ প্রত্যাহার করা হয়েছে।']);
+            return response()->json(['cancelled' => true, 'message' => __t('অনুরোধ প্রত্যাহার করা হয়েছে।')]);
         }
 
-        return back()->with('status', 'অনুরোধ প্রত্যাহার করা হয়েছে।');
+        return back()->with('status', __t('অনুরোধ প্রত্যাহার করা হয়েছে।'));
     }
 
     private function pendingCount(Listing $listing): int

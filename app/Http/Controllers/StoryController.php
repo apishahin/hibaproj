@@ -11,7 +11,7 @@ class StoryController extends Controller
     public function index()
     {
         return view('public.stories', [
-            'title' => 'কৃতজ্ঞতা ও গল্প — হীবা',
+            'title' => __t('কৃতজ্ঞতা ও গল্প — হীবা'),
             'activeNav' => 'stories.index',
             'stories' => Story::approved()->with('author', 'category')->latest()->paginate(9),
         ]);
@@ -20,9 +20,9 @@ class StoryController extends Controller
     public function create()
     {
         return view('member.story-create', [
-            'title' => 'গল্প শেয়ার করুন — হীবা',
-            'heading' => 'কৃতজ্ঞতার গল্প',
-            'subheading' => 'আপনার অভিজ্ঞতা অন্যদের সাহস দেবে',
+            'title' => __t('গল্প শেয়ার করুন — হীবা'),
+            'heading' => __t('কৃতজ্ঞতার গল্প'),
+            'subheading' => __t('আপনার অভিজ্ঞতা অন্যদের সাহস দেবে'),
             'categories' => Category::active()->get(),
         ]);
     }
@@ -43,6 +43,6 @@ class StoryController extends Controller
         ]);
 
         return redirect()->route('stories.index')
-            ->with('status', 'ধন্যবাদ! আপনার গল্প পর্যালোচনার পর প্রকাশিত হবে।');
+            ->with('status', __t('ধন্যবাদ! আপনার গল্প পর্যালোচনার পর প্রকাশিত হবে।'));
     }
 }

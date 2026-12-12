@@ -1,6 +1,6 @@
 {{-- অ্যাডমিন-নির্মিত পেজ --}}
 <section class="shell space-y-6">
-  <x-section-heading title="জেনে রাখুন" subtitle="Information pages" :link="route('listings.explore')" link-label="উপহার দেখুন" />
+  <x-section-heading title="{{ __t('জেনে রাখুন') }}" subtitle="Information pages" :link="route('listings.explore')" link-label="{{ __t('উপহার দেখুন') }}" />
   <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
     @foreach ($extraPages as $cmsPage)
       <a href="{{ $cmsPage->publicUrl() }}"

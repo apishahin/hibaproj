@@ -51,11 +51,11 @@ class AbuseReport extends Model
 
     public function reasonLabel(): string
     {
-        return self::REASONS[$this->reason] ?? $this->reason;
+        return __t(self::REASONS[$this->reason] ?? $this->reason);
     }
 
     public function statusLabel(): string
     {
-        return self::STATUSES[$this->status] ?? $this->status;
+        return __t(self::STATUSES[$this->status] ?? $this->status);
     }
 }

@@ -7,7 +7,7 @@
 @php
   $slot = $slot ?? 'sidebar';
   $code = trim((string) setting('ad.code_' . $slot, ''));
-  $label = setting('ad.label', 'স্পনসরড');
+  $label = \App\Support\Locale::text((string) setting('ad.label', ''), __t('বিজ্ঞাপন'));
 @endphp
 
 @if ($code !== '')
@@ -18,14 +18,14 @@
     <div class="ad-slot-body">{!! $code !!}</div>
   </aside>
   </div>
-@elseif (setting_bool('ad.enabled') && $slot === 'sidebar')
+@elseif (setting_bool('ad.enabled', true) && $slot === 'sidebar')
   <aside class="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/60 p-4 space-y-1.5">
     <p class="font-label text-[11px] uppercase tracking-wide text-on-surface-variant">{{ $label }}</p>
-    @if ($t = setting('ad.title'))<p class="font-label text-label-lg text-on-surface">{{ $t }}</p>@endif
-    @if ($b = setting('ad.body'))<p class="font-body text-body-sm text-on-surface-variant">{{ $b }}</p>@endif
+    @if ($t = setting('ad.title'))<p class="font-label text-label-lg text-on-surface">{{ \App\Support\Locale::text($t) }}</p>@endif
+    @if ($b = setting('ad.body'))<p class="font-body text-body-sm text-on-surface-variant">{{ \App\Support\Locale::text($b) }}</p>@endif
     @if (($u = setting('ad.cta_url')) && ($l = setting('ad.cta_label')))
       <a href="{{ $u }}" rel="nofollow sponsored" class="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline">
-        {{ $l }}<span class="material-symbols-outlined text-[15px]">arrow_outward</span>
+        {{ \App\Support\Locale::text($l) }}<span class="material-symbols-outlined text-[15px]">arrow_outward</span>
       </a>
     @endif
   </aside>

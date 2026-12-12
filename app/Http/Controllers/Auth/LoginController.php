@@ -21,12 +21,12 @@ class LoginController extends Controller
             return redirect()->route('auth.google');
         }
 
-        return view('auth.login', ['title' => 'প্রবেশ করুন — হীবা']);
+        return view('auth.login', ['title' => __t('প্রবেশ করুন — হীবা')]);
     }
 
     public function store(Request $request)
     {
-        abort_unless(setting_bool('auth.password', true) && ! setting_bool('auth.otp_only'), 403, 'পাসওয়ার্ড লগইন বন্ধ আছে — মোবাইল OTP বা Google ব্যবহার করুন।');
+        abort_unless(setting_bool('auth.password', true) && ! setting_bool('auth.otp_only'), 403, __t('পাসওয়ার্ড লগইন বন্ধ আছে — মোবাইল OTP বা Google ব্যবহার করুন।'));
 
         $credentials = $request->validate([
             'identifier' => ['required', 'string'],
@@ -37,7 +37,7 @@ class LoginController extends Controller
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages([
-                'identifier' => 'অনেকবার ভুল চেষ্টা হয়েছে। '.RateLimiter::availableIn($key).' সেকেন্ড পর আবার চেষ্টা করুন।',
+                'identifier' => __t('অনেকবার ভুল চেষ্টা হয়েছে। ').RateLimiter::availableIn($key).__t(' সেকেন্ড পর আবার চেষ্টা করুন।'),
             ]);
         }
 
@@ -48,13 +48,13 @@ class LoginController extends Controller
             RateLimiter::hit($key, 900);
 
             throw ValidationException::withMessages([
-                'password' => 'পাসওয়ার্ডটি সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।',
+                'password' => __t('পাসওয়ার্ডটি সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।'),
             ]);
         }
 
         if ($request->user()->status === 'suspended') {
             Auth::logout();
-            throw ValidationException::withMessages(['identifier' => 'এই অ্যাকাউন্টটি স্থগিত করা হয়েছে। সহায়তা ডেস্কে যোগাযোগ করুন।']);
+            throw ValidationException::withMessages(['identifier' => __t('এই অ্যাকাউন্টটি স্থগিত করা হয়েছে। সহায়তা ডেস্কে যোগাযোগ করুন।')]);
         }
 
         RateLimiter::clear($key);

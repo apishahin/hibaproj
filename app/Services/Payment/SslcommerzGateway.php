@@ -30,7 +30,7 @@ class SslcommerzGateway
     public function create(array $payload): array
     {
         if (! $this->enabled()) {
-            return ['ok' => false, 'message' => 'SSLCommerz চালু নেই — অ্যাডমিন সেটিংসে Store ID ও Password দিন।'];
+            return ['ok' => false, 'message' => __t('SSLCommerz চালু নেই — অ্যাডমিন সেটিংসে Store ID ও Password দিন।')];
         }
 
         try {
@@ -39,7 +39,7 @@ class SslcommerzGateway
                 'store_passwd' => settings('payment.sslcz_store_password'),
                 'currency' => 'BDT',
                 'product_category' => 'nonprofit',
-                'product_name' => 'হীবা অনুদান',
+                'product_name' => __t('হীবা অনুদান'),
                 'product_profile' => 'non-physical-goods',
                 'shipping_method' => 'NO',
                 'num_of_item' => 1,
@@ -53,11 +53,11 @@ class SslcommerzGateway
 
             Log::warning('[SSLCommerz] create failed: '.substr($response->body(), 0, 300));
 
-            return ['ok' => false, 'message' => $json['failedreason'] ?? 'SSLCommerz সেশন তৈরি হয়নি।'];
+            return ['ok' => false, 'message' => $json['failedreason'] ?? __t('SSLCommerz সেশন তৈরি হয়নি।')];
         } catch (\Throwable $e) {
             Log::error('[SSLCommerz] exception: '.$e->getMessage());
 
-            return ['ok' => false, 'message' => 'SSLCommerz-এ সংযোগ ব্যর্থ।'];
+            return ['ok' => false, 'message' => __t('SSLCommerz-এ সংযোগ ব্যর্থ।')];
         }
     }
 

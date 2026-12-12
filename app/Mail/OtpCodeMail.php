@@ -27,7 +27,7 @@ class OtpCodeMail extends Mailable
             with: [
                 'code' => $this->code,
                 'minutes' => (int) setting('otp.expiry_minutes', 5),
-                'siteName' => setting('site.name', 'হীবা'),
+                'siteName' => setting('site.name', __t('হীবা')),
                 'supportPhone' => setting('site.support_phone'),
                 'purpose' => $this->purpose,
             ],

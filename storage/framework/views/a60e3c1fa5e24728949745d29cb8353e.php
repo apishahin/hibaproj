@@ -46,7 +46,7 @@
           <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
         </nav>
       <?php endif; ?>
-      <p class="font-body text-body-sm text-on-surface-variant"><?php echo e(settings('site.name') ?: 'হীবা'); ?> — <?php echo e(settings('site.tagline') ?: 'মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম'); ?>।</p>
+      <p class="font-body text-body-sm text-on-surface-variant"><?php echo e(\App\Support\Locale::text(settings('site.name'), 'হীবা')); ?> — <?php echo e(\App\Support\Locale::text(settings('site.tagline'), 'মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম')); ?>।</p>
       <?php if(settings('site.support_phone')): ?>
         <p class="font-body text-body-sm text-on-surface-variant"><?php echo e(__t('সহায়তা:')); ?><a class="text-primary" href="tel:<?php echo e(settings('site.support_phone')); ?>"><?php echo e(settings('site.support_phone')); ?></a></p>
       <?php endif; ?>

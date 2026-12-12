@@ -14,7 +14,7 @@ class CmsPageController extends Controller
     public function index()
     {
         return view('admin.cms-pages', [
-            'title' => 'পেজ ব্যবস্থাপনা — হীবা',
+            'title' => __t('পেজ ব্যবস্থাপনা — হীবা'),
             'activeNav' => 'admin.cms',
             'pages' => CmsPage::orderBy('sort_order')->orderByDesc('id')->paginate(20),
         ]);
@@ -23,7 +23,7 @@ class CmsPageController extends Controller
     public function create()
     {
         return view('admin.cms-page-form', [
-            'title' => 'নতুন পেজ — হীবা',
+            'title' => __t('নতুন পেজ — হীবা'),
             'activeNav' => 'admin.cms',
             'page' => new CmsPage(['is_published' => true, 'blocks' => session('cms.new.blocks')]),
         ]);
@@ -41,13 +41,13 @@ class CmsPageController extends Controller
 
         AuditLog::record('cms.page.created', $request->user()->id, CmsPage::class, $page->id, ['slug' => $page->slug]);
 
-        return redirect()->route('admin.cms.pages.index')->with('status', 'পেজ তৈরি হয়েছে: /p/'.$page->slug);
+        return redirect()->route('admin.cms.pages.index')->with('status', __t('পেজ তৈরি হয়েছে: /p/').$page->slug);
     }
 
     public function edit(CmsPage $page)
     {
         return view('admin.cms-page-form', [
-            'title' => 'পেজ সম্পাদনা — হীবা',
+            'title' => __t('পেজ সম্পাদনা — হীবা'),
             'activeNav' => 'admin.cms',
             'page' => $page,
         ]);
@@ -58,7 +58,7 @@ class CmsPageController extends Controller
         $page->update($this->withImages($this->validated($request, $page), $request, $page));
         AuditLog::record('cms.page.updated', $request->user()->id, CmsPage::class, $page->id, ['slug' => $page->slug]);
 
-        return redirect()->route('admin.cms.pages.index')->with('status', 'পেজ হালনাগাদ হয়েছে।');
+        return redirect()->route('admin.cms.pages.index')->with('status', __t('পেজ হালনাগাদ হয়েছে।'));
     }
 
     /** নতুন ব্লক যোগ — অ্যাডমিন বাটনে চাপলেই */
@@ -81,13 +81,13 @@ class CmsPageController extends Controller
             // নতুন পেজ: সেশনে রাখি, পরে store-এ একসাথে যাবে
             session(['cms.new.blocks' => $blocks]);
 
-            return redirect()->route('admin.cms.pages.create')->with('status', 'ব্লক যোগ হয়েছে।');
+            return redirect()->route('admin.cms.pages.create')->with('status', __t('ব্লক যোগ হয়েছে।'));
         }
 
         $model->update(['blocks' => $blocks]);
         AuditLog::record('cms.block.added', $request->user()->id, CmsPage::class, $model->id, ['type' => $type]);
 
-        return redirect()->route('admin.cms.pages.edit', $model)->with('status', 'ব্লক যোগ হয়েছে।');
+        return redirect()->route('admin.cms.pages.edit', $model)->with('status', __t('ব্লক যোগ হয়েছে।'));
     }
 
     public function destroy(CmsPage $page)
@@ -98,7 +98,7 @@ class CmsPageController extends Controller
         \Illuminate\Support\Facades\Cache::forget('cms.menu');
         \Illuminate\Support\Facades\Cache::forget('cms.footer');
 
-        return back()->with('status', 'পেজ মুছে ফেলা হয়েছে।');
+        return back()->with('status', __t('পেজ মুছে ফেলা হয়েছে।'));
     }
 
     private function validated(Request $request, ?CmsPage $page = null): array
@@ -188,7 +188,8 @@ class CmsPageController extends Controller
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($page->{$column});
             }
 
-            $stored = $request->file($input)->store('cms', 'public');
+            // v18 — ছবি ছোট করে সেভ (কোয়ালিটি রেখে)
+            [$stored] = app(\App\Services\Media\ImageOptimizer::class)->store($request->file($input), 'cms');
             $data[$column] = $stored;
             $data[$input === 'thumbnail' ? 'thumb_derived' : 'hero_derived'] = \App\Support\ImageThumb::make($stored, $input === 'thumbnail' ? 640 : 1280);
         }

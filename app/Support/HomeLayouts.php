@@ -120,7 +120,7 @@ class HomeLayouts
         $uLng = session('geo_latlng.lng') ?? optional(auth()->user())->lng;
 
         $listings = Listing::approved()
-            ->with(['category', 'district'])
+            ->with(['category', 'district', 'upazila'])
             ->latest()
             ->limit(12)
             ->get()

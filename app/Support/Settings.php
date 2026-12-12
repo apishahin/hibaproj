@@ -11,6 +11,28 @@ use Illuminate\Support\Facades\Cache;
  */
 class Settings
 {
+    /** রিকোয়েস্টের ভেতরে সাময়িক ওভাররাইড (পরীক্ষায় কাজে লাগে) */
+    private static array $override = [];
+
+    public static function fake(array $values): void
+    {
+        self::$override = array_merge(self::$override, $values);
+        Cache::flush();
+    }
+
+    /** fake() করা মান একেবারে মুছে ফেলে (টেস্টের ভেতরে ধাপে ধাপে পরীক্ষার জন্য) */
+    public static function resetFake(): void
+    {
+        self::$override = [];
+        Cache::flush();
+    }
+
+    /** fake() করা মান আছে কি না — দরকার হলে পরীক্ষায় জিজ্ঞেস করা যায় */
+    public static function faked(): array
+    {
+        return self::$override;
+    }
+
     /** ডিফল্ট মান — ডাটাবেসে কিছু না থাকলে এগুলোই ব্যবহৃত হয় */
     public const DEFAULTS = [
         // ---- থিম / ব্র্যান্ডিং ----
@@ -55,6 +77,16 @@ class Settings
         'font.heading_family' => '',
         'font.size_scale' => '1',
         'font.load_google' => '1',
+        // ---- অ্যাপ / PWA (v21) ----
+        'pwa.enabled' => '1',
+        'pwa.install_prompt' => '1',
+        'pwa.push_enabled' => '0',
+        'pwa.theme_color' => '',
+        // ---- ছবি (v18) ----
+        'media.max_side' => '1600',
+        'media.quality' => '82',
+        'media.thumb_side' => '640',
+        'media.prune_enabled' => '0',
         // ---- SEO (v16) ----
         'seo.enabled' => '1',
         'seo.title_suffix' => '— হীবা',
@@ -83,16 +115,28 @@ class Settings
         'auth.google_client_id' => '',
         'auth.google_client_secret' => '',
         'auth.google_only' => '0',
+        'auth.google_require_otp' => '0',
+        'auth.otp_auto_account' => '1',
+        'auth.distance_prompt' => '1',
         'auth.allow_register' => '1',
+        // ---- দাতার হস্তান্তর অপশন (v17, অ্যাডমিন চালু/বন্ধ) ----
+        'intent.safe_hub' => '1',
+        'intent.public_landmark' => '1',
+        'intent.courier' => '1',
+        'intent.self_drop' => '1',
+        'intent.pickup' => '1',
+        // অ্যাডমিন-নির্ধারিত ক্রম (কমা দিয়ে; আগে যেটা, সেটা আগে দেখাবে) — v18
+        'intent.order' => 'safe_hub,public_landmark,courier,self_drop,pickup',
+        'intent.defaults' => 'safe_hub',
         // ---- ব্যাকআপ (v16) ----
         'backup.keep' => '5',
 
         // ---- ভাষা ----
-        'lang.default' => 'bn',
+        'lang.default' => 'en',
         'lang.available' => 'bn,en',
         'lang.switcher_public' => '1',
         'lang.switcher_admin' => '1',
-        'lang.auto_from_browser' => '1',
+        'lang.auto_from_browser' => '0',
         'lang.force' => '0',
         'lang.en_fallback' => '1',
         // সাইট পরিচিতি
@@ -133,6 +177,25 @@ class Settings
         'sms.sender_id' => '',
         'sms.api_key' => '',
         'sms.api_url' => 'https://bulksmsbd.net/api/smsapi',
+
+        // ---- নোটিফিকেশন চ্যানেল (v19) ----
+        'notify.email' => '0',
+        'notify.sms' => '0',
+        'notify.types' => '',
+        'notify.sms_types' => '',
+        'notify.sms_max_per_day' => 5,
+        // মেইল (SMTP) — অ্যাডমিন প্যানেল থেকে, .env ছোঁয়া লাগে না
+        'payment.uddoktapay_enabled' => '0', 'payment.uddoktapay_mode' => 'sandbox',
+        'payment.uddoktapay_base_url' => 'https://sandbox.uddoktapay.com', 'payment.uddoktapay_api_key' => '',
+        'payment.refund_enabled' => '1', 'payment.refund_requires_approval' => '1',
+        'payment.refund_window_days' => '30', 'payment.refund_gateway' => 'auto',
+        'mail.header_note' => '', 'mail.brand_color' => '', 'mail.footer_note' => '', 'mail.show_logo' => '1', 'mail.host' => '',
+        'mail.port' => 587,
+        'mail.username' => '',
+        'mail.password' => '',
+        'mail.encryption' => 'tls',
+        'mail.from_address' => '',
+        'mail.from_name' => '',
 
         // পেমেন্ট API (bKash / SSLCommerz) — অ্যাডমিন প্যানেল থেকে সেট
         'payment.bkash_enabled' => false,
@@ -179,6 +242,7 @@ class Settings
         'nav.links' => [
             ['label' => 'হোম', 'route' => 'home', 'visible' => true],
             ['label' => 'উপহার খুঁজুন', 'route' => 'listings.explore', 'visible' => true],
+            ['label' => 'ম্যাপে দেখুন', 'route' => 'map', 'visible' => true],
             ['label' => 'উইশলিস্ট', 'route' => 'wishes.index', 'visible' => true],
             ['label' => 'সেফ হাব', 'route' => 'hubs.index', 'visible' => true],
             ['label' => 'কিভাবে কাজ করে', 'route' => 'pages.how', 'visible' => true],
@@ -198,8 +262,16 @@ class Settings
         'usermenu.show_language' => true,
     ];
 
+    /**
+     * v17 — অ্যাডমিন প্যানেল থেকে সেভ করা মান আগে; DB-তে কিছু না থাকলেই কেবল কোডের ডিফল্ট।
+     * (আগে অ্যাডমিনে কিছু বন্ধ করলে সেটি ডিফল্ট-সত্যকে হারাতে পারত না)
+     */
     public static function get(string $key, $default = null)
     {
+        if (self::$override !== [] && array_key_exists($key, self::$override)) {
+            return self::$override[$key];
+        }
+
         $value = Cache::rememberForever("setting:{$key}", function () use ($key) {
             $row = PlatformSetting::find($key);
 
@@ -207,16 +279,17 @@ class Settings
         });
 
         if ($value === null) {
-            return $default ?? (self::DEFAULTS[$key] ?? null);
+            return self::DEFAULTS[$key] ?? $default;
         }
 
         return $value;
     }
 
-    public static function bool(string $key): bool
+    public static function bool(string $key, bool $default = false): bool
     {
-        // ডিফল্ট পাস করি না — নইলে DEFAULTS-এর true আর কাজ করবে না
-        return (bool) self::get($key);
+        $value = self::get($key, $default ? '1' : '0');
+
+        return in_array((string) $value, ['1', 'true', 'on', 'yes'], true);
     }
 
     public static function put(string $key, $value, string $group = 'general'): void
@@ -230,7 +303,7 @@ class Settings
         Cache::forget("setting:{$key}");
     }
 
-    /** ব্লেডে {{ settings('site.name') }} / @if (setting_bool('features.donations')) */
+    /** ব্লেডে {{ settings('site.name') }} / @if (setting_bool('features.donations', true)) */
     public static function all(): array
     {
         return self::DEFAULTS;

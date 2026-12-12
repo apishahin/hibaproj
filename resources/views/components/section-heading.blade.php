@@ -6,7 +6,7 @@
   </div>
   @if ($link)
     <a href="{{ $link }}" class="inline-flex items-center gap-1 text-primary hover:text-primary-hover font-label text-label-lg rounded-lg px-2 py-1">
-      <span>{{ $linkLabel }}</span><span class="material-symbols-outlined">arrow_forward</span>
+      <span>{{ \App\Support\Locale::text($linkLabel) }}</span><span class="material-symbols-outlined">arrow_forward</span>
     </a>
   @endif
 </div>

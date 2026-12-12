@@ -59,4 +59,29 @@ class PaymentConfig
         return (bool) Settings::get('payment.sslcz_enabled')
             && filled(Settings::get('payment.sslcz_store_id'));
     }
+
+    /* ---------- v23: UddoktaPay ---------- */
+
+    public static function uddoktapayEnabled(): bool
+    {
+        return (bool) Settings::get('payment.uddoktapay_enabled')
+            && filled(Settings::get('payment.uddoktapay_api_key'))
+            && filled(Settings::get('payment.uddoktapay_base_url'));
+    }
+
+    /** @return array<string,string> */
+    public static function uddoktapay(): array
+    {
+        return [
+            'api_key' => (string) Settings::get('payment.uddoktapay_api_key'),
+            'base_url' => (string) (Settings::get('payment.uddoktapay_base_url') ?: 'https://sandbox.uddoktapay.com'),
+            'mode' => (string) (Settings::get('payment.uddoktapay_mode') ?: 'sandbox'),
+        ];
+    }
+
+    /** রিফান্ড কোন গেটওয়েতে API দিয়ে হবে, আর কোনগুলোয় ম্যানুয়াল */
+    public static function refundGateway(): string
+    {
+        return (string) (Settings::get('payment.refund_gateway') ?: 'auto');
+    }
 }

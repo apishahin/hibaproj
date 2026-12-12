@@ -25,7 +25,7 @@
     {{-- ক্যাটাগরি পিল --}}
     <div class="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <a href="{{ route('listings.explore', $keep) }}" class="{{ $pill }} {{ empty($f['category']) ? $on : $off }}">
-        সব <span class="text-[11px] tabular-nums px-1.5 py-0.5 rounded-full {{ empty($f['category']) ? 'bg-surface-container-lowest/25' : 'bg-surface-container-high' }}">{{ \App\Support\Locale::number($counts['all'] ?? 0) }}</span>
+        {{ __t('সব') }} <span class="text-[11px] tabular-nums px-1.5 py-0.5 rounded-full {{ empty($f['category']) ? 'bg-surface-container-lowest/25' : 'bg-surface-container-high' }}">{{ \App\Support\Locale::number($counts['all'] ?? 0) }}</span>
       </a>
       @foreach (($civicCategories ?? collect()) as $cat)
         @php $isOn = $f['category'] === $cat->slug; @endphp
@@ -43,20 +43,20 @@
 
       <label class="relative inline-flex items-center">
         <span class="material-symbols-outlined text-[17px] text-primary absolute left-2.5 pointer-events-none">pin_drop</span>
-        <select name="district" onchange="this.form.submit()" aria-label="এলাকা"
+        <select name="district" onchange="this.form.submit()" aria-label="{{ __t('এলাকা') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[10rem]">
-          <option value="">সব এলাকা</option>
+          <option value="">{{ __t('সব এলাকা') }}</option>
           @foreach (($civicDivisions ?? collect()) as $d)
-            <option value="{{ $d->id }}" @selected((string) $f['district'] === (string) $d->id)>{{ $d->name_bn }}</option>
+            <option value="{{ $d->id }}" @selected((string) $f['district'] === (string) $d->id)>{{ place($d) }}</option>
           @endforeach
         </select>
       </label>
 
       <label class="relative inline-flex items-center">
         <span class="material-symbols-outlined text-[17px] text-primary absolute left-2.5 pointer-events-none">handshake</span>
-        <select name="handover" onchange="this.form.submit()" aria-label="হস্তান্তরের উপায়"
+        <select name="handover" onchange="this.form.submit()" aria-label="{{ __t('হস্তান্তরের উপায়') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[10rem]">
-          <option value="">যেকোনো উপায়</option>
+          <option value="">{{ __t('যেকোনো উপায়') }}</option>
           @foreach (\App\Models\Listing::HANDOVER_MODES as $k => $label)
             <option value="{{ $k }}" @selected($f['handover'] === $k)>{{ $label }}</option>
           @endforeach
@@ -65,9 +65,9 @@
 
       <label class="relative inline-flex items-center">
         <span class="material-symbols-outlined text-[17px] text-primary absolute left-2.5 pointer-events-none">verified</span>
-        <select name="condition" onchange="this.form.submit()" aria-label="অবস্থা"
+        <select name="condition" onchange="this.form.submit()" aria-label="{{ __t('অবস্থা') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[10rem]">
-          <option value="">যেকোনো অবস্থা</option>
+          <option value="">{{ __t('যেকোনো অবস্থা') }}</option>
           @foreach (\App\Models\Listing::CONDITIONS as $k => $label)
             <option value="{{ $k }}" @selected($f['condition'] === $k)>{{ $label }}</option>
           @endforeach
@@ -76,17 +76,17 @@
 
       <label class="relative inline-flex items-center">
         <span class="material-symbols-outlined text-[17px] text-primary absolute left-2.5 pointer-events-none">sort</span>
-        <select name="sort" onchange="this.form.submit()" aria-label="সাজানো"
+        <select name="sort" onchange="this.form.submit()" aria-label="{{ __t('সাজানো') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[10rem]">
-          <option value="recent" @selected($f['sort'] === 'recent')>সাম্প্রতিক</option>
-          <option value="popular" @selected($f['sort'] === 'popular')>জনপ্রিয়</option>
+          <option value="recent" @selected($f['sort'] === 'recent')>{{ __t('সাম্প্রতিক') }}</option>
+          <option value="popular" @selected($f['sort'] === 'popular')>{{ __t('জনপ্রিয়') }}</option>
         </select>
       </label>
 
       <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface px-3 py-2 font-label text-label-sm">
-        <span class="material-symbols-outlined text-[17px]">filter_alt</span> প্রয়োগ
+        <span class="material-symbols-outlined text-[17px]">filter_alt</span> {{ __t('প্রয়োগ') }}
       </button>
-      <a href="{{ route('listings.explore') }}" class="font-label text-label-sm text-on-surface-variant hover:text-primary px-1.5 py-2">রিসেট</a>
+      <a href="{{ route('listings.explore') }}" class="font-label text-label-sm text-on-surface-variant hover:text-primary px-1.5 py-2">{{ __t('রিসেট') }}</a>
     </form>
   </div>
 </section>

@@ -26,16 +26,16 @@
   <a href="{{ route('listings.show', $listing) }}" class="relative block gift-media shrink-0">
     <x-gift-media :listing="$listing" class="w-full h-full" />
     <span class="absolute top-2 left-2 rounded-full bg-surface-container-lowest/95 backdrop-blur px-2 py-0.5 font-label text-label-sm text-primary shadow-sm">
-      {{ $listing->is_free ?? true ? '১০০% ফ্রি' : 'ফ্রি' }}
+      {{ $listing->is_free ?? true ? __t('১০০% ফ্রি') : __t('ফ্রি') }}
     </span>
     @if ($isNew)
-      <span class="absolute top-2 right-2 rounded-full bg-tertiary text-on-tertiary px-2 py-0.5 font-label text-label-sm">নতুন</span>
+      <span class="absolute top-2 right-2 rounded-full bg-tertiary text-on-tertiary px-2 py-0.5 font-label text-label-sm">{{ __t('নতুন') }}</span>
     @endif
     @if ($distanceKm !== null)
       <span class="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
-            title="আপনার অবস্থান থেকে আনুমানিক দূরত্ব">
+            title="{{ __t('আপনার অবস্থান থেকে আনুমানিক দূরত্ব') }}">
         <span class="material-symbols-outlined text-[13px] text-primary">near_me</span>
-        {{ \App\Support\Locale::number($distanceKm) }} কিমি
+        {{ \App\Support\Locale::number($distanceKm) }} {{ __t('কিমি') }}
       </span>
     @endif
     @if ($thanks > 0)
@@ -50,13 +50,13 @@
   <div class="flex flex-col flex-1 gap-2 p-3">
     <div class="space-y-0.5">
       <a href="{{ route('listings.show', $listing) }}"
-         class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary">{{ $listing->title }}</a>
+         class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary">{{ content_t($listing->title) }}</a>
       <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 min-w-0">
         <span class="material-symbols-outlined text-[14px] shrink-0">location_on</span>
         <span class="truncate">{{ $distName }}</span>
-        @if ($catName)
+        @if ($listing->upazila)
           <span class="text-on-surface-variant/40 shrink-0">·</span>
-          <span class="truncate">{{ $catName }}</span>
+          <span class="truncate">{{ place($listing->upazila) }}</span>
         @endif
       </p>
     </div>
@@ -65,20 +65,19 @@
     @if ($donor)
       <a href="{{ route('donors.show', $donor) }}"
          class="group/donor flex items-center gap-2 rounded-xl bg-surface-container-low/80 px-2 py-1.5 min-w-0 hover:bg-surface-container transition-colors"
-         title="{{ $donor->name ?? 'দাতা' }} — প্রোফাইল ও সব দান">
-        <img src="{{ $donor->avatarUrl() }}" alt="{{ $donor->name ?? 'দাতা' }}"
-             class="w-6 h-6 rounded-full object-cover border border-outline-variant shrink-0" loading="lazy">
+         title="{{ content_t($donor->name ?? '', __t('দাতা')) }}{{ __t(' — প্রোফাইল ও সব দান') }}">
+        <x-avatar :user="$donor" size="6" />
         <div class="min-w-0 flex-1">
-          <p class="font-label text-label-sm text-on-surface truncate leading-tight group-hover/donor:text-primary">{{ $donor->name ?? 'হীবা সদস্য' }}</p>
+          <p class="font-label text-label-sm text-on-surface truncate leading-tight group-hover/donor:text-primary">{{ content_t($donor->name ?? '', __t('হীবা সদস্য')) }}</p>
           <p class="font-body text-[11px] text-on-surface-variant truncate leading-tight">
-            @if ($badge)<span class="text-secondary">{{ $badge }}</span> · @endif{{ \App\Support\Locale::number($given) }}টি দান
+            @if ($badge)<span class="text-secondary">{{ $badge }}</span> · @endif{{ \App\Support\Locale::number($given) }}{{ __t('টি দান') }}
             @if ($donorThanks > 0)
-              · <span class="text-tertiary">{{ \App\Support\Locale::number($donorThanks) }} দোয়া</span>
+              · <span class="text-tertiary">{{ \App\Support\Locale::number($donorThanks) }} {{ __t('দোয়া') }}</span>
             @endif
           </p>
         </div>
         @if ($donor->is_verified ?? false)
-          <span class="material-symbols-outlined text-primary text-[16px] shrink-0" title="যাচাইকৃত">verified</span>
+          <span class="material-symbols-outlined text-primary text-[16px] shrink-0" title="{{ __t('যাচাইকৃত') }}">verified</span>
         @endif
         <span class="material-symbols-outlined text-on-surface-variant/60 text-[15px] shrink-0 group-hover/donor:text-primary">chevron_right</span>
       </a>
@@ -91,29 +90,29 @@
           @if ($requested)
             <a href="{{ route('handovers.index') }}"
                class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-secondary-fixed text-on-secondary-fixed px-2 py-2 font-label text-label-md">
-              <span class="material-symbols-outlined text-[15px]">check</span> অনুরোধ পাঠানো
+              <span class="material-symbols-outlined text-[15px]">check</span> {{ __t('অনুরোধ পাঠানো') }}
             </a>
           @else
             <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
-                  data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode($listing->title) }}"
-                  data-giver="{{ rawurlencode($donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($distName) }}">
+                  data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
+                  data-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}" data-area="{{ rawurlencode($distName) }}">
               @csrf
               <button type="submit" data-request-btn="{{ $listing->slug }}"
                       class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover transition-colors">
-                <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> অনুরোধ
+                <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
               </button>
             </form>
           @endif
         @else
           <a href="{{ route('login') }}"
              class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover">
-            <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> অনুরোধ
+            <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
           </a>
         @endauth
       @else
         <a href="{{ route('listings.show', $listing) }}"
            class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-surface-container text-on-surface-variant px-2 py-2 font-label text-label-md">
-          <span class="material-symbols-outlined text-[15px]">visibility</span> দেখুন
+          <span class="material-symbols-outlined text-[15px]">visibility</span> {{ __t('দেখুন') }}
         </a>
       @endif
 
@@ -121,7 +120,7 @@
         <form method="POST" action="{{ route('thanks.toggle', $listing) }}" class="contents js-thanks"
               data-listing-id="{{ $listing->slug }}">
           @csrf
-          <button type="submit" data-thanks-btn title="দোয়া পাঠান"
+          <button type="submit" data-thanks-btn title="{{ __t('দোয়া পাঠান') }}"
                   class="inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 font-label text-label-md transition-colors
                          {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
             <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
@@ -129,7 +128,7 @@
           </button>
         </form>
       @else
-        <a href="{{ route('login') }}" title="দোয়া পাঠান"
+        <a href="{{ route('login') }}" title="{{ __t('দোয়া পাঠান') }}"
            class="inline-flex items-center justify-center rounded-lg border border-outline-variant px-2 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
           <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
         </a>

@@ -60,7 +60,7 @@ class VolunteerApplication extends Model
 
     public function roleLabel(): string
     {
-        return self::ROLE_TYPES[$this->role_type] ?? $this->role_type;
+        return __t(self::ROLE_TYPES[$this->role_type] ?? $this->role_type);
     }
 
     /**

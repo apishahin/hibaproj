@@ -3,10 +3,10 @@
   <div class="shell py-3">
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       @foreach ([
-        ['money_off', 'শতভাগ বিনামূল্যে', 'কোনো ফি বা টাকা নেই'],
-        ['verified_user', '৬-সংখ্যার PIN', 'হস্তান্তরে যাচাই হয়'],
-        ['location_on', 'সেফ হাব', 'সরকার-অনুমোদিত জায়গা'],
-        ['forum', 'ব্যক্তিগত বার্তা', 'নম্বর প্রকাশ্যে যায় না'],
+        ['money_off', __t('শতভাগ বিনামূল্যে'), __t('কোনো ফি বা টাকা নেই')],
+        ['verified_user', __t('৬-সংখ্যার PIN'), __t('হস্তান্তরে যাচাই হয়')],
+        ['location_on', __t('সেফ হাব'), __t('সরকার-অনুমোদিত জায়গা')],
+        ['forum', __t('ব্যক্তিগত বার্তা'), __t('নম্বর প্রকাশ্যে যায় না')],
       ] as [$icon, $title, $sub])
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-9 h-9 rounded-xl bg-primary-fixed/50 text-primary flex items-center justify-center shrink-0">

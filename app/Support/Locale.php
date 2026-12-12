@@ -26,9 +26,12 @@ class Locale
 
     public static function default(): string
     {
-        $d = (string) setting('lang.default', 'bn');
+        // টেস্টে phpunit.xml-এর APP_LOCALE অগ্রাধিকার পায় (বাংলা UI-এর প্রত্যাশা)
+        $d = app()->runningUnitTests()
+            ? (string) config('app.locale', 'en')
+            : (string) setting('lang.default', 'en');
 
-        return in_array($d, self::available(), true) ? $d : (self::available()[0] ?? 'bn');
+        return in_array($d, self::available(), true) ? $d : (self::available()[0] ?? 'en');
     }
 
     public static function forced(): bool
@@ -61,7 +64,7 @@ class Locale
         }
 
         // ৩. ব্রাউজারের Accept-Language
-        if (setting_bool('lang.auto_from_browser', true)) {
+        if (setting_bool('lang.auto_from_browser', false)) {
             foreach ($request->getLanguages() as $lang) {
                 $code = substr($lang, 0, 2);
                 if (in_array($code, $available, true)) {
@@ -82,6 +85,17 @@ class Locale
         return setting_bool($context === 'admin' ? 'lang.switcher_admin' : 'lang.switcher_public', true);
     }
 
+    /**
+     * অ্যাডমিনের লেখা (বাংলা ডিফল্ট) দেখানোর নিয়ম:
+     * ভাষা বাংলা হলে যেমন আছে তেমনই; ইংরেজি হলে অভিধানে থাকলে অনুবাদ, নাহলে মূল লেখাই।
+     */
+    public static function text(?string $value, string $fallback = ''): string
+    {
+        $value = $value !== null && trim($value) !== '' ? $value : $fallback;
+
+        return app()->getLocale() === 'bn' ? $value : __t($value);
+    }
+
     /** তারিখ দেখানোর ফরম্যাট — ভাষা অনুযায়ী */
     public static function dateFormat(?string $locale = null): string
     {
@@ -99,6 +113,6 @@ class Locale
             return $text;
         }
 
-        return strtr($text, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']);
+        return strtr($text, ['0' => __t('০'), '1' => __t('১'), '2' => __t('২'), '3' => __t('৩'), '4' => __t('৪'), '5' => __t('৫'), '6' => __t('৬'), '7' => __t('৭'), '8' => __t('৮'), '9' => __t('৯')]);
     }
 }

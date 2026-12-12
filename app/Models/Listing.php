@@ -169,12 +169,18 @@ class Listing extends Model
 
     public function statusLabel(): string
     {
-        return self::STATUSES[$this->status] ?? $this->status;
+        return __t(self::STATUSES[$this->status] ?? $this->status);
     }
 
     public function conditionLabel(): string
     {
-        return self::CONDITIONS[$this->condition] ?? $this->condition;
+        return __t(self::CONDITIONS[$this->condition] ?? $this->condition);
+    }
+
+    /** হস্তান্তরের উপায় — ভাষা অনুযায়ী */
+    public function handoverLabel(): string
+    {
+        return __t(self::HANDOVER_MODES[$this->handover_mode] ?? (string) $this->handover_mode);
     }
 
     public function isReserved(): bool
@@ -207,6 +213,45 @@ class Listing extends Model
         }
 
         return $this->thanks()->where('user_id', $user->id)->exists();
+    }
+
+    /**
+     * v17 — অ্যাডমিন কোন কোন অপশন চালু রেখেছেন (ডিফল্ট সব চালু)।
+     * সেটিংস: intent.safe_hub, intent.courier, intent.pickup ... = 0/1
+     */
+    public static function enabledHandoverOptions(): array
+    {
+        $order = array_filter(array_map('trim', explode(',', (string) setting('intent.order', ''))));
+        $keys = $order ?: array_keys(self::HANDOVER_OPTIONS);
+
+        $out = [];
+        foreach ($keys as $key) {
+            if (! isset(self::HANDOVER_OPTIONS[$key])) {
+                continue;
+            }
+            if (setting_bool('intent.' . $key, true)) {
+                $out[$key] = self::HANDOVER_OPTIONS[$key];
+            }
+        }
+
+        // ক্রম-তালিকায় বাদ পড়ে যাওয়া চালু অপশনগুলোও শেষে যোগ করি
+        foreach (self::HANDOVER_OPTIONS as $key => $opt) {
+            if (! isset($out[$key]) && setting_bool('intent.' . $key, true)) {
+                $out[$key] = $opt;
+            }
+        }
+
+        return $out ?: ['safe_hub' => self::HANDOVER_OPTIONS['safe_hub']];
+    }
+
+    /** v18 — অ্যাডমিন যেগুলো আগেই টিক দিয়ে রেখেছেন (নতুন তালিকায় ডিফল্ট) */
+    public static function defaultHandoverModes(): array
+    {
+        $enabled = self::enabledHandoverOptions();
+        $picked = array_filter(array_map('trim', explode(',', (string) setting('intent.defaults', 'safe_hub'))));
+        $picked = array_values(array_intersect($picked, array_keys($enabled)));
+
+        return $picked ?: [array_key_first($enabled)];
     }
 
     /** v16 — টিক করা হস্তান্তর ধরনগুলো (পুরোনো একক handover_mode সহ) */

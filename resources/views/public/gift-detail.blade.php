@@ -3,12 +3,12 @@
 @section('content')
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
 
-    <nav class="flex items-center gap-1 font-body text-body-sm text-on-surface-variant" aria-label="ব্রেডক্রাম্ব">
-      <a href="{{ route('home') }}" class="hover:text-primary">হোম</a>
+    <nav class="flex items-center gap-1 font-body text-body-sm text-on-surface-variant" aria-label="{{ __t('ব্রেডক্রাম্ব') }}">
+      <a href="{{ route('home') }}" class="hover:text-primary">{{ __t('হোম') }}</a>
       <span class="material-symbols-outlined text-[16px]">chevron_right</span>
-      <a href="{{ route('listings.explore') }}" class="hover:text-primary">উপহার খুঁজুন</a>
+      <a href="{{ route('listings.explore') }}" class="hover:text-primary">{{ __t('উপহার খুঁজুন') }}</a>
       <span class="material-symbols-outlined text-[16px]">chevron_right</span>
-      <span class="text-on-surface">{{ $listing->title }}</span>
+      <span class="text-on-surface">{{ content_t($listing->title) }}</span>
     </nav>
 
     <div class="grid lg:grid-cols-[1.4fr_1fr] gap-8">
@@ -19,46 +19,46 @@
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
           <div class="flex flex-wrap items-center gap-2">
             <x-status-chip tone="warning" icon="auto_awesome">{{ $listing->conditionLabel() }}</x-status-chip>
-            <x-status-chip tone="success" icon="menu_book">{{ $listing->category->name_bn ?? 'সাধারণ' }}</x-status-chip>
-            <x-status-chip tone="neutral" icon="schedule">প্রকাশিত: {{ $listing->approved_at?->diffForHumans() ?? 'সদ্য' }}</x-status-chip>
+            <x-status-chip tone="success" icon="menu_book">{{ place($listing->category, 'সাধারণ') }}</x-status-chip>
+            <x-status-chip tone="neutral" icon="schedule">{{ __t('প্রকাশিত') }} {{ $listing->approved_at?->locale(app()->getLocale())->diffForHumans() ?? 'সদ্য' }}</x-status-chip>
           </div>
 
-          <h1 class="font-headline text-headline-lg text-on-surface">{{ $listing->title }}</h1>
-          <p class="font-body text-body-lg text-on-surface-variant whitespace-pre-line">{{ $listing->description }}</p>
+          <h1 class="font-headline text-headline-lg text-on-surface">{{ content_t($listing->title) }}</h1>
+          <p class="font-body text-body-lg text-on-surface-variant whitespace-pre-line">{{ content_t($listing->description) }}</p>
 
           @include('partials.ads-slot', ['slot' => 'article'])
 
           <dl class="grid grid-cols-2 gap-4 pt-2 border-t border-outline-variant font-body text-body-sm">
             <div class="col-span-2">
-              <dt class="text-on-surface-variant">দাতা যেভাবে দিতে চান</dt>
+              <dt class="text-on-surface-variant">{{ __t('দাতা যেভাবে দিতে চান') }}</dt>
               <dd class="flex flex-wrap gap-1.5 mt-1">
                 @foreach ($listing->handoverModes() as $mode)
                   @php($opt = \App\Models\Listing::HANDOVER_OPTIONS[$mode] ?? null)
                   @if ($opt)
                     <span class="inline-flex items-center gap-1 rounded-full bg-primary-fixed/60 text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
-                      <span class="material-symbols-outlined text-[15px]">{{ $opt['icon'] }}</span>{{ $opt['label'] }}
+                      <span class="material-symbols-outlined text-[15px]">{{ $opt['icon'] }}</span>{{ __t($opt['label']) }}
                     </span>
                   @endif
                 @endforeach
                 @if ($listing->supportsPersonToPerson())
                   <span class="inline-flex items-center gap-1 rounded-full bg-secondary-container/60 text-on-secondary-container px-2.5 py-1 font-label text-label-sm">
-                    <span class="material-symbols-outlined text-[15px]">handshake</span>ব্যক্তি-থেকে-ব্যক্তি
+                    <span class="material-symbols-outlined text-[15px]">handshake</span>{{ __t('ব্যক্তি-থেকে-ব্যক্তি') }}
                   </span>
                 @endif
               </dd>
             </div>
             <div>
-              <dt class="text-on-surface-variant">এলাকা</dt>
+              <dt class="text-on-surface-variant">{{ __t('এলাকা') }}</dt>
               <dd class="text-on-surface font-medium">
-                {{ $listing->district->name_bn ?? '—' }}{{ $listing->upazila ? ', '.$listing->upazila->name_bn : '' }}{{ $listing->union ? ', '.$listing->union->name_bn : '' }}
+                {{ place($listing->district, '—') }}{{ $listing->upazila ? ', '.place($listing->upazila) : '' }}{{ $listing->union ? ', '.place($listing->union) : '' }}
               </dd>
             </div>
             <div>
-              <dt class="text-on-surface-variant">পছন্দের সেফ হাব</dt>
-              <dd class="text-on-surface font-medium">{{ $listing->preferredHub->name_bn ?? 'যেকোনো নিকটস্থ হাব' }}</dd>
+              <dt class="text-on-surface-variant">{{ __t('পছন্দের সেফ হাব') }}</dt>
+              <dd class="text-on-surface font-medium">{{ place($listing->preferredHub, 'যেকোনো নিকটস্থ হাব') }}</dd>
             </div>
             <div>
-              <dt class="text-on-surface-variant">অবস্থা</dt>
+              <dt class="text-on-surface-variant">{{ __t('অবস্থা') }}</dt>
               <dd class="text-on-surface font-medium">{{ $listing->statusLabel() }}</dd>
             </div>
           </dl>
@@ -66,12 +66,12 @@
 
         <div class="bg-surface-container-low border border-outline-variant rounded-xl p-6 space-y-3">
           <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
-            <span class="material-symbols-outlined text-primary">verified_user</span> নিরাপদ হস্তান্তরের অঙ্গীকার
+            <span class="material-symbols-outlined text-primary">verified_user</span> {{ __t('নিরাপদ হস্তান্তরের অঙ্গীকার') }}
           </h2>
           <ul class="space-y-2 font-body text-body-sm text-on-surface-variant">
-            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> ফোন নম্বর কখনো প্রকাশ করা হয় না — সব সমন্বয় ইন-অ্যাপ চ্যাটে।</li>
-            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> হস্তান্তর হয় যাচাইকৃত সেফ হাবে, মধ্যস্থতাকারীর উপস্থিতিতে।</li>
-            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> ৬-সংখ্যার PIN শুধু উপহারদাতা ও মধ্যস্থতাকারী যাচাই করেন।</li>
+            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> {{ __t('ফোন নম্বর কখনো প্রকাশ করা হয় না — সব সমন্বয় ইন-অ্যাপ চ্যাটে।') }}</li>
+            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> {{ __t('হস্তান্তর হয় যাচাইকৃত সেফ হাবে, মধ্যস্থতাকারীর উপস্থিতিতে।') }}</li>
+            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> {{ __t('৬-সংখ্যার PIN শুধু উপহারদাতা ও মধ্যস্থতাকারী যাচাই করেন।') }}</li>
           </ul>
         </div>
       </div>
@@ -81,8 +81,7 @@
         @include('partials.ads-slot', ['slot' => 'sidebar'])
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
           <div class="flex items-start gap-3">
-            <img src="{{ $listing->donor->avatarUrl() }}" alt="{{ $listing->donor->name }}"
-                 class="w-12 h-12 rounded-full object-cover border border-outline-variant">
+            <x-avatar :user="$listing->donor" size="12" />
             <div class="min-w-0">
               <a href="{{ route('donors.show', $listing->donor) }}" class="font-label text-label-lg text-on-surface truncate hover:text-primary inline-flex items-center gap-1">
                 {{ $listing->donor->name }}
@@ -102,11 +101,11 @@
           <div class="grid grid-cols-2 gap-2">
             <div class="rounded-xl bg-surface-container-low px-3 py-2 text-center">
               <p class="font-display text-title-lg text-primary leading-none">{{ \App\Support\Locale::number($listing->donor->giftsGivenCount()) }}</p>
-              <p class="font-body text-[11px] text-on-surface-variant">মোট দান</p>
+              <p class="font-body text-[11px] text-on-surface-variant">{{ __t('মোট দান') }}</p>
             </div>
             <div class="rounded-xl bg-surface-container-low px-3 py-2 text-center">
               <p class="font-display text-title-lg text-secondary leading-none">{{ \App\Support\Locale::number($listing->donor->thanksReceivedCount()) }}</p>
-              <p class="font-body text-[11px] text-on-surface-variant">দোয়া</p>
+              <p class="font-body text-[11px] text-on-surface-variant">{{ __t('দোয়া') }}</p>
             </div>
           </div>
 
@@ -116,23 +115,23 @@
               @if (auth()->id() === $listing->donor_id)
                 <a href="{{ route('listings.edit', $listing) }}"
                    class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container text-on-surface px-3 py-2.5 font-label text-label-md">
-                  <span class="material-symbols-outlined text-[18px]">edit</span> সম্পাদনা
+                  <span class="material-symbols-outlined text-[18px]">edit</span> {{ __t('সম্পাদনা') }}
                 </a>
               @elseif ($listing->status === 'approved')
                 @if (\App\Support\GiftRequestState::pending($listing, auth()->user()))
                   <a href="{{ route('handovers.index') }}"
                      class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary-fixed text-on-secondary-fixed px-3 py-2.5 font-label text-label-md">
-                    <span class="material-symbols-outlined text-[18px]">check</span> অনুরোধ পাঠানো
+                    <span class="material-symbols-outlined text-[18px]">check</span> {{ __t('অনুরোধ পাঠানো') }}
                   </a>
                 @else
                   <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
-                        data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode($listing->title) }}"
+                        data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
                         data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}"
-                        data-area="{{ rawurlencode($listing->district->name_bn ?? '') }}">
+                        data-area="{{ rawurlencode(place($listing->district)) }}">
                     @csrf
                     <button type="submit" data-request-btn="{{ $listing->slug }}"
                             class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md hover:bg-primary-hover">
-                      <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> অনুরোধ
+                      <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
                     </button>
                   </form>
                 @endif
@@ -144,7 +143,7 @@
             @else
               <a href="{{ route('login') }}"
                  class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md">
-                <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> অনুরোধ
+                <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
               </a>
             @endauth
             @auth
@@ -159,7 +158,7 @@
               </form>
             @else
               <a href="{{ route('login') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 font-label text-label-md text-on-surface-variant">
-                <span class="material-symbols-outlined text-[18px]">volunteer_activism</span> দোয়া
+                <span class="material-symbols-outlined text-[18px]">volunteer_activism</span> {{ __t('দোয়া') }}
               </a>
             @endauth
           </div>
@@ -174,29 +173,29 @@
             </form>
             @if (auth()->id() === $listing->donor_id)
               <a href="{{ route('listings.edit', $listing) }}" class="w-full inline-flex items-center justify-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2.5 font-label text-label-lg">
-                <span class="material-symbols-outlined">edit</span> তালিকা সম্পাদনা
+                <span class="material-symbols-outlined">edit</span> {{ __t('তালিকা সম্পাদনা') }}
               </a>
             @endif
           @else
             <a href="{{ route('login') }}" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
-              <span class="material-symbols-outlined">login</span> যোগাযোগের অনুরোধ পাঠান
+              <span class="material-symbols-outlined">login</span> {{ __t('যোগাযোগের অনুরোধ পাঠান') }}
             </a>
-            <p class="font-body text-body-sm text-on-surface-variant text-center">যোগাযোগের অনুরোধ পাঠাতে লগইন প্রয়োজন — আপনার ফোন নম্বর গোপন থাকবে।</p>
+            <p class="font-body text-body-sm text-on-surface-variant text-center">{{ __t('যোগাযোগের অনুরোধ পাঠাতে লগইন প্রয়োজন — আপনার ফোন নম্বর গোপন থাকবে।') }}</p>
           @endauth
         </div>
 
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
-          <h2 class="font-headline text-title-md text-on-surface">পছন্দের সেফ হাব</h2>
+          <h2 class="font-headline text-title-md text-on-surface">{{ __t('পছন্দের সেফ হাব') }}</h2>
           @if ($listing->preferredHub)
             <p class="font-body text-body-sm text-on-surface-variant">
-              {{ $listing->preferredHub->name_bn }}<br>
+              {{ place($listing->preferredHub) }}<br>
               {{ $listing->preferredHub->address_landmark_bn }} • {{ $listing->preferredHub->operating_hours }}
             </p>
             <a href="{{ route('hubs.show', $listing->preferredHub) }}" class="inline-flex items-center gap-1 text-primary font-label text-label-lg">
-              হাবের বিস্তারিত <span class="material-symbols-outlined">arrow_forward</span>
+              {{ __t('হাবের বিস্তারিত') }} <span class="material-symbols-outlined">arrow_forward</span>
             </a>
           @else
-            <p class="font-body text-body-sm text-on-surface-variant">সমন্বয়ের সময় নিকটস্থ যেকোনো সেফ হাব বেছে নেওয়া যাবে।</p>
+            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সমন্বয়ের সময় নিকটস্থ যেকোনো সেফ হাব বেছে নেওয়া যাবে।') }}</p>
           @endif
         </div>
       </aside>
@@ -204,7 +203,7 @@
 
     @if ($similar->isNotEmpty())
       <section class="space-y-4 pt-4">
-        <x-section-heading title="একই ধরনের উপহার" subtitle="Similar gifts" :link="route('listings.explore', ['category' => $listing->category->slug ?? null])" />
+        <x-section-heading title="{{ __t('একই ধরনের উপহার') }}" subtitle="Similar gifts" :link="route('listings.explore', ['category' => $listing->category->slug ?? null])" />
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           @foreach ($similar as $item)
             <x-gift-card :listing="$item" />

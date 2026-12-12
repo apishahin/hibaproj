@@ -20,13 +20,14 @@ use App\Models\User;
 use App\Models\VolunteerApplication;
 use App\Notifications\HibaNotice;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
     public function dashboard()
     {
         return view('admin.dashboard', [
-            'title' => 'প্রশাসনিক ওভারভিউ — হীবা',
+            'title' => __t('প্রশাসনিক ওভারভিউ — হীবা'),
             'activeNav' => 'admin.dashboard',
             'metrics' => [
                 'members' => User::count(),
@@ -48,7 +49,7 @@ class AdminController extends Controller
     public function analytics()
     {
         return view('admin.analytics', [
-            'title' => 'প্ল্যাটফর্ম অ্যানালিটিক্স — হীবা',
+            'title' => __t('প্ল্যাটফর্ম অ্যানালিটিক্স — হীবা'),
             'activeNav' => 'admin.analytics',
             'topCategories' => Category::withCount(['listings' => fn ($q) => $q->where('status', 'approved')])
                 ->orderByDesc('listings_count')->take(6)->get(),
@@ -66,7 +67,7 @@ class AdminController extends Controller
     public function moderation()
     {
         return view('admin.moderation', [
-            'title' => 'মডারেশন কিউ — হীবা',
+            'title' => __t('মডারেশন কিউ — হীবা'),
             'activeNav' => 'admin.moderation',
             'pending' => Listing::where('status', 'pending')->with(['donor', 'category', 'district'])->latest()->paginate(10, ['*'], 'pending_page'),
             'reports' => AbuseReport::whereIn('status', ['open', 'investigating'])->with('reporter')->latest()->take(8)->get(),
@@ -83,9 +84,13 @@ class AdminController extends Controller
             'reviewed_at' => now(),
         ]);
         AuditLog::record('listing.approved', $request->user()->id, Listing::class, $listing->id);
-        $listing->donor?->notify(new HibaNotice('আপনার উপহার অনুমোদিত হয়েছে', $listing->title.' এখন প্রকাশ্যে দেখা যাচ্ছে।', 'verified', route('listings.show', $listing)));
+        \App\Services\Notify\Notifier::send(
+            $listing->donor,
+            new HibaNotice(__t('আপনার উপহার অনুমোদিত হয়েছে'), $listing->title.__t(' এখন প্রকাশ্যে দেখা যাচ্ছে।'), 'verified', route('listings.show', $listing), \App\Services\Notify\Notifier::TYPE_LISTING),
+            \App\Services\Notify\Notifier::TYPE_LISTING,
+        );
 
-        return back()->with('status', 'তালিকা অনুমোদিত হয়েছে: '.$listing->title);
+        return back()->with('status', __t('তালিকা অনুমোদিত হয়েছে: ').$listing->title);
     }
 
     public function rejectListing(Request $request, Listing $listing)
@@ -98,9 +103,13 @@ class AdminController extends Controller
             'reviewed_at' => now(),
         ]);
         AuditLog::record('listing.rejected', $request->user()->id, Listing::class, $listing->id, $data);
-        $listing->donor?->notify(new HibaNotice('তালিকা প্রত্যাখ্যাত হয়েছে', $listing->title.' — কারণ: '.$data['reason'], 'block', route('dashboard')));
+        \App\Services\Notify\Notifier::send(
+            $listing->donor,
+            new HibaNotice(__t('তালিকা প্রত্যাখ্যাত হয়েছে'), $listing->title.__t(' — কারণ: ').$data['reason'], 'block', route('dashboard'), \App\Services\Notify\Notifier::TYPE_LISTING),
+            \App\Services\Notify\Notifier::TYPE_LISTING,
+        );
 
-        return back()->with('status', 'তালিকা প্রত্যাখ্যাত হয়েছে।');
+        return back()->with('status', __t('তালিকা প্রত্যাখ্যাত হয়েছে।'));
     }
 
     public function users(Request $request)
@@ -115,7 +124,7 @@ class AdminController extends Controller
         }
 
         return view('admin.users', [
-            'title' => 'সদস্য ও ভূমিকা — হীবা',
+            'title' => __t('সদস্য ও ভূমিকা — হীবা'),
             'activeNav' => 'admin.users',
             'users' => $query->latest()->paginate(15)->withQueryString(),
             'roles' => \Spatie\Permission\Models\Role::orderBy('name')->pluck('name'),
@@ -137,13 +146,13 @@ class AdminController extends Controller
         $user->update(['status' => $user->status === 'active' ? 'suspended' : 'active', 'suspend_reason' => $data['reason']]);
         AuditLog::record('user.status_changed', $request->user()->id, User::class, $user->id, ['status' => $user->status]);
 
-        return back()->with('status', 'সদস্যের অবস্থা হালনাগাদ হয়েছে।');
+        return back()->with('status', __t('সদস্যের অবস্থা হালনাগাদ হয়েছে।'));
     }
 
     public function volunteers()
     {
         return view('admin.volunteers', [
-            'title' => 'স্বেচ্ছাসেবক ও অ্যাসাইনমেন্ট — হীবা',
+            'title' => __t('স্বেচ্ছাসেবক ও অ্যাসাইনমেন্ট — হীবা'),
             'activeNav' => 'admin.volunteers',
             'mediators' => User::role('mediator')->withCount('mediatedHandovers')->get(),
             'hubs' => SafeHub::with('mediator')->get(),
@@ -153,7 +162,7 @@ class AdminController extends Controller
     public function applications()
     {
         return view('admin.volunteer-applications', [
-            'title' => 'স্বেচ্ছাসেবী আবেদন — হীবা',
+            'title' => __t('স্বেচ্ছাসেবী আবেদন — হীবা'),
             'activeNav' => 'admin.volunteer-applications',
             'applications' => VolunteerApplication::with(['user', 'district'])->latest()->paginate(15),
         ]);
@@ -163,7 +172,7 @@ class AdminController extends Controller
     {
         $application->approve($request->user());
 
-        return back()->with('status', 'আবেদন অনুমোদিত: '.$application->full_name);
+        return back()->with('status', __t('আবেদন অনুমোদিত: ').$application->full_name);
     }
 
     public function rejectApplication(Request $request, VolunteerApplication $application)
@@ -171,27 +180,93 @@ class AdminController extends Controller
         $data = $request->validate(['review_note' => ['nullable', 'string', 'max:300']]);
         $application->reject($request->user(), $data['review_note'] ?? null);
 
-        return back()->with('status', 'আবেদন প্রত্যাখ্যাত হয়েছে।');
+        return back()->with('status', __t('আবেদন প্রত্যাখ্যাত হয়েছে।'));
     }
 
     public function donations()
     {
         return view('admin.donations', [
-            'title' => 'অনুদান ব্যবস্থাপনা — হীবা',
+            'title' => __t('অনুদান ব্যবস্থাপনা — হীবা'),
             'activeNav' => 'admin.donations',
-            'donations' => Donation::with(['user', 'campaign'])->latest()->paginate(15),
+            'donations' => Donation::with(['user', 'campaign'])->withSum('refunds as refunded_sum', 'amount')->latest()->paginate(15),
             'totals' => [
                 'completed' => Donation::where('status', 'completed')->sum('amount'),
                 'pending' => Donation::where('status', 'pending')->sum('amount'),
                 'count' => Donation::where('status', 'completed')->count(),
+                // v23
+                'refunded' => (float) \App\Models\DonationRefund::where('status', 'completed')->sum('amount'),
+                'refund_pending' => \App\Models\DonationRefund::where('status', 'pending')->count(),
+            ],
+            'pendingRefunds' => \App\Models\DonationRefund::with(['donation.user', 'initiator'])
+                ->where('status', 'pending')->latest()->get(),
+            'refundHistory' => \App\Models\DonationRefund::with(['donation', 'approver'])
+                ->whereIn('status', ['completed', 'failed'])->latest()->limit(10)->get(),
+            'refundSettings' => [
+                'enabled' => \App\Services\Payment\RefundService::enabled(),
+                'approval' => \App\Services\Payment\RefundService::needsApproval(),
+                'window' => (int) \App\Support\Settings::get('payment.refund_window_days', 30),
             ],
         ]);
+    }
+
+    /* ---------- v23: অনুদান ফেরত ---------- */
+
+    /** অ্যাডমিন নিজে রিফান্ড শুরু করেন (সদস্যের আবেদন ছাড়াও) */
+    public function storeRefund(Request $request, Donation $donation, \App\Services\Payment\RefundService $refunds)
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1'],
+            'method' => ['required', 'in:gateway,manual'],
+            'reason' => ['required', 'string', 'min:3', 'max:300'],
+        ], [], ['amount' => __t('পরিমাণ'), 'reason' => __t('কারণ')]);
+
+        try {
+            $refund = $refunds->request($donation, (float) $data['amount'], $data['reason'], $data['method'], $request->user());
+
+            // অ্যাডমিন নিজেই শুরু করেছেন — তিনিই অনুমোদনকারী, তাই সাথে সাথে প্রসেস
+            if ($refund->status === 'pending') {
+                $refund = $refunds->approve($refund, $request->user());
+            }
+        } catch (\App\Services\Payment\RefundException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', $refund->status === 'completed'
+            ? __t('ফেরত দেওয়া হয়েছে — ৳ ').\App\Support\Locale::number(number_format((float) $refund->amount)).'.'
+            : __t('রিফান্ড অনুরোধ তৈরি হয়েছে — অনুমোদন করুন।'));
+    }
+
+    /** অপেক্ষমাণ রিফান্ড অনুমোদন → গেটওয়ে/ম্যানুয়াল প্রসেস */
+    public function approveRefund(Request $request, \App\Models\DonationRefund $refund, \App\Services\Payment\RefundService $refunds)
+    {
+        $data = $request->validate([
+            'reference_no' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        try {
+            $done = $refunds->approve($refund, $request->user(), $data['reference_no'] ?? null);
+        } catch (\App\Services\Payment\RefundException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', __t('রিফান্ড সম্পন্ন — ৳ ').\App\Support\Locale::number(number_format((float) $done->amount)).'.');
+    }
+
+    public function rejectRefund(Request $request, \App\Models\DonationRefund $refund, \App\Services\Payment\RefundService $refunds)
+    {
+        try {
+            $refunds->reject($refund, $request->user(), (string) $request->input('reason', ''));
+        } catch (\App\Services\Payment\RefundException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', __t('রিফান্ডের আবেদন বাতিল করা হয়েছে।'));
     }
 
     public function verifyDonation(Request $request, Donation $donation, \App\Services\Payment\PaymentService $payments)
     {
         // একই লেনদেন দুইবার যাচাই করলে ক্যাম্পেইনের হিসাব দুইবার বাড়বে না
-        abort_if($donation->status === 'completed', 409, 'এই অনুদান আগেই যাচাই করা হয়েছে।');
+        abort_if($donation->status === 'completed', 409, __t('এই অনুদান আগেই যাচাই করা হয়েছে।'));
 
         $payments->markCompleted($donation, \App\Services\Payment\PaymentResult::ok(
             $donation->gateway_trx_id ?? 'MANUAL-'.strtoupper($donation->reference)
@@ -199,13 +274,13 @@ class AdminController extends Controller
 
         AuditLog::record('donation.verified', $request->user()->id, Donation::class, $donation->id);
 
-        return back()->with('status', 'অনুদান যাচাই সম্পন্ন হয়েছে।');
+        return back()->with('status', __t('অনুদান যাচাই সম্পন্ন হয়েছে।'));
     }
 
     public function partners()
     {
         return view('admin.partners', [
-            'title' => 'সহযোগী সংস্থা — হীবা',
+            'title' => __t('সহযোগী সংস্থা — হীবা'),
             'activeNav' => 'admin.partners',
             'partners' => Partner::latest()->paginate(12),
         ]);
@@ -214,7 +289,7 @@ class AdminController extends Controller
     public function cms()
     {
         return view('admin.cms', [
-            'title' => 'ডাইনামিক কনটেন্ট — হীবা',
+            'title' => __t('ডাইনামিক কনটেন্ট — হীবা'),
             'activeNav' => 'admin.cms',
             'pages' => \App\Models\PlatformSetting::where('group', 'cms')->get(),
             'stories' => Story::latest()->paginate(8),
@@ -224,7 +299,7 @@ class AdminController extends Controller
     public function categories()
     {
         return view('admin.categories', [
-            'title' => 'ক্যাটাগরি ও ফুটার — হীবা',
+            'title' => __t('ক্যাটাগরি ও ফুটার — হীবা'),
             'activeNav' => 'admin.categories',
             'categories' => Category::orderBy('sort_order')->withCount('listings')->get(),
             'footer' => \App\Models\PlatformSetting::where('group', 'footer')->get(),
@@ -243,13 +318,13 @@ class AdminController extends Controller
         Category::create($data + ['sort_order' => $data['sort_order'] ?? 0, 'is_active' => true]);
         AuditLog::record('category.created', $request->user()->id);
 
-        return back()->with('status', 'নতুন ক্যাটাগরি যোগ হয়েছে।');
+        return back()->with('status', __t('নতুন ক্যাটাগরি যোগ হয়েছে।'));
     }
 
     public function locations()
     {
         return view('admin.locations', [
-            'title' => 'লোকেশন হায়ারার্কি — হীবা',
+            'title' => __t('লোকেশন হায়ারার্কি — হীবা'),
             'activeNav' => 'admin.locations',
             'divisions' => Division::withCount('districts')->orderBy('name_bn')->get(),
             'settings' => LocationFieldSetting::all()->keyBy('level'),
@@ -274,13 +349,13 @@ class AdminController extends Controller
             );
         }
 
-        return back()->with('status', 'লোকেশন ফিল্ড সেটিংস সংরক্ষিত হয়েছে।');
+        return back()->with('status', __t('লোকেশন ফিল্ড সেটিংস সংরক্ষিত হয়েছে।'));
     }
 
     public function auditLogs()
     {
         return view('admin.audit-logs', [
-            'title' => 'অডিট লগ ও সিকিউরিটি লেজার — হীবা',
+            'title' => __t('অডিট লগ ও সিকিউরিটি লেজার — হীবা'),
             'activeNav' => 'admin.audit-logs',
             'logs' => AuditLog::with('actor')->latest('id')->paginate(20),
         ]);
@@ -289,7 +364,7 @@ class AdminController extends Controller
     public function pagesAds()
     {
         return view('admin.pages-ads', [
-            'title' => 'পেজ ও বিজ্ঞাপন নিয়ন্ত্রণ — হীবা',
+            'title' => __t('পেজ ও বিজ্ঞাপন নিয়ন্ত্রণ — হীবা'),
             'activeNav' => 'admin.pages-ads',
             'settings' => \App\Models\PlatformSetting::where('group', 'ads')->get(),
         ]);
@@ -307,71 +382,62 @@ class AdminController extends Controller
         }
 
         return view('admin.branding', [
-            'title' => 'ব্র্যান্ডিং ও কালার প্যালেট — হীবা',
+            'title' => __t('ব্র্যান্ডিং ও কালার প্যালেট — হীবা'),
             'activeNav' => 'admin.branding',
             'palette' => $palette,
         ]);
     }
 
+    /** v19 — API টোকেন: এখন আসল状態 দেখায় (কতগুলো টোকেন সচল, কে কখন ব্যবহার করেছে) */
     public function apiAccess()
     {
+        $tokens = \Laravel\Sanctum\PersonalAccessToken::query()
+            ->with('tokenable')
+            ->latest('id')
+            ->limit(100)
+            ->get();
+
         return view('admin.api-access', [
-            'title' => 'API অ্যাক্সেস টোকেন — হীবা',
+            'title' => __t('API অ্যাক্সেস টোকেন — হীবা'),
             'activeNav' => 'admin.api-access',
-        ]);
-    }
-
-    public function settingsLogin()
-    {
-        return redirect()->to(url('/admin/settings/general'));
-    }
-
-    public function settingsLoginOld()
-    {
-        return view('admin.settings-login', [
-            'title' => 'লগইন ও অথ সেটিংস — হীবা',
-            'activeNav' => 'admin.settings.login',
-        ]);
-    }
-
-    public function settingsMail()
-    {
-        return redirect()->to(url('/admin/settings/payment'));
-    }
-
-    public function settingsMailOld()
-    {
-        return view('admin.settings-mail', [
-            'title' => 'মেইল SMTP সেটিংস — হীবা',
-            'activeNav' => 'admin.settings.mail',
-        ]);
-    }
-
-    public function settingsStorage()
-    {
-        return redirect()->to(url('/admin/settings/features'));
-    }
-
-    public function settingsStorageOld()
-    {
-        return view('admin.settings-storage', [
-            'title' => 'স্টোরেজ ও মিডিয়া সেটিংস — হীবা',
-            'activeNav' => 'admin.settings.storage',
+            'tokens' => $tokens,
+            'apiEnabled' => setting_bool('features.api', true),
+            'scopes' => (array) (\App\Http\Controllers\Api\TokenController::ABILITIES ?? []),
         ]);
     }
 
     public function settingsSystem()
     {
+        $queueDriver = config('queue.default');
+        $queuePending = 0;
+        try {
+            $queuePending = (int) DB::table('jobs')->count();
+        } catch (\Throwable $e) {
+            // jobs টেবিল না থাকলেও চলবে
+        }
+
+        $mailReady = filled(setting('mail.host')) || config('mail.default') !== 'log';
+        $smsReady = setting_bool('sms_ready', false) ?: (filled(setting('sms.api_key')) && ! setting_bool('otp.demo_mode', true));
+
+        $checks = [
+            [__t('ডাটাবেস'), __t('সবুজ'), DB::connection()->getDriverName().__t(' চলছে'), 'storage'],
+            [__t('স্টোরেজ লিংক'), (is_link(public_path('storage')) || is_dir(public_path('storage'))) ? __t('সবুজ') : __t('সতর্ক'),
+                (is_link(public_path('storage')) || is_dir(public_path('storage'))) ? __t('ছবি ঠিকঠাক দেখাচ্ছে') : __t('চালান: php artisan storage:link'), 'folder'],
+            [__t('কিউ'), $queueDriver === 'sync' ? __t('সতর্ক') : ($queuePending > 500 ? __t('সতর্ক') : __t('সবুজ')),
+                $queueDriver.__t(' · বাকি ').\App\Support\Locale::number($queuePending).__t('টি জব'), 'pending_actions'],
+            [__t('মেইল'), $mailReady ? __t('সবুজ') : __t('সতর্ক'),
+                $mailReady ? __t('SMTP দেওয়া আছে — টেস্ট করুন') : __t('অ্যাডমিন সেটিংস → ইমেইল / SMTP'), 'mail'],
+            ['SMS', $smsReady ? __t('সবুজ') : __t('সতর্ক'),
+                $smsReady ? __t('API key দেওয়া আছে — টেস্ট করুন') : __t('OTP ও SMS সেটিংসে key ও ডেমো মোড দেখুন'), 'sms'],
+            [__t('নোটিফিকেশন'), setting_bool('notify.email') || setting_bool('notify.sms') ? __t('সবুজ') : __t('সতর্ক'),
+                setting_bool('notify.email') || setting_bool('notify.sms') ? __t('ইমেইল/SMS চালু') : __t('শুধু ইন-অ্যাপ চলছে'), 'notifications_active'],
+        ];
+
         return view('admin.settings-system', [
-            'title' => 'সিস্টেম হেলথ — হীবা',
+            'title' => __t('সিস্টেম হেলথ — হীবা'),
             'activeNav' => 'admin.settings.system',
-            'checks' => [
-                ['ডাটাবেস', 'সবুজ', 'সংযোগ সচল'],
-                ['স্টোরেজ', 'সবুজ', 'storage:link সম্পন্ন'],
-                ['কিউ ওয়ার্কার', 'সতর্ক', 'queue:work চালু নেই'],
-                ['মেইল', 'সবুজ', 'SMTP কনফিগার করা'],
-                ['ক্যাশ', 'সবুজ', 'file ড্রাইভার'],
-            ],
+            'checks' => $checks,
+            'queuePending' => $queuePending,
             'group' => 'system',
             'groups' => \App\Http\Controllers\Admin\SettingsController::GROUPS,
         ]);

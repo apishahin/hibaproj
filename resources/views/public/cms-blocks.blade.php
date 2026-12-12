@@ -147,7 +147,7 @@
       @case('stats')
         @php($s = \App\Support\HomeLayouts::stats())
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          @foreach ([['handovers', 'handshake', 'হস্তান্তর'], ['gifts', 'card_giftcard', 'উপহার'], ['members', 'group', 'সদস্য'], ['hubs', 'hub', 'সেফ হাব']] as [$k, $i, $l])
+          @foreach ([['handovers', 'handshake', __t('হস্তান্তর')], ['gifts', 'card_giftcard', __t('উপহার')], ['members', 'group', __t('সদস্য')], ['hubs', 'hub', __t('সেফ হাব')]] as [$k, $i, $l])
             <div class="rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-center">
               <span class="material-symbols-outlined text-primary">{{ $i }}</span>
               <p class="font-display text-display-sm text-on-surface">{{ \App\Support\Locale::number(number_format($s[$k] ?? 0)) }}+</p>

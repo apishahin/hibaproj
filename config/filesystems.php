@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // v21 — বন্ধ: এই signed route-টি /storage/* চেপে ধরায় পাবলিক ছবি 403 হতো
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

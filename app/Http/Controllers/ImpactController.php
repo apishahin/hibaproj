@@ -14,7 +14,7 @@ class ImpactController extends Controller
     public function index()
     {
         return view('public.impact', [
-            'title' => 'প্রভাব ও স্বচ্ছতা — হীবা',
+            'title' => __t('প্রভাব ও স্বচ্ছতা — হীবা'),
             'activeNav' => 'impact.index',
             'metrics' => [
                 'handovers' => Handover::where('status', 'completed')->count(),

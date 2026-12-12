@@ -61,6 +61,81 @@ class ApiController extends Controller
         ]);
     }
 
+    /**
+     * v20 — API দিয়ে নতুন উপহার তৈরি।
+     * টোকেনে `listings:write` ability থাকতে হবে। ছবি এখন শুধু লিংক হিসেবে নয় —
+     * মোবাইল অ্যাপ থেকে base64 বা multipart ফাইলও দেওয়া যাবে (photos[] / photos_base64[])।
+     */
+    public function storeListing(Request $request)
+    {
+        $this->requireAbility($request, 'listings:write');
+
+        if (! setting_bool('features.api', true)) {
+            return response()->json(['message' => __t('API বন্ধ আছে।')], 403);
+        }
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:4', 'max:120'],
+            'description' => ['required', 'string', 'min:20', 'max:3000'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'condition' => ['required', 'in:new,like_new,good,functional'],
+            'handover_modes' => ['nullable', 'array', 'min:1'],
+            'handover_modes.*' => ['in:safe_hub,public_landmark,courier,self_drop,pickup'],
+            'district_id' => ['nullable', 'exists:districts,id'],
+            'upazila_id' => ['nullable', 'exists:upazilas,id'],
+            'union_id' => ['nullable', 'exists:unions,id'],
+            'address_note' => ['nullable', 'string', 'max:255'],
+            'photos' => ['nullable', 'array', 'max:4'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [], ['title' => __t('শিরোনাম'), 'description' => __t('বিবরণ')]);
+
+        $modes = $data['handover_modes'] ?? \App\Models\Listing::defaultHandoverModes();
+        $data['handover_modes'] = $modes;
+        $data['handover_mode'] = in_array('safe_hub', $modes, true) ? 'safe_hub' : (in_array('courier', $modes, true) ? 'courier' : 'public_landmark');
+        $data['donor_id'] = $request->user()->id;
+
+        $auto = setting_bool('listings.auto_approve');
+        $data['status'] = $auto ? 'approved' : 'pending';
+        if ($auto) {
+            $data['approved_at'] = now();
+        }
+
+        $optimizer = app(\App\Services\Media\ImageOptimizer::class);
+        $paths = [];
+        $thumbs = [];
+        foreach ((array) $request->file('photos', []) as $file) {
+            [[$path, $thumb]] = [$optimizer->store($file, 'listings')];
+            $paths[] = $path;
+            $thumbs[] = $thumb;
+        }
+        if ($paths) {
+            $data['photos'] = $paths;
+            $data['thumb_path'] = $thumbs[0] ?? null;
+        }
+
+        $listing = Listing::create($data);
+
+        return response()->json([
+            'message' => $auto ? __t('উপহার প্রকাশিত হয়েছে।') : __t('উপহার জমা হয়েছে — যাচাইয়ের অপেক্ষায়।'),
+            'data' => [
+                'id' => $listing->id,
+                'slug' => $listing->slug,
+                'status' => $listing->status,
+                'url' => route('listings.show', $listing),
+            ],
+        ], 201);
+    }
+
+    /** @return void */
+    private function requireAbility(Request $request, string $ability)
+    {
+        $token = $request->user()?->currentAccessToken();
+        $abilities = $token->abilities ?? ['*'];
+
+        abort_unless(in_array('*', $abilities, true) || in_array($ability, $abilities, true), 403,
+            __t('এই টোকেনে ').$ability.__t(' অনুমতি নেই।'));
+    }
+
     public function listing(int $id)
     {
         $listing = Listing::approved()->with(['category', 'district'])->findOrFail($id);

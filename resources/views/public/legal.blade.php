@@ -13,12 +13,12 @@
           <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-2">
             <div class="flex items-center justify-between">
               <h2 class="font-headline text-title-md text-on-surface">{{ $partner->name }}</h2>
-              @if ($partner->is_verified)<x-status-chip tone="success" icon="verified">যাচাইকৃত</x-status-chip>@endif
+              @if ($partner->is_verified)<x-status-chip tone="success" icon="verified">{{ __t('যাচাইকৃত') }}</x-status-chip>@endif
             </div>
-            <p class="font-body text-body-sm text-on-surface-variant">{{ $partner->description }}</p>
+            <p class="font-body text-body-sm text-on-surface-variant">{{ content_t($partner->description) }}</p>
           </div>
         @empty
-          <x-empty-state icon="handshake" title="কোনো সহযোগী সংস্থা নেই" />
+          <x-empty-state icon="handshake" title="{{ __t('কোনো সহযোগী সংস্থা নেই') }}" />
         @endforelse
       </div>
     @else

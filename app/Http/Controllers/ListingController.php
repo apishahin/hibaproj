@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\District;
 use App\Models\Division;
 use App\Models\Listing;
+use App\Models\Upazila;
 use App\Models\SafeHub;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ class ListingController extends Controller
 {
     public function explore(Request $request)
     {
-        $query = Listing::approved()->with(['category', 'district', 'preferredHub']);
+        $query = Listing::approved()->with(['category', 'district', 'preferredHub', 'upazila', 'union']);
 
         if ($q = trim((string) $request->query('q'))) {
             $query->where(fn ($w) => $w->where('title', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"));
@@ -87,7 +88,7 @@ class ListingController extends Controller
         }
 
         return view('public.explore', [
-            'title' => 'উপহার খুঁজুন — হীবা',
+            'title' => __t('উপহার খুঁজুন — হীবা'),
             'activeNav' => 'listings.explore',
             'listings' => $listings,
             'categories' => Category::active()->get(),
@@ -104,7 +105,7 @@ class ListingController extends Controller
         $listing->increment('views_count');
 
         return view('public.gift-detail', [
-            'title' => $listing->title.' — হীবা',
+            'title' => $listing->title.__t(' — হীবা'),
             'listing' => $listing->load(['category', 'district', 'preferredHub', 'donor', 'upazila', 'union']),
             'seoListing' => $listing,
             'metaDescription' => mb_substr(strip_tags((string) $listing->description), 0, 280),
@@ -117,9 +118,9 @@ class ListingController extends Controller
     public function create()
     {
         return view('member.listing-create', [
-            'title' => 'উপহার দিন — হীবা',
-            'heading' => 'উপহার দিন',
-            'subheading' => 'অব্যহৃত জিনিস নতুন জীবনে পৌঁছে দিন',
+            'title' => __t('উপহার দিন — হীবা'),
+            'heading' => __t('উপহার দিন'),
+            'subheading' => __t('অব্যহৃত জিনিস নতুন জীবনে পৌঁছে দিন'),
             'categories' => Category::active()->get(),
             'hubs' => SafeHub::active()->get(),
             'districts' => District::orderBy('name_bn')->get(),
@@ -140,12 +141,15 @@ class ListingController extends Controller
             $data['approved_at'] = now();
         }
 
+        // v20 — আপলোডের সময় GPS না দিলেও ঠিকানা থেকে ম্যাপের পয়েন্ট বের করি
+        $data = $this->fillCoords($data);
+
         $listing = Listing::create($this->withPhotos($data, $request));
 
         return redirect()->route('listings.show', $listing)
             ->with('status', $auto
-                ? 'আপনার উপহার প্রকাশিত হয়েছে — ধন্যবাদ!'
-                : 'আপনার উপহার জমা হয়েছে। মডারেটর যাচাইয়ের পর এটি প্রকাশিত হবে।');
+                ? __t('আপনার উপহার প্রকাশিত হয়েছে — ধন্যবাদ!')
+                : __t('আপনার উপহার জমা হয়েছে। মডারেটর যাচাইয়ের পর এটি প্রকাশিত হবে।'));
     }
 
     public function edit(Listing $listing)
@@ -153,9 +157,9 @@ class ListingController extends Controller
         $this->authorizeOwner($listing);
 
         return view('member.listing-edit', [
-            'title' => 'উপহার সম্পাদনা — হীবা',
-            'heading' => 'উপহার সম্পাদনা',
-            'subheading' => 'তালিকার তথ্য হালনাগাদ করুন',
+            'title' => __t('উপহার সম্পাদনা — হীবা'),
+            'heading' => __t('উপহার সম্পাদনা'),
+            'subheading' => __t('তালিকার তথ্য হালনাগাদ করুন'),
             'listing' => $listing,
             'categories' => Category::active()->get(),
             'hubs' => SafeHub::active()->get(),
@@ -181,11 +185,11 @@ class ListingController extends Controller
             }
         }
 
-        $listing->update($payload);
+        $listing->update($this->fillCoords($payload, $listing));
 
         return redirect()->route('listings.show', $listing)->with('status', $wasChangesRequested
-            ? 'ধন্যবাদ — সংশোধন জমা হয়েছে, আবার পর্যালোচনায় যাবে।'
-            : 'তালিকা হালনাগাদ হয়েছে।');
+            ? __t('ধন্যবাদ — সংশোধন জমা হয়েছে, আবার পর্যালোচনায় যাবে।')
+            : __t('তালিকা হালনাগাদ হয়েছে।'));
     }
 
     public function destroy(Listing $listing)
@@ -194,7 +198,7 @@ class ListingController extends Controller
         $listing->update(['status' => 'withdrawn']);
         $listing->delete();
 
-        return redirect()->route('dashboard')->with('status', 'তালিকা প্রত্যাহার করা হয়েছে।');
+        return redirect()->route('dashboard')->with('status', __t('তালিকা প্রত্যাহার করা হয়েছে।'));
     }
 
     /**
@@ -252,6 +256,48 @@ class ListingController extends Controller
         return $data;
     }
 
+    /**
+     * v20 — lat/lng না থাকলে উপজেলা/জেলার কেন্দ্রবিন্দু বসাই (সামান্য এলোমেলো করে,
+     * যাতে একই এলাকার সব পিন এক বিন্দুতে জমে না যায়)। ম্যাপে তখন সবাই দেখা যায়।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function fillCoords(array $data, ?Listing $existing = null): array
+    {
+        $hasLat = filled($data['lat'] ?? null) && filled($data['lng'] ?? null);
+        if ($hasLat) {
+            return $data;
+        }
+
+        // আগের তালিকায় কোঅর্ডিনেট থাকলে এবং লোকেশন না বদলালে সেটাই রাখি
+        if ($existing && $existing->lat && $existing->lng
+            && (int) ($data['upazila_id'] ?? 0) === (int) $existing->upazila_id
+            && (int) ($data['district_id'] ?? 0) === (int) $existing->district_id) {
+            return $data;
+        }
+
+        $point = null;
+        if (! empty($data['upazila_id'])) {
+            $u = Upazila::find($data['upazila_id'], ['lat', 'lng']);
+            $point = $u && $u->lat ? [(float) $u->lat, (float) $u->lng] : null;
+        }
+        if (! $point && ! empty($data['district_id'])) {
+            $d = District::find($data['district_id'], ['lat', 'lng']);
+            $point = $d && $d->lat ? [(float) $d->lat, (float) $d->lng] : null;
+        }
+
+        if (! $point) {
+            return $data;
+        }
+
+        $jitter = fn () => (mt_rand(-250, 250) / 100000); // ~±২.৫ কিমি
+        $data['lat'] = round($point[0] + $jitter(), 6);
+        $data['lng'] = round($point[1] + $jitter(), 6);
+
+        return $data;
+    }
+
     private function validated(Request $request): array
     {
         return $request->validate([
@@ -278,14 +324,25 @@ class ListingController extends Controller
     }
 
     /** আপলোড করা ছবি storage/app/public/listings-এ রাখি এবং paths সংরক্ষণ করি */
+    /**
+     * v18 — আপলোড করা ছবি ImageOptimizer দিয়ে সেভ করি:
+     * EXIF ঠিক, বড় পাশ ১৬০০px, JPEG/WebP কোয়ালিটি ৮২ → কোয়ালিটি ঠিক রেখে ফাইল অনেক ছোট।
+     */
     private function withPhotos(array $data, Request $request, ?Listing $listing = null): array
     {
         unset($data['photos']);
 
         if ($request->hasFile('photos')) {
             $paths = $listing?->photos ?? [];
-            foreach ($request->file('photos') as $file) {
-                $paths[] = $file->store('listings', 'public');
+            $optimizer = app(\App\Services\Media\ImageOptimizer::class);
+            foreach (array_slice($request->file('photos'), 0, 4) as $file) {
+                if (! $file || ! $file->isValid()) {
+                    continue;
+                }
+                [$path] = $optimizer->store($file, 'listings');
+                if ($path) {
+                    $paths[] = $path;
+                }
             }
             $data['photos'] = array_slice($paths, 0, 4);
         }

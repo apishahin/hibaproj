@@ -26,7 +26,7 @@ class RoleController extends Controller
     public function index()
     {
         return view('admin.roles', [
-            'title' => 'ভূমিকা ও অনুমতি — হীবা',
+            'title' => __t('ভূমিকা ও অনুমতি — হীবা'),
             'activeNav' => 'admin.roles',
             'roles' => Role::with('permissions')->withCount('users')->orderBy('name')->get(),
             'groups' => self::PERMISSION_GROUPS,
@@ -38,7 +38,7 @@ class RoleController extends Controller
     {
         $role = Role::findByName($role, 'web');
 
-        abort_if($role->name === 'super-admin', 403, 'সুপার-অ্যাডমিনের অনুমতি বদলানো যাবে না।');
+        abort_if($role->name === 'super-admin', 403, __t('সুপার-অ্যাডমিনের অনুমতি বদলানো যাবে না।'));
 
         $data = $request->validate([
             'permissions' => ['nullable', 'array'],
@@ -54,7 +54,7 @@ class RoleController extends Controller
         \Spatie\Permission\PermissionRegistrar::class; // ক্যাশ রিফ্রেশ
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
-        return back()->with('status', 'ভূমিকা “'.$role->name.'” এর অনুমতি সংরক্ষিত হয়েছে।');
+        return back()->with('status', __t('ভূমিকা “').$role->name.__t('” এর অনুমতি সংরক্ষিত হয়েছে।'));
     }
 
     /** একজন ব্যবহারকারীর ভূমিকা বদল/যোগ/বিয়োগ */
@@ -75,6 +75,6 @@ class RoleController extends Controller
             'roles' => $data['roles'] ?? [], 'status' => $data['status'] ?? $user->status,
         ]);
 
-        return back()->with('status', $user->name.' এর ভূমিকা হালনাগাদ হয়েছে।');
+        return back()->with('status', $user->name.__t(' এর ভূমিকা হালনাগাদ হয়েছে।'));
     }
 }

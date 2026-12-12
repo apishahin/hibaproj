@@ -1,4 +1,4 @@
-@php($pageTitle = $title ?? 'হীবা (Hiba)')
+@php($pageTitle = $title ?? __t('হীবা (Hiba)'))
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" class="light">
 <head>
@@ -7,6 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ \App\Support\Seo::title($pageTitle ?? null) }}</title>
   @include('partials.seo-meta')
+  @include('partials.pwa-head')
   @if (setting_bool('font.load_google', true))
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +21,7 @@
 <body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col overflow-x-hidden {{ request()->routeIs('home') ? 'home-page' : '' }}">
   @include('partials.public-header', ['active' => $activeNav ?? ''])
   @include('partials.mobile-drawer', ['active' => $activeNav ?? ''])
+  @include('partials.geo-access')
 
   <main class="flex-1 pb-24 lg:pb-12 {{ request()->routeIs('home') ? 'home-canvas' : '' }}">
     @include('partials.flash')
@@ -28,8 +30,14 @@
 
   @include('partials.ads-slot', ['slot' => 'footer'])
   @include('partials.public-footer')
-  @include('partials.location-picker')
+  {{-- v17 — লোকেশন পপআপ/আইকন হোমপেজে নেই; শুধু দরকারি জায়গায় ক্যাসকেড (আপলোড/ফিল্টার) --}}
+  @unless (request()->routeIs('home'))
+    @include('partials.location-picker')
+  @endunless
+
   @include('partials.request-modal')
   @include('partials.public-bottom-nav')
+  @stack('scripts')
+  @include('partials.pwa-install')
 </body>
 </html>

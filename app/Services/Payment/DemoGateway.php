@@ -23,7 +23,7 @@ class DemoGateway implements PaymentGateway
     {
         // ডেমোতে ব্যবহারকারী "বাতিল" চাপলে ব্যর্থ ধরা হয় — আসল গেটওয়ের মতোই
         if (($payload['outcome'] ?? 'success') === 'fail') {
-            return PaymentResult::fail('ব্যবহারকারী পেমেন্ট বাতিল করেছেন।', $payload);
+            return PaymentResult::fail(__t('ব্যবহারকারী পেমেন্ট বাতিল করেছেন।'), $payload);
         }
 
         return PaymentResult::ok('DEMO-'.strtoupper(substr(md5((string) microtime(true)), 0, 10)), $payload);

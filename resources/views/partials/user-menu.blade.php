@@ -24,9 +24,10 @@
 
   <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
     <button type="button" @click="open = !open" aria-haspopup="true" :aria-expanded="open"
-            class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-on-primary font-label text-label-lg focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            aria-label="আমার অ্যাকাউন্ট">
-      {{ mb_substr(auth()->user()->name, 0, 1) }}
+            class="inline-flex items-center justify-center rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            aria-label="{{ __t('আমার অ্যাকাউন্ট') }}">
+      {{-- v22 — নামের আদ্যক্ষর নয়: নিজের ছবি, না থাকলে সাধারণ ইউজার আইকন --}}
+      <x-avatar :user="auth()->user()" size="10" id="hiba-user-avatar" />
     </button>
 
     <div x-show="open" x-cloak @click.outside="open = false" x-transition
@@ -42,11 +43,16 @@
       </div>
 
       <nav class="py-1.5">
+        {{-- v22 — বার্তা সবসময় সবার আগে --}}
+        <a href="{{ route('messages.index') }}"
+           class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[20px] text-on-surface-variant">forum</span> {{ __t('বার্তা') }}
+        </a>
         @foreach ($menu as $item)
           <a href="{{ route($item['route']) }}"
              class="flex items-center gap-2.5 px-4 py-2 font-body text-body-md text-on-surface hover:bg-surface-container">
             <span class="material-symbols-outlined text-[20px] text-on-surface-variant">{{ $item['icon'] ?? 'chevron_right' }}</span>
-            {{ $item['label'] }}
+            {{ __t($item['label']) }}
           </a>
         @endforeach
       </nav>

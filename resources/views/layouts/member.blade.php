@@ -1,4 +1,4 @@
-@php($pageTitle = $title ?? 'হীবা')
+@php($pageTitle = $title ?? __t('হীবা'))
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" class="light">
 <head>
@@ -7,6 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ \App\Support\Seo::title($pageTitle ?? null) }}</title>
   @include('partials.seo-meta')
+  @include('partials.pwa-head')
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   {{-- অ্যাডমিন-নিয়ন্ত্রিত থিম: রঙ, কোণ, ফন্ট স্কেল --}}
   <style id="hiba-theme">{!! \App\Support\Theme::css() !!}</style>
@@ -20,5 +21,7 @@
   </main>
   @include('partials.member-bottom-nav', ['active' => $activeNav ?? ''])
   @include('partials.request-modal')
+  @stack('scripts')
+  @include('partials.pwa-install')
 </body>
 </html>

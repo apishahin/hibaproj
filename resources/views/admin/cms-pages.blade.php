@@ -4,12 +4,12 @@
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-headline text-title-md text-on-surface">পেজ ব্যবস্থাপনা</h2>
-        <p class="font-body text-body-sm text-on-surface-variant">নতুন পেজ তৈরি করুন, মেনুতে দেখান, প্রকাশ/অপ্রকাশ করুন।</p>
+        <h2 class="font-headline text-title-md text-on-surface">{{ __t('পেজ ব্যবস্থাপনা') }}</h2>
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('নতুন পেজ তৈরি করুন, মেনুতে দেখান, প্রকাশ/অপ্রকাশ করুন।') }}</p>
       </div>
       <a href="{{ route('admin.cms.pages.create') }}"
          class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-2.5 font-label text-label-lg">
-        <span class="material-symbols-outlined text-[18px]">add</span> নতুন পেজ
+        <span class="material-symbols-outlined text-[18px]">add</span> {{ __t('নতুন পেজ') }}
       </a>
     </div>
 
@@ -17,11 +17,11 @@
       <table class="w-full text-left font-body text-body-sm">
         <thead class="bg-surface-container-low text-on-surface-variant">
           <tr>
-            <th class="px-4 py-3">শিরোনাম</th>
-            <th class="px-4 py-3">ঠিকানা</th>
-            <th class="px-4 py-3">মেনুতে</th>
-            <th class="px-4 py-3">অবস্থা</th>
-            <th class="px-4 py-3 text-right">কাজ</th>
+            <th class="px-4 py-3">{{ __t('শিরোনাম') }}</th>
+            <th class="px-4 py-3">{{ __t('ঠিকানা') }}</th>
+            <th class="px-4 py-3">{{ __t('মেনুতে') }}</th>
+            <th class="px-4 py-3">{{ __t('অবস্থা') }}</th>
+            <th class="px-4 py-3 text-right">{{ __t('কাজ') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -37,16 +37,16 @@
               </td>
               <td class="px-4 py-3">
                 <div class="flex items-center justify-end gap-2">
-                  <a href="{{ route('admin.cms.pages.edit', $page) }}" class="inline-flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg px-3 py-1.5 font-label text-label-md">সম্পাদনা</a>
+                  <a href="{{ route('admin.cms.pages.edit', $page) }}" class="inline-flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg px-3 py-1.5 font-label text-label-md">{{ __t('সম্পাদনা') }}</a>
                   <form method="POST" action="{{ route('admin.cms.pages.destroy', $page) }}" onsubmit="return confirm('পেজটি মুছে ফেলবেন?')">
                     @csrf
-                    <button class="inline-flex items-center gap-1 bg-error-container text-on-error-container rounded-lg px-3 py-1.5 font-label text-label-md">মুছুন</button>
+                    <button class="inline-flex items-center gap-1 bg-error-container text-on-error-container rounded-lg px-3 py-1.5 font-label text-label-md">{{ __t('মুছুন') }}</button>
                   </form>
                 </div>
               </td>
             </tr>
           @empty
-            <tr><td colspan="5" class="px-4 py-8 text-center text-on-surface-variant">এখনো কোনো পেজ নেই — "নতুন পেজ" দিয়ে শুরু করুন।</td></tr>
+            <tr><td colspan="5" class="px-4 py-8 text-center text-on-surface-variant">{{ __t('এখনো কোনো পেজ নেই — "নতুন পেজ" দিয়ে শুরু করুন।') }}</td></tr>
           @endforelse
         </tbody>
       </table>

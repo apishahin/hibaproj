@@ -12,7 +12,7 @@ class PasswordController extends Controller
 {
     public function requestForm()
     {
-        return view('auth.forgot-password', ['title' => 'পাসওয়ার্ড পুনরুদ্ধার — হীবা']);
+        return view('auth.forgot-password', ['title' => __t('পাসওয়ার্ড পুনরুদ্ধার — হীবা')]);
     }
 
     public function sendLink(Request $request)
@@ -23,14 +23,14 @@ class PasswordController extends Controller
         $status = Password::sendResetLink([$field => $request->input('phone_or_email')]);
 
         return $status === Password::RESET_LINK_SENT
-            ? back()->with('status', 'পুনরুদ্ধার নির্দেশনা পাঠানো হয়েছে। ইমেইল/এসএমএস দেখুন।')
-            : back()->withErrors(['phone_or_email' => 'এই তথ্য দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি।']);
+            ? back()->with('status', __t('পুনরুদ্ধার নির্দেশনা পাঠানো হয়েছে। ইমেইল/এসএমএস দেখুন।'))
+            : back()->withErrors(['phone_or_email' => __t('এই তথ্য দিয়ে কোনো অ্যাকাউন্ট পাওয়া যায়নি।')]);
     }
 
     public function resetForm(Request $request, string $token)
     {
         return view('auth.reset-password', [
-            'title' => 'নতুন পাসওয়ার্ড — হীবা',
+            'title' => __t('নতুন পাসওয়ার্ড — হীবা'),
             'token' => $token,
             'email' => $request->query('email'),
         ]);
@@ -52,7 +52,7 @@ class PasswordController extends Controller
         );
 
         return $status === Password::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', 'পাসওয়ার্ড পরিবর্তন হয়েছে। এখন লগইন করুন।')
-            : back()->withErrors(['email' => 'টোকেনটির মেয়াদ শেষ বা অবৈধ।']);
+            ? redirect()->route('login')->with('status', __t('পাসওয়ার্ড পরিবর্তন হয়েছে। এখন লগইন করুন।'))
+            : back()->withErrors(['email' => __t('টোকেনটির মেয়াদ শেষ বা অবৈধ।')]);
     }
 }

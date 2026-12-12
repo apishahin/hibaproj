@@ -16,7 +16,7 @@ class ThankController extends Controller
 
         if ($existing) {
             $existing->delete();
-            $message = 'দোয়া প্রত্যাহার করা হয়েছে।';
+            $message = __t('দোয়া প্রত্যাহার করা হয়েছে।');
         } else {
             $note = mb_substr(trim((string) $request->input('note', '')), 0, 200);
             ListingThank::create([
@@ -24,7 +24,7 @@ class ThankController extends Controller
                 'user_id' => $user->id,
                 'note' => $note !== '' ? $note : null,
             ]);
-            $message = 'দাতার জন্য দোয়া পাঠানো হয়েছে — শুভকামনা পৌঁছে যাবে।';
+            $message = __t('দাতার জন্য দোয়া পাঠানো হয়েছে — শুভকামনা পৌঁছে যাবে।');
         }
 
         // v16 — মোট দোয়ার কাউন্ট কলাম হালনাগাদ (সাইটে সব জায়গায় একই সংখ্যা)

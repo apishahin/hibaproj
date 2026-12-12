@@ -3,8 +3,8 @@
 @section('content')
   <div class="space-y-6">
     <div>
-      <h2 class="font-headline text-title-md text-on-surface">ভূমিকা ও অনুমতি</h2>
-      <p class="font-body text-body-sm text-on-surface-variant">কোন ভূমিকা কী করতে পারবে — টিক দিয়ে ঠিক করুন। পরিবর্তন সঙ্গে সঙ্গে কার্যকর।</p>
+      <h2 class="font-headline text-title-md text-on-surface">{{ __t('ভূমিকা ও অনুমতি') }}</h2>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ __t('কোন ভূমিকা কী করতে পারবে — টিক দিয়ে ঠিক করুন। পরিবর্তন সঙ্গে সঙ্গে কার্যকর।') }}</p>
     </div>
 
     @foreach ($roles as $role)
@@ -15,11 +15,11 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
           <div class="flex items-center gap-2">
             <span class="material-symbols-outlined text-primary">badge</span>
-            <h3 class="font-headline text-title-sm text-on-surface">{{ $role->name }}</h3>
-            <span class="rounded-full bg-surface-container-high text-on-surface-variant px-2 py-0.5 font-label text-label-sm">{{ $role->users_count }} জন ব্যবহারকারী</span>
+            <h3 class="font-headline text-title-sm text-on-surface">{{ content_t($role->name) }}</h3>
+            <span class="rounded-full bg-surface-container-high text-on-surface-variant px-2 py-0.5 font-label text-label-sm">{{ $role->users_count }} {{ __t('জন ব্যবহারকারী') }}</span>
           </div>
           @if ($role->name === 'super-admin')
-            <span class="font-body text-body-sm text-on-surface-variant">সব অনুমতি স্থায়ীভাবে আছে — বদলানো যাবে না</span>
+            <span class="font-body text-body-sm text-on-surface-variant">{{ __t('সব অনুমতি স্থায়ীভাবে আছে — বদলানো যাবে না') }}</span>
           @endif
         </div>
 
@@ -50,7 +50,7 @@
 
         @unless ($role->name === 'super-admin')
           <button class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-            <span class="material-symbols-outlined text-[18px]">save</span> সংরক্ষণ
+            <span class="material-symbols-outlined text-[18px]">save</span> {{ __t('সংরক্ষণ') }}
           </button>
         @endunless
       </form>

@@ -15,7 +15,7 @@ class BrandingController extends Controller
     public function index()
     {
         return view('admin.branding-editor', [
-            'title' => 'ব্র্যান্ডিং ও চেহারা — হীবা',
+            'title' => __t('ব্র্যান্ডিং ও চেহারা — হীবা'),
             'activeNav' => 'admin.branding',
             'presets' => Theme::PRESETS,
             'fields' => Theme::FIELDS,
@@ -32,17 +32,17 @@ class BrandingController extends Controller
         }
         AuditLog::record('theme.preset', $request->user()->id, null, null, ['preset' => $preset]);
 
-        return redirect('/admin/branding-and-appearance')->with('status', 'প্রিসেট "' . Theme::PRESETS[$preset]['label'] . '" প্রয়োগ হয়েছে।');
+        return redirect('/admin/branding-and-appearance')->with('status', __t('প্রিসেট "') . Theme::PRESETS[$preset]['label'] . __t('" প্রয়োগ হয়েছে।'));
     }
 
     public function logo(Request $request): RedirectResponse
     {
         $request->validate(['logo' => ['required', 'image', 'max:2048']]);
-        $path = $request->file('logo')->store('branding', 'public');
+        [$path] = app(\App\Services\Media\ImageOptimizer::class)->store($request->file('logo'), 'branding');
         Settings::put('theme.logo_path', $path, 'theme');
         AuditLog::record('theme.logo', $request->user()->id);
 
-        return redirect('/admin/branding-and-appearance')->with('status', 'লোগো আপলোড হয়েছে।');
+        return redirect('/admin/branding-and-appearance')->with('status', __t('লোগো আপলোড হয়েছে।'));
     }
 
     public function reset(Request $request): RedirectResponse
@@ -52,6 +52,6 @@ class BrandingController extends Controller
         }
         AuditLog::record('theme.reset', $request->user()->id);
 
-        return redirect('/admin/branding-and-appearance')->with('status', 'থিম ডিফল্টে ফেরা হয়েছে।');
+        return redirect('/admin/branding-and-appearance')->with('status', __t('থিম ডিফল্টে ফেরা হয়েছে।'));
     }
 }

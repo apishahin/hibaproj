@@ -19,9 +19,9 @@ class DashboardController extends Controller
             ->latest()->take(4)->get();
 
         return view('member.dashboard', [
-            'title' => 'ড্যাশবোর্ড — হীবা',
-            'heading' => 'আমার ড্যাশবোর্ড',
-            'subheading' => 'হীবা সদস্য কর্মক্ষেত্র',
+            'title' => __t('ড্যাশবোর্ড — হীবা'),
+            'heading' => __t('আমার ড্যাশবোর্ড'),
+            'subheading' => __t('হীবা সদস্য কর্মক্ষেত্র'),
             'activeNav' => 'dashboard',
             'stats' => [
                 'listings' => Listing::where('donor_id', $user->id)->count(),

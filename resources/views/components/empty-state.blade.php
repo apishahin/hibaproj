@@ -1,4 +1,4 @@
-@props(['icon' => 'inbox', 'title' => 'কিছু নেই', 'body' => null, 'action' => null, 'actionLabel' => null])
+@props(['icon' => 'inbox', 'title' => __t('কিছু নেই'), 'body' => null, 'action' => null, 'actionLabel' => null])
 <div class="bg-surface-container-lowest border border-dashed border-outline-variant rounded-xl p-10 text-center space-y-3">
   <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 48px;">{{ $icon }}</span>
   <h3 class="font-headline text-title-md text-on-surface">{{ $title }}</h3>

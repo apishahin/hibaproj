@@ -26,7 +26,7 @@
 
   <div class="{{ $width }} mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 space-y-6">
     <nav class="font-body text-body-sm text-on-surface-variant">
-      <a href="{{ route('home') }}" class="hover:text-primary">হোম</a> <span>/</span> <span>{{ $page->title_bn }}</span>
+      <a href="{{ route('home') }}" class="hover:text-primary">{{ __t('হোম') }}</a> <span>/</span> <span>{{ $page->title_bn }}</span>
     </nav>
 
     @unless ($page->heroUrl() || $useBlocks)
@@ -54,7 +54,7 @@
         @if ($page->updated_at) সর্বশেষ হালনাগাদ: {{ $page->updated_at->isoFormat('D MMM YYYY') }} @endif
       </p>
       <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2 font-label text-label-md">
-        <span class="material-symbols-outlined text-[18px]">arrow_back</span> হোমে ফিরুন
+        <span class="material-symbols-outlined text-[18px]">arrow_back</span> {{ __t('হোমে ফিরুন') }}
       </a>
     </div>
   </div>

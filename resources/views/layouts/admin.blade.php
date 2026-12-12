@@ -1,4 +1,4 @@
-@php($pageTitle = $title ?? 'হীবা প্রশাসন')
+@php($pageTitle = $title ?? __t('হীবা প্রশাসন'))
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" class="light">
 <head>
@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{{ $pageTitle }}</title>
+  @include('partials.pwa-head')
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   {{-- অ্যাডমিন-নিয়ন্ত্রিত থিম: রঙ, কোণ, ফন্ট স্কেল --}}
   <style id="hiba-theme">{!! \App\Support\Theme::css() !!}</style>
@@ -19,5 +20,7 @@
       @yield('content')
     </main>
   </div>
+  @include('partials.pwa-install')
+  @stack('scripts')
 </body>
 </html>

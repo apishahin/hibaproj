@@ -38,7 +38,7 @@ class MaintenanceController extends Controller
             ->sortByDesc('at')->values();
 
         return view('admin.maintenance', [
-            'title' => 'ব্যাকআপ ও ক্যাশে — হীবা',
+            'title' => __t('ব্যাকআপ ও ক্যাশে — হীবা'),
             'activeNav' => 'admin.settings',
             'backups' => $files,
             'dbDriver' => DB::connection()->getDriverName(),
@@ -52,6 +52,66 @@ class MaintenanceController extends Controller
         ]);
     }
 
+    /**
+     * v19 — টেস্ট মেইল: SMTP সেটিংস ঠিক আছে কি না এক ক্লিকে যাচাই।
+     * যে ইমেইলে পাঠাবেন সেটি না দিলে অ্যাডমিনের নিজের ইমেইলে যাবে।
+     */
+    public function testMail(Request $request)
+    {
+        $data = $request->validate([
+            'to' => ['nullable', 'email', 'max:190'],
+        ], [], ['to' => __t('ইমেইল')]);
+
+        $to = $data['to'] ?: $request->user()->email;
+
+        if (blank($to)) {
+            return back()->with('error', __t('কোনো ঠিকানা পাওয়া যায়নি — একটি ইমেইল লিখে দিন।'));
+        }
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                __t('এটি হীবা থেকে পাঠানো একটি পরীক্ষামূলক মেইল। SMTP ঠিকঠাক কাজ করছে।'),
+                function ($message) use ($to) {
+                    $message->to($to)->subject(setting('site.name', __t('হীবা')).__t(' — টেস্ট মেইল'));
+                }
+            );
+
+            AuditLog::record('mail.tested', $request->user()->id, null, null, ['to' => $to]);
+
+            return back()->with('status', __t('টেস্ট মেইল পাঠানো হয়েছে — ').$to.__t(' এর ইনবক্স (স্প্যাম ফোল্ডারও) দেখুন।'));
+        } catch (\Throwable $e) {
+            return back()->with('error', __t('মেইল পাঠানো যায়নি: ').mb_substr($e->getMessage(), 0, 240));
+        }
+    }
+
+    /** v19 — টেস্ট SMS: প্রোভাইডার ও API key ঠিক আছে কি না যাচাই */
+    public function testSms(Request $request)
+    {
+        $data = $request->validate([
+            'phone' => ['nullable', 'string', 'max:20'],
+        ], [], ['phone' => __t('মোবাইল নম্বর')]);
+
+        $phone = preg_replace('/[^0-9+]/', '', (string) ($data['phone'] ?: $request->user()->phone));
+
+        if (blank($phone) || strlen(preg_replace('/\D/', '', $phone)) < 11) {
+            return back()->with('error', __t('সঠিক মোবাইল নম্বর দিন (যেমন 01XXXXXXXXX)।'));
+        }
+
+        $sender = app(\App\Services\Sms\SmsSender::class);
+
+        if (! $sender->enabled()) {
+            return back()->with('error', __t('SMS পাঠানো যাচ্ছে না — OTP ও SMS সেটিংসে “ডেমো মোড” বন্ধ করুন এবং API key দিন।'));
+        }
+
+        $ok = $sender->send($phone, setting('site.name', __t('হীবা')).__t(': টেস্ট SMS — সিস্টেম ঠিকঠাক কাজ করছে।'));
+
+        AuditLog::record('sms.tested', $request->user()->id, null, null, ['to' => $phone, 'ok' => $ok]);
+
+        return $ok
+            ? back()->with('status', __t('টেস্ট SMS পাঠানো হয়েছে — ').$phone.__t(' নম্বরে দেখুন।'))
+            : back()->with('error', __t('SMS পাঠানো যায়নি — প্রোভাইডার, Sender ID ও API key আবার দেখুন (লগে বিস্তারিত আছে)।'));
+    }
+
     /** নতুন ব্যাকআপ তৈরি */
     public function create(Request $request)
     {
@@ -60,7 +120,7 @@ class MaintenanceController extends Controller
 
         $zip = new \ZipArchive();
         if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-            return back()->with('error', 'ব্যাকআপ ফাইল তৈরি করা যায়নি — storage/app/backups লেখার অনুমতি আছে কি না দেখুন।');
+            return back()->with('error', __t('ব্যাকআপ ফাইল তৈরি করা যায়নি — storage/app/backups লেখার অনুমতি আছে কি না দেখুন।'));
         }
 
         // ১) ডাটাবেস
@@ -78,7 +138,7 @@ class MaintenanceController extends Controller
             'Hiba backup — ' . now()->toDateTimeString(),
             'Driver: ' . DB::connection()->getDriverName(),
             'Files: database.sql(ite) + storage/ (uploaded images)',
-            'Restore: Admin → ব্যাকআপ ও ক্যাশে → এই ফাইল আপলোড করে রিস্টোর করুন।',
+            __t('Restore: Admin → ব্যাকআপ ও ক্যাশে → এই ফাইল আপলোড করে রিস্টোর করুন।'),
         ]));
 
         // ৩) আপলোড করা ছবি (storage/app/public)
@@ -106,7 +166,7 @@ class MaintenanceController extends Controller
 
         AuditLog::record('backup.created', $request->user()->id, null, null, ['file' => $name]);
 
-        return back()->with('status', 'ব্যাকআপ তৈরি হয়েছে: ' . $name . ' — ডাউনলোড করে নিরাপদ জায়গায় রাখুন।');
+        return back()->with('status', __t('ব্যাকআপ তৈরি হয়েছে: ') . $name . __t(' — ডাউনলোড করে নিরাপদ জায়গায় রাখুন।'));
     }
 
     public function download(string $name): BinaryFileResponse
@@ -125,7 +185,7 @@ class MaintenanceController extends Controller
             AuditLog::record('backup.deleted', $request->user()->id, null, null, ['file' => $name]);
         }
 
-        return back()->with('status', 'ব্যাকআপ মুছে ফেলা হয়েছে।');
+        return back()->with('status', __t('ব্যাকআপ মুছে ফেলা হয়েছে।'));
     }
 
     /** আপলোড করা ব্যাকআপ থেকে রিস্টোর */
@@ -135,7 +195,7 @@ class MaintenanceController extends Controller
             'backup' => ['nullable', 'file', 'mimes:zip', 'max:512000'],
             'name' => ['nullable', 'string'],
             'confirm' => ['accepted'],
-        ], [], ['confirm' => 'নিশ্চিতকরণ']);
+        ], [], ['confirm' => __t('নিশ্চিতকরণ')]);
 
         $path = null;
         if ($request->hasFile('backup')) {
@@ -146,7 +206,7 @@ class MaintenanceController extends Controller
         }
 
         if (! $path) {
-            return back()->with('error', 'ব্যাকআপ ফাইল পাওয়া যায়নি — একটি .zip আপলোড করুন বা তালিকা থেকে বেছে নিন।');
+            return back()->with('error', __t('ব্যাকআপ ফাইল পাওয়া যায়নি — একটি .zip আপলোড করুন বা তালিকা থেকে বেছে নিন।'));
         }
 
         // রিস্টোরের আগে বর্তমান অবস্থার নিরাপত্তা-ব্যাকআপ
@@ -155,7 +215,7 @@ class MaintenanceController extends Controller
 
         $zip = new \ZipArchive();
         if ($zip->open($path) !== true) {
-            return back()->with('error', 'ফাইলটি পড়া যায়নি — বৈধ .zip ব্যাকআপ দিন।');
+            return back()->with('error', __t('ফাইলটি পড়া যায়নি — বৈধ .zip ব্যাকআপ দিন।'));
         }
 
         $tmp = storage_path('app/restore-tmp');
@@ -171,12 +231,12 @@ class MaintenanceController extends Controller
         $sql = $tmp . '/database.sql';
         if (is_file($sqlite) && DB::connection()->getDriverName() === 'sqlite') {
             File::copy($sqlite, DB::connection()->getDatabaseName());
-            $log[] = 'SQLite ডাটাবেস রিস্টোর হয়েছে';
+            $log[] = __t('SQLite ডাটাবেস রিস্টোর হয়েছে');
         } elseif (is_file($sql) && DB::connection()->getDriverName() !== 'sqlite') {
             DB::unprepared(File::get($sql));
-            $log[] = 'MySQL ডাটাবেস রিস্টোর হয়েছে';
+            $log[] = __t('MySQL ডাটাবেস রিস্টোর হয়েছে');
         } else {
-            $log[] = 'ডাটাবেস ফাইল পাওয়া যায়নি — শুধু ছবি রিস্টোর হবে';
+            $log[] = __t('ডাটাবেস ফাইল পাওয়া যায়নি — শুধু ছবি রিস্টোর হবে');
         }
 
         // ২) ছবি
@@ -184,7 +244,7 @@ class MaintenanceController extends Controller
             $target = storage_path('app/public');
             File::ensureDirectoryExists($target);
             File::copyDirectory($tmp . '/storage', $target);
-            $log[] = 'আপলোড করা ছবি রিস্টোর হয়েছে';
+            $log[] = __t('আপলোড করা ছবি রিস্টোর হয়েছে');
         }
 
         File::deleteDirectory($tmp);
@@ -192,7 +252,84 @@ class MaintenanceController extends Controller
 
         AuditLog::record('backup.restored', $request->user()->id, null, null, ['file' => basename($path)]);
 
-        return back()->with('status', 'রিস্টোর সম্পন্ন — ' . implode(', ', $log) . '।');
+        return back()->with('status', __t('রিস্টোর সম্পন্ন — ') . implode(', ', $log) . '।');
+    }
+
+    /**
+     * v18 — স্টোরেজ রিপোর্ট: কোন ফোল্ডারে কত জায়গা, কতগুলো ছবি বড়।
+     * এক ক্লিকে পুরোনো বড় ছবিগুলোও ছোট করা যায় (কোয়ালিটি ঠিক রেখে)।
+     */
+    public function storage(Request $request)
+    {
+        $base = storage_path('app/public');
+        $groups = [];
+        $total = 0;
+        $bigCount = 0;
+        $limitKb = 300;
+
+        foreach (is_dir($base) ? scandir($base) : [] as $dir) {
+            if ($dir === '.' || $dir === '..' || ! is_dir($base . '/' . $dir)) {
+                continue;
+            }
+            $size = 0;
+            $count = 0;
+            $big = 0;
+            foreach (File::allFiles($base . '/' . $dir) as $file) {
+                $size += $file->getSize();
+                $count++;
+                if ($file->getSize() > $limitKb * 1024) {
+                    $big++;
+                }
+            }
+            $groups[] = ['name' => $dir, 'size' => $size, 'count' => $count, 'big' => $big];
+            $total += $size;
+            $bigCount += $big;
+        }
+
+        usort($groups, fn ($a, $b) => $b['size'] <=> $a['size']);
+
+        return view('admin.storage', [
+            'title' => __t('স্টোরেজ — হীবা'),
+            'activeNav' => 'admin.settings',
+            'groups' => $groups,
+            'total' => $total,
+            'bigCount' => $bigCount,
+            'limitKb' => $limitKb,
+            'maxSide' => (int) setting('media.max_side', 1600),
+            'quality' => (int) setting('media.quality', 82),
+            'driver' => DB::connection()->getDriverName(),
+            'backupCount' => count(glob(storage_path('app/backups/*.zip')) ?: []),
+        ]);
+    }
+
+    /** v18 — সব বড় ছবি একবারে ছোট করে দিই */
+    public function recompress(Request $request)
+    {
+        $base = storage_path('app/public');
+        $optimizer = app(\App\Services\Media\ImageOptimizer::class);
+        $saved = 0;
+        $done = 0;
+        $limitKb = (int) $request->input('limit_kb', 300);
+
+        foreach (['listings', 'wishes', 'cms', 'settings', 'branding', 'avatars'] as $dir) {
+            if (! is_dir($base . '/' . $dir)) {
+                continue;
+            }
+            foreach (File::allFiles($base . '/' . $dir) as $file) {
+                if ($file->getSize() < $limitKb * 1024) {
+                    continue;
+                }
+                if (! preg_match('/\.(jpe?g|png|webp)$/i', $file->getFilename())) {
+                    continue;
+                }
+                $saved += $optimizer->optimizeExisting($dir . '/' . $file->getFilename());
+                $done++;
+            }
+        }
+
+        AuditLog::record('storage.recompressed', $request->user()->id, null, null, ['files' => $done, 'saved' => $saved]);
+
+        return back()->with('status', $done . __t('টি ছবি ছোট করা হয়েছে — ') . self::humanSize($saved) . __t(' জায়গা বাঁচল।'));
     }
 
     /** ক্যাশে ও কম্পাইল করা ভিউ/config পরিষ্কার */
@@ -231,7 +368,7 @@ class MaintenanceController extends Controller
 
         AuditLog::record('cache.cleared', $request->user()->id, null, null, ['what' => $what]);
 
-        return back()->with('status', 'ক্যাশে পরিষ্কার হয়েছে: ' . (implode(', ', $done) ?: 'কিছুই লাগেনি') . '।');
+        return back()->with('status', __t('ক্যাশে পরিষ্কার হয়েছে: ') . (implode(', ', $done) ?: __t('কিছুই লাগেনি')) . '।');
     }
 
     /** MySQL ডাম্প — mysqldump না থাকলে PHP দিয়েই SQL তৈরি করি */

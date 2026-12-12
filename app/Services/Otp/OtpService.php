@@ -42,10 +42,10 @@ class OtpService
             'ok' => true,
             'code' => $demo ? $code : null,
             'message' => $demo
-                ? 'ডেমো মোড: OTP স্ক্রিনে দেখানো হয়েছে।'
+                ? __t('ডেমো মোড: OTP স্ক্রিনে দেখানো হয়েছে।')
                 : ($sent
-                    ? ($channel === 'email' ? 'আপনার ইমেইলে OTP পাঠানো হয়েছে।' : 'আপনার ফোনে OTP পাঠানো হয়েছে।')
-                    : 'OTP পাঠানো যায়নি — সহায়তা ডেস্কে যোগাযোগ করুন।'),
+                    ? ($channel === 'email' ? __t('আপনার ইমেইলে OTP পাঠানো হয়েছে।') : __t('আপনার ফোনে OTP পাঠানো হয়েছে।'))
+                    : __t('OTP পাঠানো যায়নি — সহায়তা ডেস্কে যোগাযোগ করুন।')),
         ];
     }
 
@@ -70,7 +70,7 @@ class OtpService
 
         return $this->sms->send(
             $identifier,
-            setting('site.name', 'হীবা').' কোড: '.$code.' ('.setting('otp.expiry_minutes', 5).' মিনিট বৈধ)'
+            setting('site.name', __t('হীবা')).__t(' কোড: ').$code.' ('.setting('otp.expiry_minutes', 5).__t(' মিনিট বৈধ)')
         );
     }
 

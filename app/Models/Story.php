@@ -31,6 +31,6 @@ class Story extends Model
 
     public function displayAuthor(): string
     {
-        return $this->is_anonymous ? 'একজন শুভানুধ্যায়ী' : ($this->author->name ?? '—');
+        return $this->is_anonymous ? __t('একজন শুভানুধ্যায়ী') : ($this->author->name ?? '—');
     }
 }

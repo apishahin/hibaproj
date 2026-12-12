@@ -1,7 +1,7 @@
 <div class="shell">
 <section class="space-y-4 rounded-2xl border border-outline-variant bg-surface-container p-8 text-center space-y-3">
-  <h2 class="font-headline text-title-lg text-on-surface">{{ settings('home.cta_title') ?: 'আপনার একটি ছোট সিদ্ধান্ত, কারো বড় স্বস্তি' }}</h2>
-  <p class="font-body text-body-md text-on-surface-variant">{{ settings('home.cta_body') ?: 'অব্যবহৃত জিনিস কারো কাজে লাগতে পারে — আজই তালিকাভুক্ত করুন।' }}</p>
+  <h2 class="font-headline text-title-lg text-on-surface">{{ \App\Support\Locale::text(settings('home.cta_title'), 'আপনার একটি ছোট সিদ্ধান্ত, কারো বড় স্বস্তি') }}</h2>
+  <p class="font-body text-body-md text-on-surface-variant">{{ \App\Support\Locale::text(settings('home.cta_body'), 'অব্যবহৃত জিনিস কারো কাজে লাগতে পারে — আজই তালিকাভুক্ত করুন।') }}</p>
   <div class="flex flex-wrap justify-center gap-3 pt-1">
     <a href="{{ route('listings.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-3 font-label text-label-lg">
       <span class="material-symbols-outlined">add_circle</span> {{ __t('উপহার দিন') }}

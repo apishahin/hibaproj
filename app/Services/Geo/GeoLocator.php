@@ -4,6 +4,7 @@ namespace App\Services\Geo;
 
 use App\Models\District;
 use App\Models\Division;
+use App\Models\Union;
 use App\Models\Upazila;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -99,13 +100,42 @@ class GeoLocator
         }
         $district = $upazila->district;
 
+        // v17 — উপজেলার ভেতরের ইউনিয়ন/পৌরসভাও ঠিক করে দিই, যাতে অটো-ডিটেক্টে
+        // "ইউনিয়ন / এলাকা" ড্রপডাউনও নিজে থেকে ভরে যায় (আগে খালি থাকত)
+        $unions = Union::where('upazila_id', $upazila->id)->where('is_active', true)->get(['id', 'name_bn', 'type', 'lat', 'lng']);
+        $nearestUnion = null;
+        $defaultUnion = $unions->first();
+        if ($lat !== null && $lng !== null) {
+            $bestKm = PHP_FLOAT_MAX;
+            foreach ($unions as $un) {
+                if ($un->lat === null || $un->lng === null) {
+                    continue;
+                }
+                $km = $this->haversine($lat, $lng, (float) $un->lat, (float) $un->lng);
+                if ($km < $bestKm) {
+                    $bestKm = $km;
+                    $nearestUnion = $un;
+                }
+            }
+        }
+
+        // v24 — ইংরেজি ভাষার জন্য name_en-ও সঙ্গে রাখি
+        $en = app()->getLocale() === 'en';
+
         return [
             'upazila_id' => $upazila->id,
-            'upazila' => $upazila->name_bn,
+            'upazila' => $en && filled($upazila->name_en ?? null) ? $upazila->name_en : $upazila->name_bn,
+            'upazila_en' => $upazila->name_en ?? $upazila->name_bn,
             'district_id' => $district?->id,
-            'district' => $district?->name_bn,
+            'district' => $en && filled($district?->name_en) ? $district->name_en : $district?->name_bn,
+            'district_en' => $district?->name_en ?? $district?->name_bn,
             'division_id' => $district?->division?->id,
-            'division' => $district?->division?->name_bn,
+            'division' => $en && filled($district?->division?->name_en) ? $district->division->name_en : $district?->division?->name_bn,
+            'division_en' => $district?->division?->name_en ?? $district?->division?->name_bn,
+            'union_id' => $nearestUnion?->id ?? $defaultUnion?->id,
+            'union' => $nearestUnion?->name_bn ?? $defaultUnion?->name_bn,
+            'union_en' => $nearestUnion?->name_en ?? $defaultUnion?->name_en ?? ($nearestUnion?->name_bn ?? $defaultUnion?->name_bn),
+            'union_type' => $nearestUnion?->type ?? $defaultUnion?->type,
             'source' => $source,
             'distance_km' => $km === null ? null : round($km, 1),
             'lat' => $lat,

@@ -23,9 +23,9 @@ if (! function_exists('settings')) {
 }
 
 if (! function_exists('setting_bool')) {
-    function setting_bool(string $key): bool
+    function setting_bool(string $key, bool $default = false): bool
     {
-        return Settings::bool($key);
+        return Settings::bool($key, $default);
     }
 }
 
@@ -47,6 +47,40 @@ if (! function_exists('__t')) {
         }
 
         return $line;
+    }
+}
+
+if (! function_exists('place')) {
+    /**
+     * জেলা/বিভাগ/উপজেলার নাম ভাষা অনুযায়ী — বাংলায় name_bn, ইংরেজিতে name_en।
+     */
+    function place($model, string $fallback = ''): string
+    {
+        if (! $model) {
+            return $fallback;
+        }
+
+        $bn = $model->name_bn ?? $model->name ?? null;
+        $en = $model->name_en ?? null;
+
+        if (app()->getLocale() === 'en') {
+            if (filled($en) && $en !== $bn) {
+                return $en;
+            }
+
+            // ডেমো ডেটায় name_en-ও বাংলা — তখন অনুবাদ ম্যাপ/শব্দকোষ দেখি
+            return content_t($bn, (string) ($en ?? $fallback));
+        }
+
+        return $bn ?? $en ?? $fallback;
+    }
+}
+
+if (! function_exists('content_t')) {
+    /** ব্যবহারকারীর লেখা (উপহার/উইশ/গল্প/ক্যাম্পেইন) — bn-এ হুবহু, en-এ অনুবাদ */
+    function content_t(?string $value, string $fallback = ''): string
+    {
+        return \App\Support\Content::text($value, $fallback);
     }
 }
 

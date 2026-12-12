@@ -39,7 +39,7 @@ class LocationController extends Controller
         $loc = $this->geo->nearest((float) $data['lat'], (float) $data['lng'], 'gps');
 
         if (! $loc) {
-            return response()->json(['location' => null, 'message' => 'কাছাকাছি কোনো এলাকা পাওয়া যায়নি।'], 422);
+            return response()->json(['location' => null, 'message' => __t('কাছাকাছি কোনো এলাকা পাওয়া যায়নি।')], 422);
         }
 
         if ($request->boolean('remember', true)) {
@@ -69,8 +69,8 @@ class LocationController extends Controller
 
         if (! $upazilaId) {
             return $request->expectsJson()
-                ? response()->json(['message' => 'এলাকা পাওয়া যায়নি।'], 422)
-                : back()->with('error', 'এলাকা পাওয়া যায়নি।');
+                ? response()->json(['message' => __t('এলাকা পাওয়া যায়নি।')], 422)
+                : back()->with('error', __t('এলাকা পাওয়া যায়নি।'));
         }
 
         $loc = $this->geo->describe((int) $upazilaId, 'manual');
@@ -78,7 +78,7 @@ class LocationController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['location' => $loc])
-            : redirect()->back()->with('status', 'অবস্থান নির্ধারিত হয়েছে: ' . ($loc['upazila'] ?? ''));
+            : redirect()->back()->with('status', __t('অবস্থান নির্ধারিত হয়েছে: ') . ($loc['upazila'] ?? ''));
     }
 
     /* ---------- ক্যাসকেড ড্রপডাউনের জন্য JSON ---------- */
@@ -125,7 +125,9 @@ class LocationController extends Controller
             ->where('is_active', true)->limit(15)->get()
             ->map(fn ($u) => [
                 'upazila_id' => $u->id,
-                'label' => $u->name_bn . ' — ' . ($u->district?->name_bn ?? '') . ', ' . ($u->district?->division?->name_bn ?? ''),
+                'label' => app()->getLocale() === 'en'
+                    ? (($u->name_en ?? $u->name_bn) . ' — ' . ($u->district?->name_en ?? $u->district?->name_bn ?? '') . ', ' . ($u->district?->division?->name_en ?? $u->district?->division?->name_bn ?? ''))
+                    : ($u->name_bn . ' — ' . ($u->district?->name_bn ?? '') . ', ' . ($u->district?->division?->name_bn ?? '')),
                 'district_id' => $u->district_id,
                 'division_id' => $u->district?->division_id,
             ]);

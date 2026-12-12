@@ -5,8 +5,8 @@
 <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div>
-      <h2 class="font-headline text-title-md text-on-surface">পেজ বিল্ডার</h2>
-      <p class="font-body text-body-sm text-on-surface-variant">ব্লক যোগ করুন, ↑↓ দিয়ে সাজান, চাইলে মুছে ফেলুন — সবই কোড ছাড়া।</p>
+      <h2 class="font-headline text-title-md text-on-surface">{{ __t('পেজ বিল্ডার') }}</h2>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ __t('ব্লক যোগ করুন, ↑↓ দিয়ে সাজান, চাইলে মুছে ফেলুন — সবই কোড ছাড়া।') }}</p>
     </div>
     <div class="flex flex-wrap gap-2" x-data>
       @foreach (\App\Support\CmsBlocks::TYPES as $type => $meta)
@@ -22,7 +22,7 @@
   </div>
 
   @if (empty($blocks))
-    <p class="font-body text-body-sm text-on-surface-variant">এখনো কোনো ব্লক নেই — উপরের বাটন থেকে যোগ করুন।</p>
+    <p class="font-body text-body-sm text-on-surface-variant">{{ __t('এখনো কোনো ব্লক নেই — উপরের বাটন থেকে যোগ করুন।') }}</p>
   @endif
 
   <div class="space-y-3">
@@ -49,15 +49,15 @@
         @endforeach
         <div class="flex flex-wrap gap-2 pt-1">
           <button type="submit" form="blocks-form" name="move" value="{{ $i }}:up" class="inline-flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 font-label text-label-sm">
-            <span class="material-symbols-outlined text-[14px]">arrow_upward</span> উপরে
+            <span class="material-symbols-outlined text-[14px]">arrow_upward</span> {{ __t('উপরে') }}
           </button>
           <button type="submit" form="blocks-form" name="move" value="{{ $i }}:down" class="inline-flex items-center gap-1 rounded-lg bg-surface-container px-3 py-1.5 font-label text-label-sm">
-            <span class="material-symbols-outlined text-[14px]">arrow_downward</span> নিচে
+            <span class="material-symbols-outlined text-[14px]">arrow_downward</span> {{ __t('নিচে') }}
           </button>
           <button type="submit" form="blocks-form" name="remove" value="{{ $i }}"
-                  onclick="return confirm('এই ব্লকটি মুছে ফেলবেন?')"
+                  onclick="return confirm(__t('এই ব্লকটি মুছে ফেলবেন?'))"
                   class="inline-flex items-center gap-1 rounded-lg bg-error-container text-on-error-container px-3 py-1.5 font-label text-label-sm">
-            <span class="material-symbols-outlined text-[14px]">delete</span> মুছুন
+            <span class="material-symbols-outlined text-[14px]">delete</span> {{ __t('মুছুন') }}
           </button>
         </div>
       </fieldset>
@@ -65,6 +65,6 @@
   </div>
 
   @if (! empty($blocks))
-    <p class="font-body text-body-sm text-on-surface-variant">— পরিবর্তন শেষে নিচের <strong>সংরক্ষণ</strong> বাটনে চাপুন।</p>
+    <p class="font-body text-body-sm text-on-surface-variant">{{ __t('পরিবর্তন শেষে নিচের') }} <strong>{{ __t('সংরক্ষণ') }}</strong> {{ __t('বাটনে চাপুন।') }}</p>
   @endif
 </section>

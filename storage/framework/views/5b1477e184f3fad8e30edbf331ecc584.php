@@ -1,31 +1,25 @@
 
-<section class="shell space-y-6">
-  <?php if (isset($component)) { $__componentOriginal755230460fd16c04121658d92fbf99f7 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginal755230460fd16c04121658d92fbf99f7 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.section-heading','data' => ['title' => 'কী খুঁজছেন?','subtitle' => 'Browse by category','link' => route('listings.explore'),'linkLabel' => 'সব দেখুন']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('section-heading'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['title' => 'কী খুঁজছেন?','subtitle' => 'Browse by category','link' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('listings.explore')),'link-label' => 'সব দেখুন']); ?>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginal755230460fd16c04121658d92fbf99f7)): ?>
-<?php $attributes = $__attributesOriginal755230460fd16c04121658d92fbf99f7; ?>
-<?php unset($__attributesOriginal755230460fd16c04121658d92fbf99f7); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginal755230460fd16c04121658d92fbf99f7)): ?>
-<?php $component = $__componentOriginal755230460fd16c04121658d92fbf99f7; ?>
-<?php unset($__componentOriginal755230460fd16c04121658d92fbf99f7); ?>
-<?php endif; ?>
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+<section class="shell space-y-3" x-data="{ open: false }">
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="font-headline text-title-md sm:text-title-lg text-on-surface font-bold"><?php echo e(__t('কী খুঁজছেন?')); ?></h2>
+    <a href="<?php echo e(route('listings.explore')); ?>" class="font-label text-label-sm text-primary inline-flex items-center gap-1">
+      <?php echo e(__t('সব দেখুন')); ?> <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+    </a>
+  </div>
+  <button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'"
+          class="w-full flex items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 hover:bg-surface-container">
+    <span class="font-label text-label-md text-on-surface inline-flex items-center gap-2">
+      <span class="material-symbols-outlined text-[18px] text-primary">grid_view</span> <?php echo e($categories->count()); ?><?php echo e(__t('টি ক্যাটাগরি')); ?>
+
+    </span>
+    <span class="material-symbols-outlined text-[18px] text-primary transition-transform" :class="open ? 'rotate-180' : ''">expand_more</span>
+  </button>
+  <div x-show="open" x-collapse x-cloak class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
     <?php $__currentLoopData = $categories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $category): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
       <a href="<?php echo e(route('listings.explore', ['category' => $category->slug])); ?>"
          class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 text-center space-y-2 hover:border-primary transition-colors">
         <span class="material-symbols-outlined text-primary"><?php echo e($category->icon ?? 'category'); ?></span>
-        <p class="font-label text-label-md text-on-surface"><?php echo e($category->name_bn); ?></p>
+        <p class="font-label text-label-md text-on-surface"><?php echo e(place($category)); ?></p>
       </a>
     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
   </div>

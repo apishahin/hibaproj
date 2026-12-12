@@ -20,10 +20,10 @@ class RegisterController extends Controller
         abort_unless(setting_bool('auth.allow_register', true), 404);
 
         // অ্যাডমিন সেটিংস: রেজিস্ট্রেশন বন্ধ থাকলে ফর্ম দেখাই না
-        abort_unless(setting_bool('features.registration'), 404);
+        abort_unless(setting_bool('features.registration', true), 404);
 
         return view('auth.register', [
-            'title' => 'নিবন্ধন — হীবা',
+            'title' => __t('নিবন্ধন — হীবা'),
             'otpRequired' => setting_bool('otp.require_on_register'),
         ]);
     }
@@ -36,8 +36,8 @@ class RegisterController extends Controller
         $data = $request->validate([
             'phone' => ['required', 'regex:/^01[3-9]\d{8}$/', 'unique:users,phone'],
         ], [
-            'phone.regex' => 'বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 01712345678)।',
-            'phone.unique' => 'এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে। অনুগ্রহ করে লগইন করুন।',
+            'phone.regex' => __t('বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 01712345678)।'),
+            'phone.unique' => __t('এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে। অনুগ্রহ করে লগইন করুন।'),
         ]);
 
         $result = $this->otp->issue($data['phone'], 'register', (string) setting('otp.channel', 'sms'));
@@ -50,7 +50,7 @@ class RegisterController extends Controller
 
     public function store(Request $request)
     {
-        abort_unless(setting_bool('features.registration'), 404);
+        abort_unless(setting_bool('features.registration', true), 404);
 
         $rules = [
             'name' => ['required', 'string', 'max:80'],
@@ -65,16 +65,16 @@ class RegisterController extends Controller
         }
 
         $data = $request->validate($rules, [
-            'phone.regex' => 'বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 01712345678)।',
-            'phone.unique' => 'এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে। অনুগ্রহ করে লগইন করুন।',
-            'agree.accepted' => 'শর্তাবলী ও গোপনীয়তা নীতিতে সম্মতি দিতে হবে।',
+            'phone.regex' => __t('বাংলাদেশি ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 01712345678)।'),
+            'phone.unique' => __t('এই মোবাইল নম্বরটি ইতোমধ্যে নিবন্ধিত আছে। অনুগ্রহ করে লগইন করুন।'),
+            'agree.accepted' => __t('শর্তাবলী ও গোপনীয়তা নীতিতে সম্মতি দিতে হবে।'),
         ]);
 
         // OTP বাধ্যতামূলক হলে কোড যাচাই না হলে নিবন্ধন হবে না
         if (setting_bool('otp.require_on_register')
             && ! $this->otp->verify($data['phone'], (string) $data['otp'], 'register')) {
             throw ValidationException::withMessages([
-                'otp' => 'কোডটি সঠিক নয় অথবা মেয়াদ শেষ হয়েছে। নতুন কোড চেয়ে আবার চেষ্টা করুন।',
+                'otp' => __t('কোডটি সঠিক নয় অথবা মেয়াদ শেষ হয়েছে। নতুন কোড চেয়ে আবার চেষ্টা করুন।'),
             ]);
         }
 

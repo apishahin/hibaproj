@@ -36,27 +36,27 @@ class HomepageController extends Controller
         }
 
         return view('admin.homepage', [
-            'title' => 'হোমপেজ — হীবা',
+            'title' => __t('হোমপেজ — হীবা'),
             'activeNav' => 'admin.homepage',
             'layouts' => $layouts,
             'active' => HomeLayouts::current(),
             'heroFields' => [
-                'home.impact_badge' => 'ইমপ্যাক্ট হিরোর ব্যাজ',
-                'home.impact_title' => 'ইমপ্যাক্ট হিরোর শিরোনাম',
-                'home.impact_body' => 'ইমপ্যাক্ট হিরোর বর্ণনা',
-                'home.cta_title' => 'শেষ আবেদনের শিরোনাম',
-                'home.cta_body' => 'শেষ আবেদনের বর্ণনা',
-                'home.recommended_note' => 'গ্রিডের ছোট নোট',
+                'home.impact_badge' => __t('ইমপ্যাক্ট হিরোর ব্যাজ'),
+                'home.impact_title' => __t('ইমপ্যাক্ট হিরোর শিরোনাম'),
+                'home.impact_body' => __t('ইমপ্যাক্ট হিরোর বর্ণনা'),
+                'home.cta_title' => __t('শেষ আবেদনের শিরোনাম'),
+                'home.cta_body' => __t('শেষ আবেদনের বর্ণনা'),
+                'home.recommended_note' => __t('গ্রিডের ছোট নোট'),
             ],
             'themes' => \App\Support\Theme::PRESETS,
             // hibav2 (civic) হোমের হিরো-লেখা — admin থেকে সম্পাদনাযোগ্য
             'civicFields' => [
-                'home.civic.eyebrow' => ['label' => 'উপরের ছোট লেবেল (eyebrow)'],
-                'home.civic.title' => ['label' => 'মূল শিরোনাম', 'wide' => true],
-                'home.civic.subtitle' => ['label' => 'উপ-শিরোনাম', 'wide' => true],
-                'home.civic.body' => ['label' => 'বর্ণনা', 'rows' => 3, 'wide' => true],
-                'home.civic.cta_title' => ['label' => 'শেষের আহ্বানের শিরোনাম', 'wide' => true],
-                'home.civic.cta_body' => ['label' => 'শেষের আহ্বানের বর্ণনা', 'rows' => 2, 'wide' => true],
+                'home.civic.eyebrow' => ['label' => __t('উপরের ছোট লেবেল (eyebrow)')],
+                'home.civic.title' => ['label' => __t('মূল শিরোনাম'), 'wide' => true],
+                'home.civic.subtitle' => ['label' => __t('উপ-শিরোনাম'), 'wide' => true],
+                'home.civic.body' => ['label' => __t('বর্ণনা'), 'rows' => 3, 'wide' => true],
+                'home.civic.cta_title' => ['label' => __t('শেষের আহ্বানের শিরোনাম'), 'wide' => true],
+                'home.civic.cta_body' => ['label' => __t('শেষের আহ্বানের বর্ণনা'), 'rows' => 2, 'wide' => true],
             ],
         ]);
     }
@@ -68,7 +68,7 @@ class HomepageController extends Controller
         Settings::put('home.layout', $data['layout'], 'home');
         AuditLog::record('home.layout', $request->user()->id, null, null, ['layout' => $data['layout']]);
 
-        return redirect('/admin/homepage')->with('status', 'হোম লেআউট বদলানো হয়েছে — সাইটে এখনই কার্যকর।');
+        return redirect('/admin/homepage')->with('status', __t('হোম লেআউট বদলানো হয়েছে — সাইটে এখনই কার্যকর।'));
     }
 
     /** একটি লেআউটের সেকশন ক্রম ও দৃশ্যমানতা */
@@ -115,6 +115,6 @@ class HomepageController extends Controller
         }
         AuditLog::record('home.texts', $request->user()->id);
 
-        return redirect('/admin/homepage')->with('status', 'হোমপেজের লেখা সংরক্ষিত হয়েছে।');
+        return redirect('/admin/homepage')->with('status', __t('হোমপেজের লেখা সংরক্ষিত হয়েছে।'));
     }
 }

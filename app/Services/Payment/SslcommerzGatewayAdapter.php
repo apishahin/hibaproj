@@ -22,10 +22,10 @@ class SslcommerzGatewayAdapter implements PaymentGateway
             'fail_url' => $callback.'&ssl_status=fail',
             'cancel_url' => $callback.'&ssl_status=cancel',
             'ipn_url' => settings('payment.sslcz_callback_url') ?: url('/payment/sslcommerz/callback'),
-            'cus_name' => $donor?->name ?? 'হীবা দাতা',
+            'cus_name' => $donor?->name ?? __t('হীবা দাতা'),
             'cus_email' => $donor?->email ?? 'donor@hiba.test',
             'cus_phone' => $donor?->phone ?? '01700000000',
-            'cus_add1' => 'ঢাকা',
+            'cus_add1' => __t('ঢাকা'),
             'cus_city' => 'Dhaka',
             'cus_country' => 'Bangladesh',
             'value_a' => $donation->reference,
@@ -43,12 +43,12 @@ class SslcommerzGatewayAdapter implements PaymentGateway
         $status = strtolower((string) ($payload['ssl_status'] ?? $payload['status'] ?? ''));
 
         if (! in_array($status, ['success', 'valid', 'validated'], true)) {
-            return new PaymentResult(false, null, 'SSLCommerz পেমেন্ট সম্পন্ন হয়নি ('.$status.').', $payload, 'failed');
+            return new PaymentResult(false, null, __t('SSLCommerz পেমেন্ট সম্পন্ন হয়নি (').$status.').', $payload, 'failed');
         }
 
         $valId = (string) ($payload['val_id'] ?? '');
         if (blank($valId) || ! $this->gateway->validate($valId)) {
-            return new PaymentResult(false, null, 'SSLCommerz যাচাই ব্যর্থ হয়েছে।', $payload, 'failed');
+            return new PaymentResult(false, null, __t('SSLCommerz যাচাই ব্যর্থ হয়েছে।'), $payload, 'failed');
         }
 
         return PaymentResult::ok((string) ($payload['bank_tran_id'] ?? $payload['tran_id'] ?? $valId), $payload);

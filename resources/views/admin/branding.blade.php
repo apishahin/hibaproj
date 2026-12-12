@@ -4,7 +4,7 @@
   <div class="space-y-6">
     <div class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex gap-3">
       <span class="material-symbols-outlined text-primary">palette</span>
-      <p class="font-body text-body-sm text-on-surface-variant">সব রঙ DESIGN.md থেকেই আসে — পরিবর্তন করতে <code>resources/css/app.css</code> এর <code>@theme</code> ব্লক সম্পাদনা করুন। নিচে বর্তমান pallet দেখানো হচ্ছে।</p>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সব রঙ DESIGN.md থেকেই আসে — পরিবর্তন করতে') }} <code>resources/css/app.css</code> {{ __t('এর') }} <code>@theme</code> {{ __t('ব্লক সম্পাদনা করুন। নিচে বর্তমান pallet দেখানো হচ্ছে।') }}</p>
     </div>
 
     <section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">

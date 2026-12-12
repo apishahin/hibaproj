@@ -23,6 +23,7 @@ class User extends Authenticatable
         'karma_points', 'trust_tier', 'is_verified', 'nid_verified_at', 'hub_verified_at',
         'preferred_intent', 'onboarding_completed', 'onboarding_completed_at',
         'show_phone', 'status', 'suspend_reason', 'is_flagged',
+        'bio', 'lat', 'lng',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -39,6 +40,9 @@ class User extends Authenticatable
             'onboarding_completed' => 'boolean',
             'show_phone' => 'boolean',
             'is_flagged' => 'boolean',
+            'password_set' => 'boolean',
+            'lat' => 'float',
+            'lng' => 'float',
             'karma_points' => 'integer',
         ];
     }
@@ -126,9 +130,9 @@ class User extends Authenticatable
     public function trustLabel(): string
     {
         return match ($this->trust_tier) {
-            'trusted' => 'বিশ্বস্ত',
-            'verified' => 'যাচাইকৃত',
-            default => 'নতুন সদস্য',
+            'trusted' => __t('বিশ্বস্ত'),
+            'verified' => __t('যাচাইকৃত'),
+            default => __t('নতুন সদস্য'),
         };
     }
 
@@ -162,7 +166,21 @@ class User extends Authenticatable
     {
         $n = $this->giftsGivenCount();
 
-        return $n >= 10 ? 'স্বর্ণ দাতা' : ($n >= 5 ? 'রুপা দাতা' : ($n >= 3 ? 'নিয়মিত দাতা' : null));
+        return $n >= 10 ? __t('স্বর্ণ দাতা') : ($n >= 5 ? __t('রুপা দাতা') : ($n >= 3 ? __t('নিয়মিত দাতা') : null));
+    }
+
+    /**
+     * v17 — OTP/Google দিয়ে তৈরি অ্যাকাউন্টে পাসওয়ার্ড সেট করা নেই।
+     * এমন সদস্য প্রোফাইল থেকে "বর্তমান পাসওয়ার্ড" ছাড়াই পাসওয়ার্ড বসাতে পারবে।
+     */
+    public function needsPassword(): bool
+    {
+        // DB-তে কলাম না থাকলে (পুরোনো ইনস্টল) পাসওয়ার্ড আছে ধরেই নিই
+        if (! array_key_exists('password_set', $this->getAttributes())) {
+            return false;
+        }
+
+        return ! (bool) $this->password_set;
     }
 
     /** v16 — এই দাতার সব উপহারে পাওয়া মোট দোয়া */
@@ -187,20 +205,13 @@ class User extends Authenticatable
      * অ্যাভাটার — अपলোড থাকলে সেটি, নাহলে নিজেরাই আঁকা SVG data-URI।
      * (v16) বাইরের সার্ভিস (ui-avatars) বাদ — অফলাইনেও কাজ করে, বাংলা আদ্যক্ষর ঠিক দেখায়।
      */
-    public function avatarUrl(): string
+    /**
+     * v22 — ব্যবহারকারীর ছবি থাকলে তার ঠিকানা, নাহলে null।
+     * আগে নামের আদ্যক্ষর দিয়ে SVG বানানো হতো; এখন ছবি না থাকলে
+     * ভিউ-এ সাধারণ “ব্যক্তি” আইকন দেখানো হয় (ব্যবহারকারীর নির্দেশ)।
+     */
+    public function avatarUrl(): ?string
     {
-        if ($this->avatar_path) {
-            return url('storage/' . $this->avatar_path);
-        }
-
-        $initials = $this->initials() ?: 'হি';
-        $bg = setting('theme.primary', '#005846');
-        $fg = setting('theme.on_primary', '#ffffff');
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">'
-            . '<rect width="96" height="96" rx="48" fill="' . e($bg) . '"/>'
-            . '<text x="48" y="62" text-anchor="middle" font-family="Noto Sans Bengali, Hind Siliguri, sans-serif" '
-            . 'font-size="36" font-weight="600" fill="' . e($fg) . '">' . e(mb_substr($initials, 0, 2)) . '</text></svg>';
-
-        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+        return $this->avatar_path ? url('storage/'.$this->avatar_path) : null;
     }
 }

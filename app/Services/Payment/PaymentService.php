@@ -18,6 +18,7 @@ class PaymentService
         private DemoGateway $demo,
         private BkashGateway $bkash,
         private SslcommerzGateway $sslcommerz,
+        private UddoktapayGateway $uddoktapay,
     ) {}
 
     public function gatewayFor(string $name): PaymentGateway
@@ -35,10 +36,14 @@ class PaymentService
         return match ($name) {
             'bkash' => $this->bkash->enabled()
                 ? new BkashGatewayAdapter($this->bkash)
-                : throw new \RuntimeException('bKash চালু নেই — অ্যাডমিন প্যানেল → সেটিংস → পেমেন্ট API থেকে ক্রেডেনশিয়াল দিন।'),
+                : throw new \RuntimeException(__t('bKash চালু নেই — অ্যাডমিন প্যানেল → সেটিংস → পেমেন্ট API থেকে ক্রেডেনশিয়াল দিন।')),
+            // v23 — UddoktaPay: bKash / Nagad / Rocket / Upay / ব্যাংক একসাথে
+            'uddoktapay' => $this->uddoktapay->enabled()
+                ? new UddoktapayGatewayAdapter($this->uddoktapay)
+                : throw new PaymentException(__t('UddoktaPay চালু নেই — অ্যাডমিন প্যানেল → সেটিংস → পেমেন্ট API থেকে API key ও Base URL দিন।')),
             'sslcommerz' => $this->sslcommerz->enabled()
                 ? new SslcommerzGatewayAdapter($this->sslcommerz)
-                : throw new \RuntimeException('SSLCommerz চালু নেই — অ্যাডমিন প্যানেল → সেটিংস → পেমেন্ট API থেকে Store ID ও Password দিন।'),
+                : throw new \RuntimeException(__t('SSLCommerz চালু নেই — অ্যাডমিন প্যানেল → সেটিংস → পেমেন্ট API থেকে Store ID ও Password দিন।')),
             default => $this->demo,
         };
     }
@@ -84,7 +89,7 @@ class PaymentService
         if ($result->success) {
             $this->markCompleted($donation, $result);
         } else {
-            $this->markFailed($donation, $result->message ?? 'পেমেন্ট ব্যর্থ হয়েছে');
+            $this->markFailed($donation, $result->message ?? __t('পেমেন্ট ব্যর্থ হয়েছে'));
         }
 
         // ইভেন্ট রেকর্ডটি ব্যবহার হয়েছে — ডুপ্লিকেট ধরা পড়লে কিছুই বদলায় না

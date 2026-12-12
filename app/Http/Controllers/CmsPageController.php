@@ -11,7 +11,7 @@ class CmsPageController extends Controller
         abort_unless($page->is_published, 404);
 
         return view('public.cms-page', [
-            'title' => ($page->meta_title ?: $page->title_bn).' — হীবা',
+            'title' => ($page->meta_title ?: $page->title_bn).__t(' — হীবা'),
             'activeNav' => 'cms',
             'page' => $page,
         ]);

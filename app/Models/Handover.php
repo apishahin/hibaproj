@@ -174,7 +174,7 @@ class Handover extends Model
 
     public function statusLabel(): string
     {
-        return self::STATUSES[$this->status] ?? $this->status;
+        return __t(self::STATUSES[$this->status] ?? $this->status);
     }
 
     public function isOpen(): bool
@@ -185,5 +185,50 @@ class Handover extends Model
     public function forUser(User $user): bool
     {
         return in_array($user->id, [$this->donor_id, $this->recipient_id, $this->mediator_id], true);
+    }
+
+    /* ---------- v22: চ্যাটের অপঠিত বার্তা ---------- */
+
+    public function reads()
+    {
+        return $this->hasMany(HandoverRead::class);
+    }
+
+    /** এই সদস্য এই হস্তান্তরের যতগুলো বার্তা পড়েননি */
+    public function unreadCountFor(?User $user): int
+    {
+        if (! $user) {
+            return 0;
+        }
+
+        $lastRead = $this->relationLoaded('reads')
+            ? (int) ($this->reads->firstWhere('user_id', $user->id)?->last_read_message_id ?? 0)
+            : (int) ($this->reads()->where('user_id', $user->id)->value('last_read_message_id') ?? 0);
+
+        // ইনবক্সে withCount দিয়ে হিসাব দেওয়া থাকলে সেটাই ব্যবহার করি (N+1 এড়াতে)
+        if (array_key_exists('unread_messages_count', $this->attributes)) {
+            return (int) $this->attributes['unread_messages_count'];
+        }
+
+        return $this->messages()
+            ->where('sender_id', '!=', $user->id)
+            ->where('id', '>', $lastRead)
+            ->count();
+    }
+
+    /** সর্বশেষ বার্তা (ইনবক্সের প্রিভিউয়ের জন্য) */
+    public function lastMessage()
+    {
+        return $this->hasOne(HandoverMessage::class)->latestOfMany();
+    }
+
+    /** কে আমার বার্তা পড়েছে — ইনবক্সে “পড়া হয়েছে” দেখাতে */
+    public function partnerOf(?User $user): ?User
+    {
+        if (! $user) {
+            return null;
+        }
+
+        return $this->donor_id === $user->id ? $this->recipient : $this->donor;
     }
 }

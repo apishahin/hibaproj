@@ -1,0 +1,239 @@
+@extends('layouts.public')
+
+@section('content')
+<div class="shell py-5 sm:py-8 space-y-4">
+
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="space-y-1">
+      <nav class="flex items-center gap-1 font-body text-bilingual-hint text-on-surface-variant" aria-label="ব্রেডক্রাম্ব">
+        <a href="{{ route('home') }}" class="hover:text-primary">হোম</a>
+        <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+        <span class="text-on-surface">ম্যাপ</span>
+      </nav>
+      <h1 class="font-headline text-headline-md text-on-surface font-bold">ম্যাপে উপহার</h1>
+      <p class="font-body text-body-sm text-on-surface-variant">
+        {{ \App\Support\Locale::number(count($points)) }}টি উপহার ও {{ \App\Support\Locale::number(count($hubs)) }}টি সেফ হাব ম্যাপে।
+        পিনে চাপ দিলে বিস্তারিত দেখাবে — দূরত্ব জানতে “আমার অবস্থান” চাপুন।
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ route('listings.explore') }}"
+         class="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-4 py-2.5 font-label text-label-md hover:bg-surface-container">
+        <span class="material-symbols-outlined text-[18px]">grid_view</span> তালিকায় দেখুন
+      </a>
+      <button type="button" data-map-locate
+              class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-on-primary px-4 py-2.5 font-label text-label-lg hover:bg-primary-hover">
+        <span class="material-symbols-outlined text-[18px]">my_location</span> আমার অবস্থান
+      </button>
+    </div>
+  </div>
+
+  <div class="rounded-2xl border border-outline-variant overflow-hidden bg-surface-container-low">
+    <div id="hiba-map"
+         class="relative w-full h-[68vh] min-h-[420px] touch-none select-none cursor-grab"
+         data-points="{{ json_encode($points, JSON_UNESCAPED_UNICODE) }}"
+         data-hubs="{{ json_encode($hubs, JSON_UNESCAPED_UNICODE) }}"
+         data-user-lat="{{ $userLat }}"
+         data-user-lng="{{ $userLng }}">
+      <div class="absolute inset-0 bg-surface-container" data-map-canvas></div>
+
+      {{-- নিয়ন্ত্রণ --}}
+      <div class="absolute top-3 right-3 flex flex-col gap-1.5 z-20">
+        <button type="button" data-map-zoom="1" aria-label="জুম বাড়ান"
+                class="w-10 h-10 rounded-lg bg-surface-container-lowest border border-outline-variant shadow font-label text-label-lg hover:bg-surface-container">＋</button>
+        <button type="button" data-map-zoom="-1" aria-label="জুম কমান"
+                class="w-10 h-10 rounded-lg bg-surface-container-lowest border border-outline-variant shadow font-label text-label-lg hover:bg-surface-container">−</button>
+      </div>
+
+      <div class="absolute bottom-2 left-2 z-20 rounded-lg bg-surface-container-lowest/90 border border-outline-variant px-2 py-1 font-body text-[11px] text-on-surface-variant">
+        © OpenStreetMap অবদানকারী
+      </div>
+
+      {{-- ক্লিক করা পিনের কার্ড --}}
+      <div data-map-card class="hidden absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 z-20 rounded-xl bg-surface-container-lowest border border-outline-variant shadow-lg p-3 space-y-2"></div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 font-body text-body-sm text-on-surface-variant">
+    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-primary inline-block"></span> উপহার</span>
+    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-secondary inline-block"></span> সেফ হাব</span>
+    <span id="hiba-map-count" class="text-on-surface-variant"></span>
+  </div>
+</div>
+@endsection
+
+@push('scripts')
+<script>
+(() => {
+  const el = document.getElementById('hiba-map');
+  if (!el) return;
+
+  const listings = JSON.parse(el.dataset.points || '[]');
+  const hubs = JSON.parse(el.dataset.hubs || '[]');
+  const canvas = el.querySelector('[data-map-canvas]');
+  const card = el.querySelector('[data-map-card]');
+  const countEl = document.getElementById('hiba-map-count');
+
+  const TILE = 256;
+  // শুরুতে বাংলাদেশের মাঝখানে
+  let center = { lat: parseFloat(el.dataset.userLat) || 23.8103, lng: parseFloat(el.dataset.userLng) || 90.4125 };
+  let zoom = 8;
+
+  const proj = (lat, lng, z) => {
+    const scale = TILE * Math.pow(2, z);
+    const x = (lng + 180) / 360 * scale;
+    const s = Math.sin(lat * Math.PI / 180);
+    const y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale;
+    return { x, y };
+  };
+
+  const unproj = (x, y, z) => {
+    const scale = TILE * Math.pow(2, z);
+    const lng = x / scale * 360 - 180;
+    const n = Math.PI - 2 * Math.PI * y / scale;
+    const lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    return { lat, lng };
+  };
+
+  function render() {
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const c = proj(center.lat, center.lng, zoom);
+    const originX = c.x - w / 2;
+    const originY = c.y - h / 2;
+
+    canvas.innerHTML = '';
+
+    // টাইল (ইন্টারনেট না থাকলে খালি থেকে যাবে — পিন তবু দেখা যাবে)
+    const max = Math.pow(2, zoom);
+    const x0 = Math.floor(originX / TILE);
+    const x1 = Math.floor((originX + w) / TILE);
+    const y0 = Math.floor(originY / TILE);
+    const y1 = Math.floor((originY + h) / TILE);
+
+    for (let x = x0; x <= x1; x++) {
+      for (let y = y0; y <= y1; y++) {
+        if (y < 0 || y >= max) continue;
+        const tx = ((x % max) + max) % max;
+        const img = document.createElement('img');
+        img.src = `https://tile.openstreetmap.org/${zoom}/${tx}/${y}.png`;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.className = 'absolute pointer-events-none';
+        img.style.width = img.style.height = TILE + 'px';
+        img.style.left = (x * TILE - originX) + 'px';
+        img.style.top = (y * TILE - originY) + 'px';
+        img.onerror = () => { img.style.display = 'none'; };
+        canvas.appendChild(img);
+      }
+    }
+
+    const plot = (list, kind) => {
+      let visible = 0;
+      list.forEach((p) => {
+        const q = proj(p.lat, p.lng, zoom);
+        const left = q.x - originX;
+        const top = q.y - originY;
+        if (left < -40 || top < -40 || left > w + 40 || top > h + 40) return;
+        visible++;
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'absolute z-10 -translate-x-1/2 -translate-y-full rounded-full shadow-md border-2 border-white ' +
+          (kind === 'hub' ? 'bg-secondary' : 'bg-primary') + ' w-6 h-6 hover:scale-110 transition-transform';
+        pin.style.left = left + 'px';
+        pin.style.top = top + 'px';
+        pin.setAttribute('aria-label', p.title || p.name);
+        pin.addEventListener('click', (ev) => { ev.stopPropagation(); showCard(p, kind); });
+        canvas.appendChild(pin);
+      });
+      return visible;
+    };
+
+    const v1 = plot(listings, 'listing');
+    const v2 = plot(hubs, 'hub');
+    countEl.textContent = `এই দৃশ্যে ${v1}টি উপহার, ${v2}টি হাব · জুম ${zoom}`;
+  }
+
+  function showCard(p, kind) {
+    card.innerHTML = '';
+    const title = document.createElement('p');
+    title.className = 'font-label text-label-lg text-on-surface';
+    title.textContent = p.title || p.name;
+    const meta = document.createElement('p');
+    meta.className = 'font-body text-body-sm text-on-surface-variant';
+    meta.textContent = kind === 'hub'
+      ? (p.address || 'সেফ হাব')
+      : [p.category, p.district].filter(Boolean).join(' · ');
+    card.append(title, meta);
+
+    if (kind === 'listing') {
+      const a = document.createElement('a');
+      a.href = p.url;
+      a.className = 'inline-flex items-center gap-1.5 bg-primary text-on-primary rounded-lg px-3 py-2 font-label text-label-md';
+      a.innerHTML = '<span class="material-symbols-outlined text-[16px]">visibility</span> বিস্তারিত দেখুন';
+      card.appendChild(a);
+    }
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'absolute top-2 right-2 text-on-surface-variant hover:text-on-surface';
+    close.setAttribute('aria-label', 'বন্ধ');
+    close.innerHTML = '<span class="material-symbols-outlined text-[18px]">close</span>';
+    close.addEventListener('click', (e) => { e.stopPropagation(); card.classList.add('hidden'); });
+    card.appendChild(close);
+    card.classList.remove('hidden');
+  }
+
+  // ড্র্যাগ করে সরানো
+  let drag = null;
+  el.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a')) return;
+    drag = { x: e.clientX, y: e.clientY, center: { ...center } };
+    el.setPointerCapture(e.pointerId);
+    el.classList.add('cursor-grabbing');
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const c = proj(drag.center.lat, drag.center.lng, zoom);
+    const moved = unproj(c.x - (e.clientX - drag.x), c.y - (e.clientY - drag.y), zoom);
+    center = { lat: Math.max(-85, Math.min(85, moved.lat)), lng: moved.lng };
+    render();
+  });
+  const endDrag = () => { drag = null; el.classList.remove('cursor-grabbing'); };
+  el.addEventListener('pointerup', endDrag);
+  el.addEventListener('pointercancel', endDrag);
+
+  // জুম
+  el.querySelectorAll('[data-map-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      zoom = Math.max(5, Math.min(17, zoom + parseInt(btn.dataset.mapZoom, 10)));
+      render();
+    });
+  });
+
+  // স্ক্রল-জুম (শুধু Ctrl/⌘ চাপলে — পেজ স্ক্রল আটকাতে না)
+  el.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoom = Math.max(5, Math.min(17, zoom + (e.deltaY < 0 ? 1 : -1)));
+    render();
+  }, { passive: false });
+
+  // আমার অবস্থান — সম্মতি দিলে তবেই
+  document.querySelector('[data-map-locate]')?.addEventListener('click', () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+      center = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      zoom = 12;
+      render();
+      showCard({ title: 'আপনার অবস্থান', name: 'আপনার অবস্থান', address: '' }, 'hub');
+    }, () => {
+      window.hibaToast?.('অবস্থান পাওয়া যায়নি — ব্রাউজারের অনুমতি দেখুন।', true);
+    }, { timeout: 8000 });
+  });
+
+  window.addEventListener('resize', render);
+  render();
+})();
+</script>
+@endpush

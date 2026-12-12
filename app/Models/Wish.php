@@ -28,7 +28,16 @@ class Wish extends Model
 
     protected $casts = [
         'is_anonymous' => 'boolean',
+        'photos' => 'array',
     ];
+
+    /** v18 — চাওয়ার ছবি (নিরাপত্তার জন্য শুধুOwner/মডারেটর দেখেন) */
+    public function photoUrl(int $index = 0): ?string
+    {
+        $path = $this->thumb_path ?: ($this->photos[$index] ?? null);
+
+        return $path ? url('storage/' . $path) : null;
+    }
 
     public function requester(): BelongsTo
     {
@@ -52,11 +61,11 @@ class Wish extends Model
 
     public function urgencyLabel(): string
     {
-        return self::URGENCIES[$this->urgency] ?? $this->urgency;
+        return __t(self::URGENCIES[$this->urgency] ?? $this->urgency);
     }
 
     public function displayName(): string
     {
-        return $this->is_anonymous ? 'একজন শুভানুধ্যায়ী' : ($this->requester->name ?? 'একজন শুভানুধ্যায়ী');
+        return $this->is_anonymous ? __t('একজন শুভানুধ্যায়ী') : ($this->requester->name ?? __t('একজন শুভানুধ্যায়ী'));
     }
 }

@@ -12,7 +12,7 @@ class VolunteerController extends Controller
     public function create()
     {
         return view('public.volunteer-apply', [
-            'title' => 'স্বেচ্ছাসেবী / মধ্যস্থতাকারী আবেদন — হীবা',
+            'title' => __t('স্বেচ্ছাসেবী / মধ্যস্থতাকারী আবেদন — হীবা'),
             'activeNav' => 'volunteer.create',
             'divisions' => Division::orderBy('name_bn')->get(),
             'districts' => District::orderBy('name_bn')->get(),
@@ -40,6 +40,6 @@ class VolunteerController extends Controller
         ]);
 
         return redirect()->route('home')
-            ->with('status', 'আপনার আবেদন জমা হয়েছে। আমাদের দল ৩ কার্যদিবসের মধ্যে যোগাযোগ করবে।');
+            ->with('status', __t('আপনার আবেদন জমা হয়েছে। আমাদের দল ৩ কার্যদিবসের মধ্যে যোগাযোগ করবে।'));
     }
 }

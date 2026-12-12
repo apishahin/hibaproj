@@ -5,12 +5,12 @@
     {{-- কোন লেআউট এখন চালু --}}
     <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="font-headline text-title-md text-on-surface">হোমপেজ লেআউট</h2>
+        <h2 class="font-headline text-title-md text-on-surface">{{ __t('হোমপেজ লেআউট') }}</h2>
         <a href="{{ route('home') }}" target="_blank" class="font-label text-label-md text-primary inline-flex items-center gap-1">
-          <span class="material-symbols-outlined text-[16px]">open_in_new</span> সাইটে দেখুন
+          <span class="material-symbols-outlined text-[16px]">open_in_new</span> {{ __t('সাইটে দেখুন') }}
         </a>
       </div>
-      <p class="font-body text-body-sm text-on-surface-variant">তিনটি ভিন্ন ডিজাইন — এক ক্লিকে যেটি চালু করবেন, সাইটের হোমপেজ সেটিই হবে। প্রতিটির সেকশন আলাদাভাবে সাজানো যায়।</p>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ __t('তিনটি ভিন্ন ডিজাইন — এক ক্লিকে যেটি চালু করবেন, সাইটের হোমপেজ সেটিই হবে। প্রতিটির সেকশন আলাদাভাবে সাজানো যায়।') }}</p>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         @foreach ($layouts as $key => $info)
@@ -23,19 +23,19 @@
             @if (! empty($info['source']))
               <a href="{{ $info['source'] }}" target="_blank" rel="noopener"
                  class="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline">
-                <span class="material-symbols-outlined text-[14px]">code</span> সোর্স: github.com/apishahin/hibav2
+                <span class="material-symbols-outlined text-[14px]">code</span> {{ __t('সোর্স: github.com/apishahin/hibav2') }}
               </a>
             @endif
             @if ($key === $active)
               <span class="inline-flex items-center gap-1 rounded-full bg-primary text-on-primary px-3 py-1 font-label text-label-sm">
-                <span class="material-symbols-outlined text-[14px]">check_circle</span> এখন চালু
+                <span class="material-symbols-outlined text-[14px]">check_circle</span> {{ __t('এখন চালু') }}
               </span>
             @else
               <form method="POST" action="{{ url('/admin/homepage/activate') }}">
                 @csrf
                 <input type="hidden" name="layout" value="{{ $key }}">
                 <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface px-4 py-2 font-label text-label-md">
-                  <span class="material-symbols-outlined text-[16px]">toggle_on</span> এই লেআউট চালু করুন
+                  <span class="material-symbols-outlined text-[16px]">toggle_on</span> {{ __t('এই লেআউট চালু করুন') }}
                 </button>
               </form>
             @endif
@@ -49,9 +49,9 @@
       <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
-            <span class="material-symbols-outlined text-primary">diversity_3</span> হীবা v2 হিরোর লেখা
+            <span class="material-symbols-outlined text-primary">diversity_3</span> {{ __t('হীবা v2 হিরোর লেখা') }}
           </h2>
-          <span class="font-body text-body-sm text-on-surface-variant">খালি রাখলে ডিফল্ট লেখা দেখাবে</span>
+          <span class="font-body text-body-sm text-on-surface-variant">{{ __t('খালি রাখলে ডিফল্ট লেখা দেখাবে') }}</span>
         </div>
         <form method="POST" action="{{ url('/admin/homepage/texts') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           @csrf
@@ -67,7 +67,7 @@
           @endforeach
           <div class="sm:col-span-2 flex justify-end">
             <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-on-primary px-4 py-2 font-label text-label-md">
-              <span class="material-symbols-outlined text-[16px]">save</span> লেখা সংরক্ষণ করুন
+              <span class="material-symbols-outlined text-[16px]">save</span> {{ __t('লেখা সংরক্ষণ করুন') }}
             </button>
           </div>
         </form>
@@ -80,7 +80,7 @@
         <h3 class="font-headline text-title-sm text-on-surface flex items-center gap-2">
           <span class="material-symbols-outlined text-primary">{{ $info['icon'] }}</span>
           {{ $info['label'] }} — সেকশন
-          @if ($key === $active)<span class="text-primary font-label text-label-sm">(চালু)</span>@endif
+          @if ($key === $active)<span class="text-primary font-label text-label-sm">{{ __t('(চালু)') }}</span>@endif
         </h3>
         <form method="POST" action="{{ url('/admin/homepage/sections/' . $key) }}" class="space-y-2">
           @csrf
@@ -90,14 +90,14 @@
                      class="w-4 h-4 rounded border-outline text-primary">
               <span class="font-label text-label-md text-on-surface flex-1">{{ $section['label'] }}</span>
               <label class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1">
-                ক্রম
+                {{ __t('ক্রম') }}
                 <input type="number" name="sections[{{ $section['key'] }}][order]" value="{{ $section['order'] }}" min="0" max="99"
                        class="w-16 rounded border border-outline-variant px-2 py-1 font-body text-body-sm">
               </label>
             </div>
           @endforeach
           <button type="submit" class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-            <span class="material-symbols-outlined text-[18px]">save</span> সংরক্ষণ করুন
+            <span class="material-symbols-outlined text-[18px]">save</span> {{ __t('সংরক্ষণ করুন') }}
           </button>
         </form>
       </section>
@@ -105,8 +105,8 @@
 
     {{-- হিরো ও CTA-র লেখা --}}
     <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
-      <h2 class="font-headline text-title-md text-on-surface">হোমপেজের লেখা</h2>
-      <p class="font-body text-body-sm text-on-surface-variant">খালি রাখলে ডিফল্ট লেখা দেখাবে — সব লেআউটেই কার্যকর।</p>
+      <h2 class="font-headline text-title-md text-on-surface">{{ __t('হোমপেজের লেখা') }}</h2>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ __t('খালি রাখলে ডিফল্ট লেখা দেখাবে — সব লেআউটেই কার্যকর।') }}</p>
       <form method="POST" action="{{ url('/admin/homepage/texts') }}" class="space-y-3">
         @csrf
         @foreach ($heroFields as $fieldKey => $label)
@@ -119,7 +119,7 @@
           </div>
         @endforeach
         <button type="submit" class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-          <span class="material-symbols-outlined text-[18px]">save</span> সংরক্ষণ করুন
+          <span class="material-symbols-outlined text-[18px]">save</span> {{ __t('সংরক্ষণ করুন') }}
         </button>
       </form>
     </section>

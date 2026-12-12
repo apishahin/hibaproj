@@ -43,6 +43,12 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/explore', [ListingController::class, 'explore'])->name('listings.explore');
 
 // পেমেন্ট গেটওয়ের ওয়েবহুক/কলব্যাক — লগইন ছাড়াই (গেটওয়ে নিজেই কল করে)
+/* v23 — UddoktaPay: বাতিল ফেরত ও IPN (ওয়েবহুক) */
+Route::get('/payment/uddoktapay/cancel/{reference}', [PaymentController::class, 'uddoktapayCancel'])
+    ->name('payment.uddoktapay.cancel');
+Route::post('/payment/uddoktapay/ipn', [PaymentController::class, 'uddoktapayIpn'])
+    ->name('payment.uddoktapay.ipn');
+
 Route::match(['get', 'post'], '/payment/{gateway}/callback', [PaymentController::class, 'callback'])
     ->whereIn('gateway', ['bkash', 'sslcommerz'])
     ->name('payment.callback');
@@ -90,6 +96,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordController::class, 'reset'])->name('password.update');
 });
 
+/* v17 — Google লগইনের পরে মোবাইল যাচাই (লগইন করা অবস্থায়) */
+Route::middleware('auth')->group(function () {
+    Route::get('/login/otp/verify-phone', [\App\Http\Controllers\Auth\OtpLoginController::class, 'verifyPhoneForm'])->name('otp.verify.phone');
+    Route::post('/login/otp/verify-phone', [\App\Http\Controllers\Auth\OtpLoginController::class, 'sendVerifyPhone'])->name('otp.verify.phone.send');
+});
+
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
 /*
@@ -119,6 +131,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/donate', [DonationController::class, 'create'])->name('donations.create');
     Route::post('/donate', [DonationController::class, 'store'])->name('donations.store');
     Route::get('/donations/{donation:reference}', [DonationController::class, 'show'])->name('donations.show');
+    /* v23 — অনুদান ফেরতের আবেদন (সদস্য নিজে) */
+    Route::post('/donations/{donation:reference}/refund', [DonationController::class, 'requestRefund'])->name('donations.refund.store');
 
     // পেমেন্ট (ডেমো/স্যান্ডবক্স + ভবিষ্যতের লাইভ গেটওয়ে)
     Route::get('/payment/{donation:reference}/start', [PaymentController::class, 'start'])->name('payments.start');
@@ -141,13 +155,25 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/settings/profile', [ProfileController::class, 'edit'])->name('settings.profile');
     Route::put('/settings/profile', [ProfileController::class, 'update'])->name('settings.profile.update');
+    Route::post('/settings/profile/photo', [ProfileController::class, 'updatePhoto'])->name('settings.profile.photo');
+    Route::delete('/settings/profile/photo', [ProfileController::class, 'destroyPhoto'])->name('settings.profile.photo.destroy');
     Route::put('/settings/password', [ProfileController::class, 'updatePassword'])->name('settings.password.update');
+    Route::put('/settings/password/set', [ProfileController::class, 'setPassword'])->name('settings.password.set');
+
+    /* v20 — নিজের অ্যাকাউন্ট মুছে ফেলা (ডাটা-সুরক্ষা) */
+    Route::delete('/settings/account', [ProfileController::class, 'destroy'])->name('settings.account.destroy');
+
+    /* v22 — বার্তা কেন্দ্র: সব চ্যাট এক জায়গায় + অপঠিত সংখ্যা */
+    Route::get('/messages', [\App\Http\Controllers\MessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/unread', [\App\Http\Controllers\MessageController::class, 'unread'])->name('messages.unread');
+    Route::post('/handovers/{handover}/messages/read', [\App\Http\Controllers\MessageController::class, 'markRead'])->name('handovers.messages.read');
 
     Route::get('/handovers', [HandoverController::class, 'index'])->name('handovers.index');
     Route::get('/handovers/{handover}', [HandoverController::class, 'show'])->name('handovers.show');
     Route::post('/handovers/{handover}/accept', [HandoverController::class, 'accept'])->name('handovers.accept');
     Route::post('/handovers/{handover}/schedule', [HandoverController::class, 'schedule'])->name('handovers.schedule');
     Route::post('/handovers/{handover}/messages', [HandoverController::class, 'message'])->name('handovers.message');
+    Route::get('/handovers/{handover}/messages', [HandoverController::class, 'messages'])->name('handovers.messages.feed');
     Route::get('/handovers/{handover}/pin', [HandoverController::class, 'pinForm'])->name('handovers.pin');
     Route::post('/handovers/{handover}/pin', [HandoverController::class, 'verifyPin'])->name('handovers.pin.verify');
 
@@ -176,6 +202,40 @@ Route::prefix('location')->name('location.')->controller(\App\Http\Controllers\L
 Route::get('/gifts/{listing}', [ListingController::class, 'show'])->name('listings.show');
 
 /* SEO — sitemap ও robots (অ্যাডমিন-নিয়ন্ত্রিত) */
+/* v21 — অ্যাপ (PWA): অফলাইন পাতা ও ম্যানিফেস্ট (স্ট্যাটিক ফাইল, তাই public/) */
+Route::get('/offline', fn () => view('public.offline', ['title' => 'অফলাইন — হীবা']))->name('offline');
+/*
+ | v21 — ছবির ফলব্যাক:
+ | যদি সার্ভারে `php artisan storage:link` চালানো না থাকে, তবে /storage/... ফাইলটি
+ | ওয়েব সার্ভার না পেলেও এখান থেকে সরাসরি পাঠানো হবে (শুধু storage/app/public-এর ভেতরের ফাইল)।
+ */
+Route::get('/storage/{path}', function (string $path) {
+    $root = realpath(storage_path('app/public'));
+    $file = realpath(storage_path('app/public/'.$path));
+
+    abort_unless($root && $file && str_starts_with($file, $root) && is_file($file), 404);
+
+    return response()->file($file, ['Cache-Control' => 'public, max-age=604800']);
+})->where('path', '.*')->name('media.fallback');
+
+Route::get('/manifest.webmanifest', function () {
+    $path = public_path('manifest.webmanifest');
+    abort_unless(is_file($path), 404);
+
+    $json = json_decode(file_get_contents($path), true) ?: [];
+    // অ্যাডমিনের থিম রঙ ও সাইটের নাম ম্যানিফেস্টে বসাই
+    $json['name'] = setting('site.name', 'হীবা').' — প্রতিবেশী সহযোগিতা';
+    $json['short_name'] = setting('site.short_name', 'হীবা');
+    $json['theme_color'] = setting('pwa.theme_color') ?: setting('theme.primary', '#005846');
+    $json['background_color'] = setting('theme.surface', '#f9f9ff');
+
+    return response()->json($json, 200, ['Content-Type' => 'application/manifest+json; charset=UTF-8']);
+})->name('pwa.manifest');
+
+/* v20 — ম্যাপে উপহার (কোনো বাইরের API key ছাড়াই) */
+Route::get('/map', [\App\Http\Controllers\MapController::class, 'index'])->name('map');
+Route::get('/map/data', [\App\Http\Controllers\MapController::class, 'data'])->name('map.data');
+
 Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('seo.robots');
 
@@ -245,10 +305,23 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::post('/volunteer-applications/{application}/reject', [AdminController::class, 'rejectApplication'])->name('applications.reject');
     Route::get('/donations', [AdminController::class, 'donations'])->name('donations');
     Route::post('/donations/{donation}/verify', [AdminController::class, 'verifyDonation'])->name('donations.verify');
+    /* v23 — রিফান্ড: তৈরি / অনুমোদন / বাতিল */
+    Route::post('/donations/{donation}/refund', [AdminController::class, 'storeRefund'])->name('donations.refund');
+    Route::post('/refunds/{refund}/approve', [AdminController::class, 'approveRefund'])->name('refunds.approve');
+    Route::post('/refunds/{refund}/reject', [AdminController::class, 'rejectRefund'])->name('refunds.reject');
     Route::get('/partners', [AdminController::class, 'partners'])->name('partners');
     Route::get('/cms', [AdminController::class, 'cms'])->name('cms');
     Route::get('/categories', [AdminController::class, 'categories'])->name('categories');
     Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
+    /* v21 — সেফ হাব ব্যবস্থাপনা (যোগ/সম্পাদনা/চালু-বন্ধ) */
+    Route::get('/hubs', [\App\Http\Controllers\Admin\SafeHubAdminController::class, 'index'])->name('hubs');
+    Route::get('/hubs/create', [\App\Http\Controllers\Admin\SafeHubAdminController::class, 'edit'])->name('hubs.create');
+    Route::get('/hubs/{hub}/edit', [\App\Http\Controllers\Admin\SafeHubAdminController::class, 'edit'])->name('hubs.edit');
+    // নোট: {hub} রুট-মডেল বাইন্ডিং slug দিয়ে হয়, তাই id-ও সমর্থন করি
+
+    Route::post('/hubs/{hub?}', [\App\Http\Controllers\Admin\SafeHubAdminController::class, 'store'])->name('hubs.store');
+    Route::post('/hubs/{hub}/toggle', [\App\Http\Controllers\Admin\SafeHubAdminController::class, 'toggle'])->name('hubs.toggle');
+
     Route::get('/locations', [AdminController::class, 'locations'])->name('locations');
     Route::get('/locations/manage', [LocationController::class, 'index'])->name('locations.manage');
     Route::post('/locations', [LocationController::class, 'store'])->name('locations.store');
@@ -259,16 +332,26 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/pages-ads', [AdminController::class, 'pagesAds'])->name('pages-ads');
     Route::get('/branding', [AdminController::class, 'branding'])->name('branding');
     Route::get('/api-access', [AdminController::class, 'apiAccess'])->name('api-access');
-    Route::get('/settings/login', [AdminController::class, 'settingsLogin'])->name('settings.login');
-    Route::get('/settings/mail', [AdminController::class, 'settingsMail'])->name('settings.mail');
-    Route::get('/settings/storage', [AdminController::class, 'settingsStorage'])->name('settings.storage');
+    Route::get('/settings/login', fn () => redirect()->to(url('/admin/settings/auth')))->name('settings.login');
+    // v19 — মেইল সেটিংস এখন সেটিংসের আসল ট্যাব: /admin/settings/mail (নিচের {group} রুটে)
+    // পুরোনো আলাদা রুট আর নেই — একই পথে দুই রুট থাকলে redirect লুপ হতো।
+    Route::get('/settings/storage', fn () => redirect()->to(url('/admin/maintenance/storage')))->name('settings.storage');
     Route::get('/settings/system', [AdminController::class, 'settingsSystem'])->name('settings.system');
 
     /* v16 — ব্যাকআপ / রিস্টোর / ক্যাশে পরিষ্কার */
+    /* v20 — এক্সেল/CSV রপ্তানি */
+    Route::get('/export', [\App\Http\Controllers\Admin\ExportController::class, 'index'])->name('export.index');
+    Route::get('/export/{dataset}', [\App\Http\Controllers\Admin\ExportController::class, 'export'])
+        ->where('dataset', '[a-z_]+')->name('export.download');
+
     Route::get('/maintenance', [\App\Http\Controllers\Admin\MaintenanceController::class, 'index'])->name('maintenance');
     Route::post('/maintenance/backup', [\App\Http\Controllers\Admin\MaintenanceController::class, 'create'])->name('maintenance.backup');
     Route::get('/maintenance/download/{name}', [\App\Http\Controllers\Admin\MaintenanceController::class, 'download'])->name('maintenance.download');
     Route::post('/maintenance/restore', [\App\Http\Controllers\Admin\MaintenanceController::class, 'restore'])->name('maintenance.restore');
+    Route::get('/maintenance/storage', [\App\Http\Controllers\Admin\MaintenanceController::class, 'storage'])->name('maintenance.storage');
+    Route::post('/maintenance/storage/recompress', [\App\Http\Controllers\Admin\MaintenanceController::class, 'recompress'])->name('maintenance.recompress');
+    Route::post('/maintenance/test-mail', [\App\Http\Controllers\Admin\MaintenanceController::class, 'testMail'])->name('maintenance.test-mail');
+    Route::post('/maintenance/test-sms', [\App\Http\Controllers\Admin\MaintenanceController::class, 'testSms'])->name('maintenance.test-sms');
     Route::post('/maintenance/clear-cache', [\App\Http\Controllers\Admin\MaintenanceController::class, 'clearCache'])->name('maintenance.cache');
     Route::delete('/maintenance/{name}', [\App\Http\Controllers\Admin\MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
 
@@ -288,6 +371,7 @@ Route::middleware('auth:sanctum')->prefix('api/v1')->name('api.')->group(functio
     Route::get('/me', [ApiController::class, 'me'])->name('me');
     Route::get('/listings', [ApiController::class, 'listings'])->name('listings');
     Route::get('/listings/{id}', [ApiController::class, 'listing'])->name('listing');
+    Route::post('/listings', [ApiController::class, 'storeListing'])->name('listings.store');
 });
 
 /* সদস্যের টোকেন ব্যবস্থাপনা (ওয়েব সেশন) */

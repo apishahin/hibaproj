@@ -6,13 +6,13 @@
   $f = $civicFilters ?? ['category' => 'all', 'condition' => 'all', 'handover' => 'all', 'location_id' => 0, 'search' => ''];
   $counts = $civicCounts ?? [];
   $actions = [
-    'all' => 'সব',
-    'new' => 'একদম নতুন',
-    'like_new' => 'প্রায় নতুন',
-    'good' => 'ভালো অবস্থা',
-    'functional' => 'চলাচলযোগ্য',
+    'all' => __t(__t('সব')),
+    'new' => __t(__t('একদম নতুন')),
+    'like_new' => __t(__t('প্রায় নতুন')),
+    'good' => __t(__t('ভালো অবস্থা')),
+    'functional' => __t(__t('চলাচলযোগ্য')),
   ];
-  $modes = ['all' => 'যেকোনো উপায়', 'safe_hub' => 'সেফ হাব', 'public_landmark' => 'পাবলিক ল্যান্ডমার্ক', 'courier' => 'কুরিয়ার'];
+  $modes = ['all' => __t(__t('যেকোনো উপায়')), 'safe_hub' => __t(__t('সেফ হাব')), 'public_landmark' => __t(__t('পাবলিক ল্যান্ডমার্ক')), 'courier' => __t(__t('কুরিয়ার'))];
 @endphp
 
 <section id="discovery-feed" class="w-full bg-surface/95 backdrop-blur sticky top-16 lg:top-20 z-30 pt-3 pb-2 border-b border-outline-variant/40">
@@ -22,7 +22,7 @@
     <div class="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <a href="{{ route('listings.explore') }}"
          class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-label text-label-md shadow-sm transition-colors {{ $f['category'] === 'all' ? 'bg-primary-container text-on-primary font-semibold' : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container font-medium' }}">
-        সব <span class="text-[11px] tabular-nums px-1.5 py-0.5 rounded-full {{ $f['category'] === 'all' ? 'bg-surface-container-lowest/25' : 'bg-surface-container-high' }}">{{ \App\Support\Locale::number($counts['all'] ?? 0) }}</span>
+        {{ __t('সব') }} <span class="text-[11px] tabular-nums px-1.5 py-0.5 rounded-full {{ $f['category'] === 'all' ? 'bg-surface-container-lowest/25' : 'bg-surface-container-high' }}">{{ \App\Support\Locale::number($counts['all'] ?? 0) }}</span>
       </a>
       @foreach (($civicCategories ?? collect()) as $cat)
         @php $on = $f['category'] === $cat->slug; @endphp
@@ -45,28 +45,28 @@
 
       <label class="relative inline-flex items-center">
         <span class="material-symbols-outlined text-[18px] text-primary absolute left-2.5 pointer-events-none">pin_drop</span>
-        <select name="district" onchange="this.form.submit()" aria-label="এলাকা"
+        <select name="district" onchange="this.form.submit()" aria-label="{{ __t('এলাকা') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[11rem]">
-          <option value="">সব এলাকা</option>
+          <option value="">{{ __t('সব এলাকা') }}</option>
           @foreach (($civicDivisions ?? collect()) as $d)
-            <option value="{{ $d->id }}" @selected((string) $f['location_id'] === (string) $d->id)>{{ $d->name_bn }}</option>
+            <option value="{{ $d->id }}" @selected((string) $f['location_id'] === (string) $d->id)>{{ place($d) }}</option>
           @endforeach
         </select>
       </label>
 
       <label class="relative inline-flex items-center">
         <span class="material-symbols-outlined text-[18px] text-primary absolute left-2.5 pointer-events-none">tune</span>
-        <select name="condition" onchange="this.form.submit()" aria-label="অবস্থা"
+        <select name="condition" onchange="this.form.submit()" aria-label="{{ __t('অবস্থা') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[11rem]">
           @foreach ($actions as $key => $label)
-            <option value="{{ $key }}" @selected(($f['condition'] ?? 'all') === $key)>{{ $key === 'all' ? 'যেকোনো অবস্থা' : $label }}</option>
+            <option value="{{ $key }}" @selected(($f['condition'] ?? 'all') === $key)>{{ $key === 'all' ? __t('যেকোনো অবস্থা') : $label }}</option>
           @endforeach
         </select>
       </label>
 
       <label class="relative inline-flex items-center">
         <span class="material-symbols-outlined text-[18px] text-primary absolute left-2.5 pointer-events-none">handshake</span>
-        <select name="handover" onchange="this.form.submit()" aria-label="হস্তান্তরের উপায়"
+        <select name="handover" onchange="this.form.submit()" aria-label="{{ __t('হস্তান্তরের উপায়') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[11rem]">
           @foreach ($modes as $key => $label)
             <option value="{{ $key }}" @selected(($f['handover'] ?? 'all') === $key)>{{ $label }}</option>
@@ -75,9 +75,9 @@
       </label>
 
       <button type="submit" class="inline-flex items-center gap-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface px-3 py-2 font-label text-label-sm">
-        <span class="material-symbols-outlined text-[18px]">filter_alt</span> ফিল্টার
+        <span class="material-symbols-outlined text-[18px]">filter_alt</span> {{ __t('ফিল্টার') }}
       </button>
-      <a href="{{ route('listings.explore') }}" class="font-label text-label-sm text-on-surface-variant hover:text-primary px-2 py-2">রিসেট</a>
+      <a href="{{ route('listings.explore') }}" class="font-label text-label-sm text-on-surface-variant hover:text-primary px-2 py-2">{{ __t('রিসেট') }}</a>
     </form>
   </div>
 </section>

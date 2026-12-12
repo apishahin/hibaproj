@@ -7,7 +7,7 @@
         <a href="{{ url('/admin/settings/' . $key) }}"
            class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border transition-colors
                   {{ $key === $group ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container' }}">
-          <span class="material-symbols-outlined text-[18px]">{{ $g['icon'] }}</span> {{ $g['label'] }}
+          <span class="material-symbols-outlined text-[18px]">{{ $g['icon'] }}</span> {{ __t($g['label']) }}
         </a>
       @endforeach
     </div>
@@ -17,9 +17,9 @@
       @csrf
       <div class="pb-3 border-b border-outline-variant">
         <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
-          <span class="material-symbols-outlined text-primary">dashboard_customize</span> হোমপেজের সেকশন
+          <span class="material-symbols-outlined text-primary">dashboard_customize</span> {{ __t('হোমপেজের সেকশন') }}
         </h2>
-        <p class="font-body text-body-sm text-on-surface-variant">টিক তুলে দিলে সেই সেকশন হোমপেজে দেখাবে না। ক্রম সংখ্যা ছোট হলে আগে দেখাবে।</p>
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('টিক তুলে দিলে সেই সেকশন হোমপেজে দেখাবে না। ক্রম সংখ্যা ছোট হলে আগে দেখাবে।') }}</p>
       </div>
 
       <div class="space-y-3">
@@ -32,7 +32,7 @@
             </label>
             <code class="font-mono text-[11px] text-on-surface-variant">{{ $section['key'] }}</code>
             <label class="flex items-center gap-2 font-label text-label-md text-on-surface-variant">
-              ক্রম
+              {{ __t('ক্রম') }}
               <input type="number" name="sections[{{ $section['key'] }}][order]" value="{{ $section['order'] ?? 0 }}" min="0" max="99"
                      class="w-20 rounded-lg border border-outline-variant bg-surface px-2 py-1.5 font-body text-body-md text-on-surface">
             </label>
@@ -42,10 +42,10 @@
 
       <div class="flex flex-wrap gap-3 items-center">
         <button type="submit" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-          <span class="material-symbols-outlined text-[18px]">save</span> সংরক্ষণ
+          <span class="material-symbols-outlined text-[18px]">save</span> {{ __t('সংরক্ষণ') }}
         </button>
         <a href="{{ route('home') }}" target="_blank" class="inline-flex items-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-5 py-2.5 font-label text-label-lg">
-          <span class="material-symbols-outlined text-[18px]">open_in_new</span> হোমপেজ দেখুন
+          <span class="material-symbols-outlined text-[18px]">open_in_new</span> {{ __t('হোমপেজ দেখুন') }}
         </a>
       </div>
     </form>

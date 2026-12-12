@@ -46,7 +46,7 @@
           @endforeach
         </nav>
       @endif
-      <p class="font-body text-body-sm text-on-surface-variant">{{ settings('site.name') ?: 'হীবা' }} — {{ settings('site.tagline') ?: 'মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম' }}।</p>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ \App\Support\Locale::text(settings('site.name'), 'হীবা') }} — {{ \App\Support\Locale::text(settings('site.tagline'), 'মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতা প্ল্যাটফর্ম') }}।</p>
       @if (settings('site.support_phone'))
         <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সহায়তা:') }}<a class="text-primary" href="tel:{{ settings('site.support_phone') }}">{{ settings('site.support_phone') }}</a></p>
       @endif

@@ -23,7 +23,7 @@ class DemoResetCommand extends Command
         }
 
         $this->newLine();
-        $this->components->info('ডেমো ডেটা প্রস্তুত। লগইন: admin@hiba.test / password');
+        $this->components->info(__t('ডেমো ডেটা প্রস্তুত। লগইন: admin@hiba.test / password'));
 
         return self::SUCCESS;
     }

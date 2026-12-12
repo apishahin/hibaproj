@@ -170,11 +170,21 @@ class V16FeaturesTest extends TestCase
         $this->assertLessThan(strpos($html, 'দূরে থাকা উপহার'), strpos($html, 'কাছে থাকা উপহার'));
     }
 
-    public function test_location_picker_never_auto_opens_by_default(): void
+    public function test_home_has_no_location_popup_or_icon(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
 
-        // ডিফল্টে autoAsk = false → Alpine-এ hibaLocation(false)
+        // v17 — হোমপেজে লোকেশন মোডাল/আইকন কিছুই নেই; শুধু উপরের সরু অনুমতি-বার
+        $this->assertStringNotContainsString('hibaLocation(', $html);
+        $this->assertStringNotContainsString('hiba-loc-btn', $html);
+        $this->assertStringNotContainsString('আপনি কোথায় আছেন?', $html);
+        $this->assertStringContainsString('hibaGeoBar(', $html);
+    }
+
+    public function test_location_picker_is_not_auto_opened_on_other_pages(): void
+    {
+        $html = $this->get('/explore')->assertOk()->getContent();
+
         $this->assertStringContainsString('hibaLocation(false)', $html);
         $this->assertStringNotContainsString('hibaLocation(true)', $html);
     }
