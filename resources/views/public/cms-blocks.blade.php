@@ -138,13 +138,7 @@
           <h2 class="font-headline text-title-lg text-on-surface">{{ $block['heading'] ?: 'সাম্প্রতিক উপহার' }}</h2>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             @foreach ($gifts as $gift)
-              <a href="{{ route('listings.show', $gift) }}" class="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden hover:border-primary">
-                <x-gift-media :listing="$gift" class="w-full h-32" />
-                <div class="p-3">
-                  <p class="font-label text-label-md text-on-surface line-clamp-1">{{ $gift->title }}</p>
-                  <p class="font-body text-body-sm text-on-surface-variant">{{ $gift->district->name_bn ?? '' }}</p>
-                </div>
-              </a>
+              <x-gift-card :listing="$gift" compact />
             @endforeach
           </div>
         </section>

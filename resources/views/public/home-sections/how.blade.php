@@ -1,5 +1,5 @@
     {{-- ৫. কিভাবে কাজ করে --}}
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <section class="shell space-y-6">
       <div class="space-y-1">
         <h2 class="font-headline text-headline-md text-on-surface">কিভাবে কাজ করে</h2>
         <p class="font-bilingual text-bilingual-hint text-on-surface-variant">তিনটি সহজ ধাপে মর্যাদাপূর্ণ হস্তান্তর</p>

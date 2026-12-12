@@ -5,21 +5,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{{ $pageTitle }}</title>
+  <title>{{ \App\Support\Seo::title($pageTitle ?? null) }}</title>
+  @include('partials.seo-meta')
+  @if (setting_bool('font.load_google', true))
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ str_replace(' ', '+', setting('font.family', 'Noto Sans Bengali')) }}:wght@400;500;600;700&family={{ str_replace(' ', '+', setting('font.heading_family') ?: setting('font.family', 'Noto Sans Bengali')) }}:wght@600;700&display=swap">
+  @endif
+  @include('partials.ad-head')
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   {{-- অ্যাডমিন-নিয়ন্ত্রিত থিম: রঙ, কোণ, ফন্ট স্কেল --}}
   <style id="hiba-theme">{!! \App\Support\Theme::css() !!}</style>
 </head>
-<body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col">
+<body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col overflow-x-hidden {{ request()->routeIs('home') ? 'home-page' : '' }}">
   @include('partials.public-header', ['active' => $activeNav ?? ''])
   @include('partials.mobile-drawer', ['active' => $activeNav ?? ''])
 
-  <main class="flex-1 pb-24 lg:pb-12">
+  <main class="flex-1 pb-24 lg:pb-12 {{ request()->routeIs('home') ? 'home-canvas' : '' }}">
     @include('partials.flash')
     @yield('content')
   </main>
 
+  @include('partials.ads-slot', ['slot' => 'footer'])
   @include('partials.public-footer')
   @include('partials.location-picker')
+  @include('partials.request-modal')
+  @include('partials.public-bottom-nav')
 </body>
 </html>

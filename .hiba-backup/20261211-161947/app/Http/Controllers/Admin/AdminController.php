@@ -1,0 +1,379 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AbuseReport;
+use App\Models\AuditLog;
+use App\Models\Campaign;
+use App\Models\Category;
+use App\Models\District;
+use App\Models\Division;
+use App\Models\Donation;
+use App\Models\Handover;
+use App\Models\Listing;
+use App\Models\LocationFieldSetting;
+use App\Models\Partner;
+use App\Models\SafeHub;
+use App\Models\Story;
+use App\Models\User;
+use App\Models\VolunteerApplication;
+use App\Notifications\HibaNotice;
+use Illuminate\Http\Request;
+
+class AdminController extends Controller
+{
+    public function dashboard()
+    {
+        return view('admin.dashboard', [
+            'title' => 'প্রশাসনিক ওভারভিউ — হীবা',
+            'activeNav' => 'admin.dashboard',
+            'metrics' => [
+                'members' => User::count(),
+                'listingsPending' => Listing::where('status', 'pending')->count(),
+                'listingsLive' => Listing::where('status', 'approved')->count(),
+                'handovers' => Handover::where('status', 'completed')->count(),
+                'raised' => Donation::where('status', 'completed')->sum('amount'),
+                'reports' => AbuseReport::where('status', 'open')->count(),
+            ],
+            'queue' => Listing::where('status', 'pending')->with(['donor', 'category'])->latest()->take(5)->get(),
+            'recentAudit' => AuditLog::latest('id')->take(6)->get(),
+            'weekly' => collect(range(6, 0))->map(fn ($d) => [
+                'day' => now()->subDays($d)->isoFormat('dddd'),
+                'count' => Handover::whereDate('completed_at', now()->subDays($d))->count(),
+            ]),
+        ]);
+    }
+
+    public function analytics()
+    {
+        return view('admin.analytics', [
+            'title' => 'প্ল্যাটফর্ম অ্যানালিটিক্স — হীবা',
+            'activeNav' => 'admin.analytics',
+            'topCategories' => Category::withCount(['listings' => fn ($q) => $q->where('status', 'approved')])
+                ->orderByDesc('listings_count')->take(6)->get(),
+            'byDistrict' => District::withCount(['hubs'])->orderByDesc('hubs_count')->take(8)->get(),
+            'funnel' => [
+                'দেখা হয়েছে' => Listing::sum('views_count'),
+                'সংরক্ষিত' => \App\Models\SavedListing::count(),
+                'হস্তান্তর শুরু' => Handover::count(),
+                'সম্পন্ন' => Handover::where('status', 'completed')->count(),
+            ],
+            'gateways' => Donation::selectRaw('gateway, count(*) as total')->groupBy('gateway')->pluck('total', 'gateway'),
+        ]);
+    }
+
+    public function moderation()
+    {
+        return view('admin.moderation', [
+            'title' => 'মডারেশন কিউ — হীবা',
+            'activeNav' => 'admin.moderation',
+            'pending' => Listing::where('status', 'pending')->with(['donor', 'category', 'district'])->latest()->paginate(10, ['*'], 'pending_page'),
+            'reports' => AbuseReport::whereIn('status', ['open', 'investigating'])->with('reporter')->latest()->take(8)->get(),
+            'stories' => Story::where('status', 'pending')->latest()->take(5)->get(),
+        ]);
+    }
+
+    public function approveListing(Request $request, Listing $listing)
+    {
+        $listing->update([
+            'status' => 'approved',
+            'approved_at' => now(),
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+        AuditLog::record('listing.approved', $request->user()->id, Listing::class, $listing->id);
+        $listing->donor?->notify(new HibaNotice('আপনার উপহার অনুমোদিত হয়েছে', $listing->title.' এখন প্রকাশ্যে দেখা যাচ্ছে।', 'verified', route('listings.show', $listing)));
+
+        return back()->with('status', 'তালিকা অনুমোদিত হয়েছে: '.$listing->title);
+    }
+
+    public function rejectListing(Request $request, Listing $listing)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
+        $listing->update([
+            'status' => 'rejected',
+            'rejection_reason' => $data['reason'],
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+        AuditLog::record('listing.rejected', $request->user()->id, Listing::class, $listing->id, $data);
+        $listing->donor?->notify(new HibaNotice('তালিকা প্রত্যাখ্যাত হয়েছে', $listing->title.' — কারণ: '.$data['reason'], 'block', route('dashboard')));
+
+        return back()->with('status', 'তালিকা প্রত্যাখ্যাত হয়েছে।');
+    }
+
+    public function users(Request $request)
+    {
+        $query = User::with('district')->withCount('listings');
+
+        if ($q = $request->query('q')) {
+            $query->where(fn ($w) => $w->where('name', 'like', "%$q%")->orWhere('phone', 'like', "%$q%")->orWhere('email', 'like', "%$q%"));
+        }
+        if ($role = $request->query('role')) {
+            $query->role($role);
+        }
+
+        return view('admin.users', [
+            'title' => 'সদস্য ও ভূমিকা — হীবা',
+            'activeNav' => 'admin.users',
+            'users' => $query->latest()->paginate(15)->withQueryString(),
+            'roles' => \Spatie\Permission\Models\Role::orderBy('name')->pluck('name'),
+            'roleCounts' => [
+                'member' => User::role('member')->count(),
+                'mediator' => User::role('mediator')->count(),
+                'moderator' => User::role('moderator')->count(),
+                'super-admin' => User::role('super-admin')->count(),
+            ],
+            'filters' => $request->only('q', 'role'),
+        ]);
+    }
+
+    public function suspendUser(Request $request, User $user)
+    {
+        abort_if($user->id === $request->user()->id, 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+
+        $user->update(['status' => $user->status === 'active' ? 'suspended' : 'active', 'suspend_reason' => $data['reason']]);
+        AuditLog::record('user.status_changed', $request->user()->id, User::class, $user->id, ['status' => $user->status]);
+
+        return back()->with('status', 'সদস্যের অবস্থা হালনাগাদ হয়েছে।');
+    }
+
+    public function volunteers()
+    {
+        return view('admin.volunteers', [
+            'title' => 'স্বেচ্ছাসেবক ও অ্যাসাইনমেন্ট — হীবা',
+            'activeNav' => 'admin.volunteers',
+            'mediators' => User::role('mediator')->withCount('mediatedHandovers')->get(),
+            'hubs' => SafeHub::with('mediator')->get(),
+        ]);
+    }
+
+    public function applications()
+    {
+        return view('admin.volunteer-applications', [
+            'title' => 'স্বেচ্ছাসেবী আবেদন — হীবা',
+            'activeNav' => 'admin.volunteer-applications',
+            'applications' => VolunteerApplication::with(['user', 'district'])->latest()->paginate(15),
+        ]);
+    }
+
+    public function approveApplication(Request $request, VolunteerApplication $application)
+    {
+        $application->approve($request->user());
+
+        return back()->with('status', 'আবেদন অনুমোদিত: '.$application->full_name);
+    }
+
+    public function rejectApplication(Request $request, VolunteerApplication $application)
+    {
+        $data = $request->validate(['review_note' => ['nullable', 'string', 'max:300']]);
+        $application->reject($request->user(), $data['review_note'] ?? null);
+
+        return back()->with('status', 'আবেদন প্রত্যাখ্যাত হয়েছে।');
+    }
+
+    public function donations()
+    {
+        return view('admin.donations', [
+            'title' => 'অনুদান ব্যবস্থাপনা — হীবা',
+            'activeNav' => 'admin.donations',
+            'donations' => Donation::with(['user', 'campaign'])->latest()->paginate(15),
+            'totals' => [
+                'completed' => Donation::where('status', 'completed')->sum('amount'),
+                'pending' => Donation::where('status', 'pending')->sum('amount'),
+                'count' => Donation::where('status', 'completed')->count(),
+            ],
+        ]);
+    }
+
+    public function verifyDonation(Request $request, Donation $donation, \App\Services\Payment\PaymentService $payments)
+    {
+        // একই লেনদেন দুইবার যাচাই করলে ক্যাম্পেইনের হিসাব দুইবার বাড়বে না
+        abort_if($donation->status === 'completed', 409, 'এই অনুদান আগেই যাচাই করা হয়েছে।');
+
+        $payments->markCompleted($donation, \App\Services\Payment\PaymentResult::ok(
+            $donation->gateway_trx_id ?? 'MANUAL-'.strtoupper($donation->reference)
+        ));
+
+        AuditLog::record('donation.verified', $request->user()->id, Donation::class, $donation->id);
+
+        return back()->with('status', 'অনুদান যাচাই সম্পন্ন হয়েছে।');
+    }
+
+    public function partners()
+    {
+        return view('admin.partners', [
+            'title' => 'সহযোগী সংস্থা — হীবা',
+            'activeNav' => 'admin.partners',
+            'partners' => Partner::latest()->paginate(12),
+        ]);
+    }
+
+    public function cms()
+    {
+        return view('admin.cms', [
+            'title' => 'ডাইনামিক কনটেন্ট — হীবা',
+            'activeNav' => 'admin.cms',
+            'pages' => \App\Models\PlatformSetting::where('group', 'cms')->get(),
+            'stories' => Story::latest()->paginate(8),
+        ]);
+    }
+
+    public function categories()
+    {
+        return view('admin.categories', [
+            'title' => 'ক্যাটাগরি ও ফুটার — হীবা',
+            'activeNav' => 'admin.categories',
+            'categories' => Category::orderBy('sort_order')->withCount('listings')->get(),
+            'footer' => \App\Models\PlatformSetting::where('group', 'footer')->get(),
+        ]);
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $data = $request->validate([
+            'name_bn' => ['required', 'string', 'max:60'],
+            'name_en' => ['required', 'string', 'max:60'],
+            'slug' => ['required', 'string', 'max:60', 'unique:categories,slug'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:99'],
+        ]);
+
+        Category::create($data + ['sort_order' => $data['sort_order'] ?? 0, 'is_active' => true]);
+        AuditLog::record('category.created', $request->user()->id);
+
+        return back()->with('status', 'নতুন ক্যাটাগরি যোগ হয়েছে।');
+    }
+
+    public function locations()
+    {
+        return view('admin.locations', [
+            'title' => 'লোকেশন হায়ারার্কি — হীবা',
+            'activeNav' => 'admin.locations',
+            'divisions' => Division::withCount('districts')->orderBy('name_bn')->get(),
+            'settings' => LocationFieldSetting::all()->keyBy('level'),
+            'counts' => [
+                'divisions' => Division::count(),
+                'districts' => District::count(),
+                'upazilas' => \App\Models\Upazila::count(),
+                'unions' => \App\Models\Union::count(),
+            ],
+        ]);
+    }
+
+    public function locationSettings(Request $request)
+    {
+        foreach (['division', 'district', 'upazila', 'union'] as $level) {
+            LocationFieldSetting::updateOrCreate(
+                ['level' => $level],
+                [
+                    'is_mandatory' => $request->boolean('mandatory_'.$level),
+                    'is_visible' => $request->boolean('visible_'.$level),
+                ]
+            );
+        }
+
+        return back()->with('status', 'লোকেশন ফিল্ড সেটিংস সংরক্ষিত হয়েছে।');
+    }
+
+    public function auditLogs()
+    {
+        return view('admin.audit-logs', [
+            'title' => 'অডিট লগ ও সিকিউরিটি লেজার — হীবা',
+            'activeNav' => 'admin.audit-logs',
+            'logs' => AuditLog::with('actor')->latest('id')->paginate(20),
+        ]);
+    }
+
+    public function pagesAds()
+    {
+        return view('admin.pages-ads', [
+            'title' => 'পেজ ও বিজ্ঞাপন নিয়ন্ত্রণ — হীবা',
+            'activeNav' => 'admin.pages-ads',
+            'settings' => \App\Models\PlatformSetting::where('group', 'ads')->get(),
+        ]);
+    }
+
+    public function branding()
+    {
+        // ডিজাইন টোকেন ফাইল না থাকলেও পেজ ভাঙবে না (ডিপ্লয়মেন্টে docs/ নাও থাকতে পারে)
+        $palette = [];
+        foreach ([base_path('docs/design_tokens.json'), base_path('../docs/design_tokens.json')] as $candidate) {
+            if (is_readable($candidate)) {
+                $palette = json_decode((string) file_get_contents($candidate), true)['colors'] ?? [];
+                break;
+            }
+        }
+
+        return view('admin.branding', [
+            'title' => 'ব্র্যান্ডিং ও কালার প্যালেট — হীবা',
+            'activeNav' => 'admin.branding',
+            'palette' => $palette,
+        ]);
+    }
+
+    public function apiAccess()
+    {
+        return view('admin.api-access', [
+            'title' => 'API অ্যাক্সেস টোকেন — হীবা',
+            'activeNav' => 'admin.api-access',
+        ]);
+    }
+
+    public function settingsLogin()
+    {
+        return redirect()->to(url('/admin/settings/general'));
+    }
+
+    public function settingsLoginOld()
+    {
+        return view('admin.settings-login', [
+            'title' => 'লগইন ও অথ সেটিংস — হীবা',
+            'activeNav' => 'admin.settings.login',
+        ]);
+    }
+
+    public function settingsMail()
+    {
+        return redirect()->to(url('/admin/settings/payment'));
+    }
+
+    public function settingsMailOld()
+    {
+        return view('admin.settings-mail', [
+            'title' => 'মেইল SMTP সেটিংস — হীবা',
+            'activeNav' => 'admin.settings.mail',
+        ]);
+    }
+
+    public function settingsStorage()
+    {
+        return redirect()->to(url('/admin/settings/features'));
+    }
+
+    public function settingsStorageOld()
+    {
+        return view('admin.settings-storage', [
+            'title' => 'স্টোরেজ ও মিডিয়া সেটিংস — হীবা',
+            'activeNav' => 'admin.settings.storage',
+        ]);
+    }
+
+    public function settingsSystem()
+    {
+        return view('admin.settings-system', [
+            'title' => 'সিস্টেম হেলথ — হীবা',
+            'activeNav' => 'admin.settings.system',
+            'checks' => [
+                ['ডাটাবেস', 'সবুজ', 'সংযোগ সচল'],
+                ['স্টোরেজ', 'সবুজ', 'storage:link সম্পন্ন'],
+                ['কিউ ওয়ার্কার', 'সতর্ক', 'queue:work চালু নেই'],
+                ['মেইল', 'সবুজ', 'SMTP কনফিগার করা'],
+                ['ক্যাশ', 'সবুজ', 'file ড্রাইভার'],
+            ],
+            'group' => 'system',
+            'groups' => \App\Http\Controllers\Admin\SettingsController::GROUPS,
+        ]);
+    }
+}

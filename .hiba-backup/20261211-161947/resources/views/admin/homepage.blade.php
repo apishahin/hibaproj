@@ -1,0 +1,91 @@
+@extends('layouts.admin')
+
+@section('content')
+  <div class="space-y-6">
+    {{-- কোন লেআউট এখন চালু --}}
+    <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-headline text-title-md text-on-surface">হোমপেজ লেআউট</h2>
+        <a href="{{ route('home') }}" target="_blank" class="font-label text-label-md text-primary inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]">open_in_new</span> সাইটে দেখুন
+        </a>
+      </div>
+      <p class="font-body text-body-sm text-on-surface-variant">তিনটি ভিন্ন ডিজাইন — এক ক্লিকে যেটি চালু করবেন, সাইটের হোমপেজ সেটিই হবে। প্রতিটির সেকশন আলাদাভাবে সাজানো যায়।</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        @foreach ($layouts as $key => $info)
+          <div class="rounded-xl border p-4 space-y-2 {{ $key === $active ? 'border-primary bg-primary-fixed/40' : 'border-outline-variant' }}">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary">{{ $info['icon'] }}</span>
+              <span class="font-label text-label-lg text-on-surface">{{ $info['label'] }}</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant">{{ $info['blurb'] }}</p>
+            @if ($key === $active)
+              <span class="inline-flex items-center gap-1 rounded-full bg-primary text-on-primary px-3 py-1 font-label text-label-sm">
+                <span class="material-symbols-outlined text-[14px]">check_circle</span> এখন চালু
+              </span>
+            @else
+              <form method="POST" action="{{ url('/admin/homepage/activate') }}">
+                @csrf
+                <input type="hidden" name="layout" value="{{ $key }}">
+                <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface px-4 py-2 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[16px]">toggle_on</span> এই লেআউট চালু করুন
+                </button>
+              </form>
+            @endif
+          </div>
+        @endforeach
+      </div>
+    </section>
+
+    {{-- প্রতিটি লেআউটের সেকশন --}}
+    @foreach ($layouts as $key => $info)
+      <section id="layout-{{ $key }}" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+        <h3 class="font-headline text-title-sm text-on-surface flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">{{ $info['icon'] }}</span>
+          {{ $info['label'] }} — সেকশন
+          @if ($key === $active)<span class="text-primary font-label text-label-sm">(চালু)</span>@endif
+        </h3>
+        <form method="POST" action="{{ url('/admin/homepage/sections/' . $key) }}" class="space-y-2">
+          @csrf
+          @foreach ($info['sections'] as $i => $section)
+            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-outline-variant px-3 py-2">
+              <input type="checkbox" name="sections[{{ $section['key'] }}][visible]" value="1" @checked($section['visible'])
+                     class="w-4 h-4 rounded border-outline text-primary">
+              <span class="font-label text-label-md text-on-surface flex-1">{{ $section['label'] }}</span>
+              <label class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1">
+                ক্রম
+                <input type="number" name="sections[{{ $section['key'] }}][order]" value="{{ $section['order'] }}" min="0" max="99"
+                       class="w-16 rounded border border-outline-variant px-2 py-1 font-body text-body-sm">
+              </label>
+            </div>
+          @endforeach
+          <button type="submit" class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]">save</span> সংরক্ষণ করুন
+          </button>
+        </form>
+      </section>
+    @endforeach
+
+    {{-- হিরো ও CTA-র লেখা --}}
+    <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+      <h2 class="font-headline text-title-md text-on-surface">হোমপেজের লেখা</h2>
+      <p class="font-body text-body-sm text-on-surface-variant">খালি রাখলে ডিফল্ট লেখা দেখাবে — সব লেআউটেই কার্যকর।</p>
+      <form method="POST" action="{{ url('/admin/homepage/texts') }}" class="space-y-3">
+        @csrf
+        @foreach ($heroFields as $fieldKey => $label)
+          @php($field = str_replace('.', '_', $fieldKey))
+          <div class="space-y-1">
+            <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ $label }}</label>
+            <input id="{{ $field }}" name="{{ $field }}" value="{{ settings($fieldKey) }}"
+                   class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
+            <code class="block font-mono text-[11px] text-on-surface-variant">{{ $fieldKey }}</code>
+          </div>
+        @endforeach
+        <button type="submit" class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px]">save</span> সংরক্ষণ করুন
+        </button>
+      </form>
+    </section>
+  </div>
+@endsection

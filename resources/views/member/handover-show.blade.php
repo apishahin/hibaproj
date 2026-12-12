@@ -27,6 +27,20 @@
                 </button>
               </form>
             @endif
+            @if (auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance')
+              <form method="POST" action="{{ route('gifts.request.accept', $handover) }}">
+                @csrf
+                <button class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
+                  <span class="material-symbols-outlined">volunteer_activism</span> অনুরোধ গ্রহণ করুন
+                </button>
+              </form>
+              <form method="POST" action="{{ route('gifts.request.cancel', $handover) }}">
+                @csrf
+                <button class="inline-flex items-center gap-2 border border-outline-variant text-on-surface-variant rounded-xl px-5 py-2.5 font-label text-label-lg hover:bg-surface-container">
+                  <span class="material-symbols-outlined">close</span> প্রত্যাখ্যান
+                </button>
+              </form>
+            @endif
             <a href="{{ route('handovers.pin', $handover) }}" class="inline-flex items-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-5 py-2.5 font-label text-label-lg">
               <span class="material-symbols-outlined">pin</span> PIN যাচাই পাতায় যান
             </a>

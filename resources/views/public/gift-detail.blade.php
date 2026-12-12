@@ -26,14 +26,32 @@
           <h1 class="font-headline text-headline-lg text-on-surface">{{ $listing->title }}</h1>
           <p class="font-body text-body-lg text-on-surface-variant whitespace-pre-line">{{ $listing->description }}</p>
 
+          @include('partials.ads-slot', ['slot' => 'article'])
+
           <dl class="grid grid-cols-2 gap-4 pt-2 border-t border-outline-variant font-body text-body-sm">
-            <div>
-              <dt class="text-on-surface-variant">হস্তান্তর পদ্ধতি</dt>
-              <dd class="text-on-surface font-medium">{{ \App\Models\Listing::HANDOVER_MODES[$listing->handover_mode] ?? '—' }}</dd>
+            <div class="col-span-2">
+              <dt class="text-on-surface-variant">দাতা যেভাবে দিতে চান</dt>
+              <dd class="flex flex-wrap gap-1.5 mt-1">
+                @foreach ($listing->handoverModes() as $mode)
+                  @php($opt = \App\Models\Listing::HANDOVER_OPTIONS[$mode] ?? null)
+                  @if ($opt)
+                    <span class="inline-flex items-center gap-1 rounded-full bg-primary-fixed/60 text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
+                      <span class="material-symbols-outlined text-[15px]">{{ $opt['icon'] }}</span>{{ $opt['label'] }}
+                    </span>
+                  @endif
+                @endforeach
+                @if ($listing->supportsPersonToPerson())
+                  <span class="inline-flex items-center gap-1 rounded-full bg-secondary-container/60 text-on-secondary-container px-2.5 py-1 font-label text-label-sm">
+                    <span class="material-symbols-outlined text-[15px]">handshake</span>ব্যক্তি-থেকে-ব্যক্তি
+                  </span>
+                @endif
+              </dd>
             </div>
             <div>
               <dt class="text-on-surface-variant">এলাকা</dt>
-              <dd class="text-on-surface font-medium">{{ $listing->district->name_bn ?? '—' }}{{ $listing->upazila ? ', '.$listing->upazila->name_bn : '' }}</dd>
+              <dd class="text-on-surface font-medium">
+                {{ $listing->district->name_bn ?? '—' }}{{ $listing->upazila ? ', '.$listing->upazila->name_bn : '' }}{{ $listing->union ? ', '.$listing->union->name_bn : '' }}
+              </dd>
             </div>
             <div>
               <dt class="text-on-surface-variant">পছন্দের সেফ হাব</dt>
@@ -60,26 +78,98 @@
 
       {{-- ডান পাশ --}}
       <aside class="space-y-5">
+        @include('partials.ads-slot', ['slot' => 'sidebar'])
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-headline text-title-md">
-              {{ $listing->donor->initials() }}
-            </div>
-            <div>
-              <p class="font-label text-label-lg text-on-surface">{{ $listing->donor->name }}</p>
-              <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1">
+          <div class="flex items-start gap-3">
+            <img src="{{ $listing->donor->avatarUrl() }}" alt="{{ $listing->donor->name }}"
+                 class="w-12 h-12 rounded-full object-cover border border-outline-variant">
+            <div class="min-w-0">
+              <a href="{{ route('donors.show', $listing->donor) }}" class="font-label text-label-lg text-on-surface truncate hover:text-primary inline-flex items-center gap-1">
+                {{ $listing->donor->name }}
+                <span class="material-symbols-outlined text-[16px] text-on-surface-variant">chevron_right</span>
+              </a>
+              <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 flex-wrap">
                 <span class="material-symbols-outlined text-[16px] text-primary">verified</span>
-                {{ $listing->donor->trustLabel() }} • কর্ম {{ $listing->donor->karma_points }}
+                {{ $listing->donor->trustLabel() }}
+                @if ($listing->donor->donorBadge())
+                  · <span class="rounded-full bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 font-label text-label-sm">{{ $listing->donor->donorBadge() }}</span>
+                @endif
               </p>
             </div>
           </div>
 
+          {{-- দাতার মোট দান ও দোয়ার সংখ্যা --}}
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-xl bg-surface-container-low px-3 py-2 text-center">
+              <p class="font-display text-title-lg text-primary leading-none">{{ \App\Support\Locale::number($listing->donor->giftsGivenCount()) }}</p>
+              <p class="font-body text-[11px] text-on-surface-variant">মোট দান</p>
+            </div>
+            <div class="rounded-xl bg-surface-container-low px-3 py-2 text-center">
+              <p class="font-display text-title-lg text-secondary leading-none">{{ \App\Support\Locale::number($listing->donor->thanksReceivedCount()) }}</p>
+              <p class="font-body text-[11px] text-on-surface-variant">দোয়া</p>
+            </div>
+          </div>
+
+          {{-- অনুরোধ + দোয়া --}}
+          <div class="grid grid-cols-2 gap-2">
+            @auth
+              @if (auth()->id() === $listing->donor_id)
+                <a href="{{ route('listings.edit', $listing) }}"
+                   class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container text-on-surface px-3 py-2.5 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]">edit</span> সম্পাদনা
+                </a>
+              @elseif ($listing->status === 'approved')
+                @if (\App\Support\GiftRequestState::pending($listing, auth()->user()))
+                  <a href="{{ route('handovers.index') }}"
+                     class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary-fixed text-on-secondary-fixed px-3 py-2.5 font-label text-label-md">
+                    <span class="material-symbols-outlined text-[18px]">check</span> অনুরোধ পাঠানো
+                  </a>
+                @else
+                  <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
+                        data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode($listing->title) }}"
+                        data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}"
+                        data-area="{{ rawurlencode($listing->district->name_bn ?? '') }}">
+                    @csrf
+                    <button type="submit" data-request-btn="{{ $listing->slug }}"
+                            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md hover:bg-primary-hover">
+                      <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> অনুরোধ
+                    </button>
+                  </form>
+                @endif
+              @else
+                <span class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container text-on-surface-variant px-3 py-2.5 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]">info</span> {{ $listing->statusLabel() }}
+                </span>
+              @endif
+            @else
+              <a href="{{ route('login') }}"
+                 class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md">
+                <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> অনুরোধ
+              </a>
+            @endauth
+            @auth
+              <form method="POST" action="{{ route('thanks.toggle', $listing) }}" class="contents js-thanks"
+                    data-listing-id="{{ $listing->slug }}">
+                @csrf
+                <button type="submit" data-thanks-btn class="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-label text-label-md
+                        {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
+                  <span class="material-symbols-outlined text-[18px]">volunteer_activism</span>
+                  <span data-thanks-label>{{ $listing->thankedBy(auth()->user()) ? 'দোয়া হয়েছে' : 'দোয়া' }}</span>
+                </button>
+              </form>
+            @else
+              <a href="{{ route('login') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 font-label text-label-md text-on-surface-variant">
+                <span class="material-symbols-outlined text-[18px]">volunteer_activism</span> দোয়া
+              </a>
+            @endauth
+          </div>
+
           @auth
-            <form method="POST" action="{{ route('saved.toggle', $listing) }}">
+            <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="js-save" data-listing-id="{{ $listing->slug }}">
               @csrf
-              <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
-                <span class="material-symbols-outlined">{{ $saved ? 'bookmark_remove' : 'bookmark_add' }}</span>
-                <span>{{ $saved ? 'সংরক্ষণ থেকে সরান' : 'সংরক্ষণ করুন' }}</span>
+              <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
+                <span class="material-symbols-outlined" data-save-icon>{{ $saved ? 'bookmark_remove' : 'bookmark_add' }}</span>
+                <span data-save-label>{{ $saved ? 'সংরক্ষণ থেকে সরান' : 'সংরক্ষণ করুন' }}</span>
               </button>
             </form>
             @if (auth()->id() === $listing->donor_id)

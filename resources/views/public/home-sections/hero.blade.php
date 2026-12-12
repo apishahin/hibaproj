@@ -1,5 +1,5 @@
     {{-- ১. হিরো --}}
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section class="shell">
       <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 sm:p-8 lg:p-12 shadow-sm">
         <div class="max-w-3xl space-y-6">
           <div class="inline-flex items-center gap-2 bg-primary-fixed text-on-primary-fixed rounded-full px-3.5 py-1.5">

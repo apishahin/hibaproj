@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\District;
+use App\Models\Division;
 use App\Models\Listing;
 use App\Models\SafeHub;
 use App\Models\User;
@@ -28,15 +29,62 @@ class ListingController extends Controller
         if ($cond = $request->query('condition')) {
             $query->where('condition', $cond);
         }
+        if ($mode = $request->query('handover')) {
+            // v16 — একাধিক হস্তান্তর ধরন থাকায় JSON কলামেও খুঁজি, পুরোনো একক কলামেও
+            $query->where(fn ($w) => $w->where('handover_mode', $mode)
+                ->orWhereJsonContains('handover_modes', $mode));
+        }
+        if ($donorId = $request->query('donor')) {
+            $query->where('donor_id', (int) $donorId);
+        }
+        if ($upazila = $request->query('upazila')) {
+            $query->where('upazila_id', (int) $upazila);
+        }
+        if ($union = $request->query('union')) {
+            $query->where('union_id', (int) $union);
+        }
+        if ($p2p = $request->boolean('p2p')) {
+            $query->where('person_to_person', true);
+        }
+
+        // v16 — সেশন/কুইরিতে lat,lng থাকলে দূরত্ব হিসাব করে “আমার ২৫ কিমির মধ্যে” ফিল্টার
+        $userLat = $request->filled('lat') ? (float) $request->query('lat') : (session('geo_latlng.lat'));
+        $userLng = $request->filled('lng') ? (float) $request->query('lng') : (session('geo_latlng.lng'));
+        if (! $userLat || ! $userLng) {
+            $geoUser = optional($request->user())->lat ?? null;
+            $geoUserLng = optional($request->user())->lng ?? null;
+            $userLat = $userLat ?: $geoUser;
+            $userLng = $userLng ?: $geoUserLng;
+        }
+        $radius = (int) $request->query('within', 0);
+        if ($radius > 0 && $userLat && $userLng) {
+            // সরল বক্স-ফিল্টার (index-friendly), তারপর 정확한 হ্যাভারসিন নিচে
+            $deg = $radius / 111.0;
+            $query->whereNotNull('lat')->whereNotNull('lng')
+                ->whereBetween('lat', [$userLat - $deg, $userLat + $deg])
+                ->whereBetween('lng', [$userLng - $deg, $userLng + $deg]);
+        }
 
         $sort = $request->query('sort', 'recent');
         match ($sort) {
             'popular' => $query->orderByDesc('views_count'),
+            'thanks' => $query->orderByDesc('thanks_count'),
             'nearby' => $query->orderBy('district_id'),
             default => $query->latest('approved_at'),
         };
 
         $listings = $query->paginate(12)->withQueryString();
+
+        // v16 — প্রতিটি কার্ডের জন্য দূরত্ব (কিমি) হিসাব করে দিই
+        if ($userLat && $userLng) {
+            $listings->getCollection()->each(function ($l) use ($userLat, $userLng) {
+                $l->setAttribute('distance_km', \App\Models\Listing::distanceKm((float) $userLat, (float) $userLng, $l->lat, $l->lng));
+            });
+            if ($sort === 'distance') {
+                $sorted = $listings->getCollection()->sortBy(fn ($l) => $l->distance_km ?? 99999)->values();
+                $listings->setCollection($sorted);
+            }
+        }
 
         return view('public.explore', [
             'title' => 'উপহার খুঁজুন — হীবা',
@@ -44,7 +92,9 @@ class ListingController extends Controller
             'listings' => $listings,
             'categories' => Category::active()->get(),
             'districts' => District::orderBy('name_bn')->get(),
-            'filters' => $request->only(['q', 'category', 'district', 'condition', 'sort']),
+            'filters' => $request->only(['q', 'category', 'district', 'condition', 'handover', 'sort', 'donor', 'upazila', 'union', 'within', 'p2p']),
+            'userLat' => $userLat ?: null,
+            'userLng' => $userLng ?: null,
         ]);
     }
 
@@ -55,7 +105,9 @@ class ListingController extends Controller
 
         return view('public.gift-detail', [
             'title' => $listing->title.' — হীবা',
-            'listing' => $listing->load(['category', 'district', 'preferredHub', 'donor']),
+            'listing' => $listing->load(['category', 'district', 'preferredHub', 'donor', 'upazila', 'union']),
+            'seoListing' => $listing,
+            'metaDescription' => mb_substr(strip_tags((string) $listing->description), 0, 280),
             'similar' => Listing::approved()->where('category_id', $listing->category_id)
                 ->whereKeyNot($listing->id)->take(3)->get(),
             'saved' => auth()->check() && auth()->user()->savedListings()->whereKey($listing->id)->exists(),
@@ -71,12 +123,14 @@ class ListingController extends Controller
             'categories' => Category::active()->get(),
             'hubs' => SafeHub::active()->get(),
             'districts' => District::orderBy('name_bn')->get(),
+            'divisions' => Division::orderBy('name_bn')->get(),
+            'intents' => Listing::HANDOVER_OPTIONS,
         ]);
     }
 
     public function store(Request $request)
     {
-        $data = $this->validated($request);
+        $data = $this->normalizeIntents($this->validated($request), $request);
         $data['donor_id'] = $request->user()->id;
 
         // অ্যাডমিন সেটিংস: auto_approve চালু থাকলে সরাসরি অনুমোদিত
@@ -106,6 +160,8 @@ class ListingController extends Controller
             'categories' => Category::active()->get(),
             'hubs' => SafeHub::active()->get(),
             'districts' => District::orderBy('name_bn')->get(),
+            'divisions' => Division::orderBy('name_bn')->get(),
+            'intents' => Listing::HANDOVER_OPTIONS,
         ]);
     }
 
@@ -114,7 +170,7 @@ class ListingController extends Controller
         $this->authorizeOwner($listing);
 
         $wasChangesRequested = $listing->status === 'changes_requested';
-        $payload = $this->withPhotos($this->validated($request), $request, $listing);
+        $payload = $this->withPhotos($this->normalizeIntents($this->validated($request), $request), $request, $listing);
 
         // সংশোধন চাওয়া হলে আবার পর্যালোচনার অপেক্ষায় যাবে
         if ($wasChangesRequested) {
@@ -141,6 +197,61 @@ class ListingController extends Controller
         return redirect()->route('dashboard')->with('status', 'তালিকা প্রত্যাহার করা হয়েছে।');
     }
 
+    /**
+     * v16 — দাতার टिक করা একাধিক হস্তান্তর ধরন ও ব্যক্তি-থেকে-ব্যক্তি তথ্য ঠিক করে দিই।
+     * পুরোনো একক `handover_mode` কলামেও সবচেয়ে উপযুক্ত ধরনটা রাখি (ফিল্টার/পপআপ কম্প্যাটিবল)।
+     */
+    private function normalizeIntents(array $data, Request $request): array
+    {
+        $modes = array_values(array_intersect(
+            array_keys(Listing::HANDOVER_OPTIONS),
+            (array) ($request->input('handover_modes') ?? [])
+        ));
+
+        if ($modes === []) {
+            $modes = [$data['handover_mode'] ?? 'safe_hub'];
+        }
+
+        $data['handover_modes'] = $modes;
+        $data['person_to_person'] = $request->boolean('person_to_person')
+            || in_array('self_drop', $modes, true)
+            || in_array('pickup', $modes, true);
+        $data['accepts_pickup'] = in_array('pickup', $modes, true);
+
+        // একক কলাম: হাব → ল্যান্ডমার্ক → কুরিয়ার ক্রমে প্রথম যেটা টিক আছে
+        foreach (['safe_hub', 'public_landmark', 'courier'] as $legacy) {
+            if (in_array($legacy, $modes, true)) {
+                $data['handover_mode'] = $legacy;
+                break;
+            }
+        }
+
+        // উপজেলা/ইউনিয়ন থেকে বিভাগ-জেলা অনুমান (কেউ যদি শুধু এলাকা বেছে দেয়)
+        if (empty($data['district_id']) && ! empty($data['upazila_id'])) {
+            $data['district_id'] = optional(\App\Models\Upazila::find($data['upazila_id']))->district_id;
+        }
+        if (empty($data['division_id']) && ! empty($data['district_id'])) {
+            $data['division_id'] = optional(\App\Models\District::find($data['district_id']))->division_id;
+        }
+
+        // lat/lng না দিলে দাতার প্রোফাইল/সেশন থেকে নিই (দূরত্ব দেখানোর জন্য)
+        if (empty($data['lat']) || empty($data['lng'])) {
+            $lat = session('geo_latlng.lat') ?? $request->user()?->lat;
+            $lng = session('geo_latlng.lng') ?? $request->user()?->lng;
+            $data['lat'] = $lat ?: null;
+            $data['lng'] = $lng ?: null;
+        }
+
+        // GPS না থাকলে উপজেলার কেন্দ্রবিন্দু ব্যবহার করি (আনুমানিক দূরত্বের জন্য)
+        if ((empty($data['lat']) || empty($data['lng'])) && ! empty($data['upazila_id'])) {
+            $u = \App\Models\Upazila::find($data['upazila_id']);
+            $data['lat'] = $u?->lat ?: null;
+            $data['lng'] = $u?->lng ?: null;
+        }
+
+        return $data;
+    }
+
     private function validated(Request $request): array
     {
         return $request->validate([
@@ -149,6 +260,15 @@ class ListingController extends Controller
             'category_id' => ['required', 'exists:categories,id'],
             'condition' => ['required', 'in:new,like_new,good,functional'],
             'handover_mode' => ['required', 'in:safe_hub,public_landmark,courier'],
+            'handover_modes' => ['nullable', 'array', 'min:1'],
+            'handover_modes.*' => ['in:safe_hub,public_landmark,courier,self_drop,pickup'],
+            'person_to_person' => ['nullable', 'boolean'],
+            'accepts_pickup' => ['nullable', 'boolean'],
+            'division_id' => ['nullable', 'exists:divisions,id'],
+            'upazila_id' => ['nullable', 'exists:upazilas,id'],
+            'union_id' => ['nullable', 'exists:unions,id'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
             'district_id' => ['nullable', 'exists:districts,id'],
             'preferred_hub_id' => ['nullable', 'exists:safe_hubs,id'],
             'address_note' => ['nullable', 'string', 'max:255'],

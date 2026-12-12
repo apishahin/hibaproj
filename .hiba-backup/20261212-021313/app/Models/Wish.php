@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Wish extends Model
+{
+    use HasFactory;
+
+    public const URGENCIES = [
+        'normal' => 'স্বাভাবিক',
+        'urgent' => 'জরুরি',
+        'medical' => 'চিকিৎসা সংক্রান্ত',
+    ];
+
+    public const STATUSES = [
+        'open' => 'খোলা',
+        'matched' => 'মিলে গেছে',
+        'fulfilled' => 'পূরণ হয়েছে',
+        'closed' => 'বন্ধ',
+    ];
+
+    protected $guarded = ['id'];
+
+    protected $casts = [
+        'is_anonymous' => 'boolean',
+    ];
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
+    }
+
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(Handover::class);
+    }
+
+    public function urgencyLabel(): string
+    {
+        return self::URGENCIES[$this->urgency] ?? $this->urgency;
+    }
+
+    public function displayName(): string
+    {
+        return $this->is_anonymous ? 'একজন শুভানুধ্যায়ী' : ($this->requester->name ?? 'একজন শুভানুধ্যায়ী');
+    }
+}

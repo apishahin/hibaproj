@@ -32,7 +32,9 @@ class HomeThemeCmsTest extends TestCase
 
     public function test_three_home_layouts_exist_and_can_be_switched(): void
     {
-        $this->assertCount(3, HomeLayouts::LAYOUTS);
+        // v14: hibav2 রিপো থেকে আনা "civic" লেআউটসহ মোট ৪টি
+        $this->assertCount(4, HomeLayouts::LAYOUTS);
+        $this->assertArrayHasKey('civic', HomeLayouts::LAYOUTS);
         $this->assertSame('classic', HomeLayouts::current());
 
         $admin = $this->admin();

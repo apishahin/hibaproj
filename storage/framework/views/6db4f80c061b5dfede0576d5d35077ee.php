@@ -5,7 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
-  <title><?php echo e($pageTitle); ?></title>
+  <title><?php echo e(\App\Support\Seo::title($pageTitle ?? null)); ?></title>
+  <?php echo $__env->make('partials.seo-meta', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
   <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
   
   <style id="hiba-theme"><?php echo \App\Support\Theme::css(); ?></style>
@@ -18,6 +19,7 @@
     <?php echo $__env->yieldContent('content'); ?>
   </main>
   <?php echo $__env->make('partials.member-bottom-nav', ['active' => $activeNav ?? ''], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+  <?php echo $__env->make('partials.request-modal', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 </body>
 </html>
 <?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/layouts/member.blade.php ENDPATH**/ ?>

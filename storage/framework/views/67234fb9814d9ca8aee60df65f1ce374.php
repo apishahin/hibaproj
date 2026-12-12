@@ -1,109 +1,287 @@
 <?php $__env->startSection('content'); ?>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+<?php
+  $f = $filters ?? [];
+  $activeCount = collect(['q', 'category', 'district', 'condition', 'handover', 'within', 'sort'])
+      ->filter(fn ($k) => filled($f[$k] ?? null) && ! in_array($f[$k], ['recent'], true))->count();
+  $chip = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-label text-label-md transition-colors';
+  $chipOn = 'bg-primary text-on-primary border-primary';
+  $chipOff = 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container';
+?>
 
-    <div class="space-y-1">
-      <h1 class="font-headline text-headline-lg text-on-surface">উপহারের ক্যাটালগ ও অনুসন্ধান</h1>
-      <p class="font-body text-body-md text-on-surface-variant">আপনার এলাকার কাছাকাছি যাচাইকৃত উপহার খুঁজুন</p>
+<div class="shell py-5 sm:py-8 space-y-5">
+
+  
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="space-y-1 min-w-0">
+      <nav class="flex items-center gap-1 font-body text-bilingual-hint text-on-surface-variant" aria-label="ব্রেডক্রাম্ব">
+        <a href="<?php echo e(route('home')); ?>" class="hover:text-primary">হোম</a>
+        <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+        <span class="text-on-surface">উপহার খুঁজুন</span>
+      </nav>
+      <h1 class="font-headline text-headline-md sm:text-headline-lg text-on-surface font-bold tracking-tight">উপহার খুঁজুন</h1>
+      <p class="font-body text-body-sm text-on-surface-variant">
+        <?php echo e(\App\Support\Locale::number($listings->total())); ?>টি যাচাইকৃত বিনামূল্যের উপহার
+        <?php if(! empty($f['q'])): ?> · “<?php echo e($f['q']); ?>” এর ফলাফল <?php endif; ?>
+      </p>
     </div>
+    <a href="<?php echo e(route('listings.create')); ?>"
+       class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-on-primary px-4 py-2.5 font-label text-label-lg hover:bg-primary-hover">
+      <span class="material-symbols-outlined text-[18px]">add_circle</span> উপহার দিন
+    </a>
+  </div>
 
-    <form method="GET" action="<?php echo e(route('listings.explore')); ?>" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6 space-y-5">
-      <div class="flex flex-col sm:flex-row gap-2.5">
-        <div class="flex-1 space-y-1.5">
-          <label for="q" class="block font-label text-label-md text-on-surface">কী খুঁজছেন? (Search gifts)</label>
-          <input id="q" name="q" type="text" value="<?php echo e($filters['q'] ?? ''); ?>" placeholder="যেমন: কম্বল, সাইকেল, বই"
-                 class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md focus:border-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+  <div class="grid grid-cols-1 lg:grid-cols-[17rem_1fr] gap-5 items-start">
+
+    
+    <aside class="lg:sticky lg:top-20 space-y-3" x-data="{ open: false }">
+      <?php echo $__env->make('partials.ads-slot', ['slot' => 'sidebar'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+
+      
+      <button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'"
+              class="lg:hidden w-full inline-flex items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 shadow-sm">
+        <span class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface">
+          <span class="material-symbols-outlined text-[18px] text-primary">tune</span> ফিল্টার
+          <?php if($activeCount > 0): ?>
+            <span class="rounded-full bg-primary text-on-primary px-1.5 py-0.5 font-label text-[10px]"><?php echo e(\App\Support\Locale::number($activeCount)); ?></span>
+          <?php endif; ?>
+        </span>
+        <span class="material-symbols-outlined text-on-surface-variant text-[20px]" x-text="open ? 'expand_less' : 'expand_more'">expand_more</span>
+      </button>
+
+      <form method="GET" action="<?php echo e(route('listings.explore')); ?>" id="explore-filters"
+            :class="open ? 'block' : 'hidden lg:block'"
+            class="rounded-2xl border border-outline-variant/70 bg-surface-container-lowest shadow-sm overflow-hidden">
+
+        <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-outline-variant/60 bg-surface-container-low/60">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-lg text-on-surface">
+            <span class="material-symbols-outlined text-[18px] text-primary">tune</span> ফিল্টার
+            <?php if($activeCount > 0): ?>
+              <span class="rounded-full bg-primary text-on-primary px-1.5 py-0.5 font-label text-[10px]"><?php echo e(\App\Support\Locale::number($activeCount)); ?></span>
+            <?php endif; ?>
+          </span>
+          <?php if($activeCount > 0): ?>
+            <a href="<?php echo e(route('listings.explore')); ?>" class="font-label text-label-sm text-on-surface-variant hover:text-primary">সব মুছুন</a>
+          <?php endif; ?>
         </div>
-        <div class="sm:pt-6">
-          <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-            <span class="material-symbols-outlined">search</span><span><?php echo e(__t('খুঁজুন')); ?></span>
-          </button>
-        </div>
-      </div>
 
-      <div class="space-y-2">
-        <span class="block font-label text-label-md text-on-surface">বিভাগ নির্বাচন করুন</span>
-        <div class="flex flex-wrap gap-2">
-          <a href="<?php echo e(route('listings.explore', array_filter($filters, fn ($v, $k) => $k !== 'category' && $v !== null, ARRAY_FILTER_USE_BOTH))); ?>"
-             class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-md border <?php echo e(empty($filters['category']) ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container'); ?>">
-            <span class="material-symbols-outlined text-[16px]">apps</span> সব
-          </a>
-          <?php $__currentLoopData = $categories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $category): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-            <a href="<?php echo e(route('listings.explore', array_merge($filters, ['category' => $category->slug]))); ?>"
-               class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label text-label-md border <?php echo e(($filters['category'] ?? null) === $category->slug ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container'); ?>">
-              <span class="material-symbols-outlined text-[16px]"><?php echo e($category->icon); ?></span> <?php echo e(app()->getLocale() === 'en' && $category->name_en ? $category->name_en : $category->name_bn); ?>
+        <div class="p-4 space-y-4">
+          
+          <div class="space-y-1.5">
+            <label for="q" class="block font-label text-label-md text-on-surface">কী খুঁজছেন?</label>
+            <div class="relative">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+              <input id="q" name="q" value="<?php echo e($f['q'] ?? ''); ?>" placeholder="কম্বল, বই, সাইকেল…"
+                     class="w-full rounded-lg border border-outline-variant bg-surface pl-8 pr-2.5 py-2 font-body text-body-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25">
+            </div>
+          </div>
 
+          
+          <div class="space-y-1.5">
+            <span class="block font-label text-label-md text-on-surface">বিভাগ</span>
+            <div class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-0.5">
+              <a href="<?php echo e(route('listings.explore', array_filter(array_merge(request()->except(['category', 'page']), [])))); ?>"
+                 class="<?php echo e($chip); ?> <?php echo e(empty($f['category']) ? $chipOn : $chipOff); ?>">সব</a>
+              <?php $__currentLoopData = $categories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $category): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <?php $on = ($f['category'] ?? null) === $category->slug; ?>
+                <a href="<?php echo e(route('listings.explore', array_filter(array_merge(request()->except(['category', 'page']), ['category' => $category->slug])))); ?>"
+                   class="<?php echo e($chip); ?> <?php echo e($on ? $chipOn : $chipOff); ?>">
+                  <span class="material-symbols-outlined text-[15px]"><?php echo e($category->icon); ?></span>
+                  <?php echo e(app()->getLocale() === 'en' && $category->name_en ? $category->name_en : $category->name_bn); ?>
+
+                </a>
+              <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </div>
+          </div>
+
+          
+          <div class="space-y-1.5">
+            <label for="district" class="block font-label text-label-md text-on-surface">এলাকা</label>
+            <select id="district" name="district"
+                    class="w-full rounded-lg border border-outline-variant bg-surface px-2.5 py-2 font-body text-body-sm focus:border-primary focus:outline-none">
+              <option value="">সব জেলা</option>
+              <?php $__currentLoopData = $districts; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $district): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <option value="<?php echo e($district->id); ?>" <?php if((string) ($f['district'] ?? '') === (string) $district->id): echo 'selected'; endif; ?>>
+                  <?php echo e(app()->getLocale() === 'en' && $district->name_en ? $district->name_en : $district->name_bn); ?>
+
+                </option>
+              <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </select>
+          </div>
+
+          
+          <div class="space-y-1.5">
+            <span class="block font-label text-label-md text-on-surface">অবস্থা</span>
+            <div class="space-y-1">
+              <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30 has-[:checked]:text-on-primary-fixed">
+                <input type="radio" name="condition" value="" <?php if(empty($f['condition'])): echo 'checked'; endif; ?> class="w-3.5 h-3.5 accent-[var(--color-primary)]"> যেকোনো অবস্থা
+              </label>
+              <?php $__currentLoopData = \App\Models\Listing::CONDITIONS; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30 has-[:checked]:text-on-primary-fixed">
+                  <input type="radio" name="condition" value="<?php echo e($key); ?>" <?php if(($f['condition'] ?? '') === $key): echo 'checked'; endif; ?> class="w-3.5 h-3.5 accent-[var(--color-primary)]"> <?php echo e($label); ?>
+
+                </label>
+              <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            </div>
+          </div>
+
+          
+          <div class="space-y-1.5">
+            <span class="block font-label text-label-md text-on-surface">হস্তান্তর</span>
+            <div class="space-y-1">
+              <?php $__currentLoopData = collect(\App\Models\Listing::HANDOVER_OPTIONS)->take(5)->map(fn ($o) => $o['label']); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30">
+                  <input type="radio" name="handover" value="<?php echo e($key); ?>" <?php if(($f['handover'] ?? '') === $key): echo 'checked'; endif; ?> class="w-3.5 h-3.5 accent-[var(--color-primary)]"> <?php echo e($label); ?>
+
+                </label>
+              <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+              <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30">
+                <input type="radio" name="handover" value="" <?php if(empty($f['handover'])): echo 'checked'; endif; ?> class="w-3.5 h-3.5 accent-[var(--color-primary)]"> যেকোনো উপায়
+              </label>
+            </div>
+          </div>
+
+          
+          <?php if(setting_bool('geo.distance_enabled', true)): ?>
+            <div class="space-y-1.5 rounded-xl border border-outline-variant/70 bg-surface-container-low/50 p-2.5"
+                 x-data="hibaDistance({ within: '<?php echo e($f['within'] ?? ''); ?>' })">
+              <span class="block font-label text-label-md text-on-surface inline-flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px] text-primary">near_me</span> আমার কাছের উপহার
+              </span>
+              <p class="font-body text-[11px] text-on-surface-variant" x-text="hint">ব্রাউজার অনুমতি দিলে প্রতিটি কার্ডে দূরত্ব দেখাবে।</p>
+              <div class="flex flex-wrap gap-1">
+                <?php $__currentLoopData = array_filter(array_map('trim', explode(',', (string) setting('geo.distance_radius_options', '5,10,25,50')))); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $km): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                  <label class="cursor-pointer">
+                    <input type="radio" name="within" value="<?php echo e((int) $km); ?>" class="peer sr-only"
+                           <?php if((string) ($f['within'] ?? '') === (string) (int) $km): echo 'checked'; endif; ?> @change="ask()">
+                    <span class="inline-flex rounded-full border border-outline-variant px-2.5 py-1 font-label text-label-sm peer-checked:bg-primary peer-checked:text-on-primary peer-checked:border-primary"><?php echo e((int) $km); ?> কিমি</span>
+                  </label>
+                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                <label class="cursor-pointer">
+                  <input type="radio" name="within" value="" class="peer sr-only" <?php if(empty($f['within'])): echo 'checked'; endif; ?>>
+                  <span class="inline-flex rounded-full border border-outline-variant px-2.5 py-1 font-label text-label-sm peer-checked:bg-surface-container peer-checked:border-on-surface-variant">সব</span>
+                </label>
+              </div>
+              <input type="hidden" name="lat" x-model="lat">
+              <input type="hidden" name="lng" x-model="lng">
+              <button type="button" @click="ask()" class="text-primary font-label text-label-sm inline-flex items-center gap-1 hover:underline">
+                <span class="material-symbols-outlined text-[15px]">my_location</span> আমার অবস্থান নিন
+              </button>
+            </div>
+          <?php endif; ?>
+
+          <div class="flex gap-2 pt-1">
+            <button type="submit" class="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-on-primary px-3 py-2 font-label text-label-lg hover:bg-primary-hover">
+              <span class="material-symbols-outlined text-[16px]">filter_alt</span> প্রয়োগ
+            </button>
+            <a href="<?php echo e(route('listings.explore')); ?>" title="রিসেট"
+               class="inline-flex items-center justify-center rounded-lg border border-outline-variant px-3 py-2 text-on-surface-variant hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[16px]">restart_alt</span>
             </a>
-          <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+          </div>
         </div>
+      </form>
+
+      
+      <div class="hidden lg:block rounded-2xl border border-outline-variant/60 bg-surface-container-low p-4 space-y-1.5">
+        <p class="font-label text-label-lg text-on-surface inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px] text-primary">verified_user</span> নিরাপদ হস্তান্তর
+        </p>
+        <p class="font-body text-body-sm text-on-surface-variant">প্রতিটি উপহার যাচাইকৃত সেফ হাবে ৬-সংখ্যার PIN-এ হস্তান্তর হয় — কোনো টাকা লাগে না।</p>
+        <a href="<?php echo e(route('pages.how')); ?>" class="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline">নিয়ম দেখুন →</a>
+      </div>
+    </aside>
+
+    
+    <section class="min-w-0 space-y-4">
+
+      
+      <div class="rounded-2xl border border-outline-variant/70 bg-surface-container-lowest px-3 py-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-body text-body-sm text-on-surface-variant">
+            <strong class="text-on-surface tabular-nums"><?php echo e(\App\Support\Locale::number($listings->total())); ?></strong>টি উপহার
+            <span class="hidden sm:inline">· পৃষ্ঠা <?php echo e(\App\Support\Locale::number($listings->currentPage())); ?>/<?php echo e(\App\Support\Locale::number($listings->lastPage())); ?></span>
+          </p>
+          <div class="flex items-center gap-2">
+            <span class="font-label text-label-sm text-on-surface-variant hidden sm:inline">সাজান</span>
+            <form method="GET" action="<?php echo e(route('listings.explore')); ?>" id="explore-sort">
+              <?php $__currentLoopData = request()->except(['sort', 'page']); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $k => $v): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <?php if(is_string($v) && $v !== ''): ?><input type="hidden" name="<?php echo e($k); ?>" value="<?php echo e($v); ?>"><?php endif; ?>
+              <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+              <select name="sort" onchange="this.form.submit()"
+                      class="rounded-lg border border-outline-variant bg-surface px-2.5 py-1.5 font-label text-label-sm focus:border-primary focus:outline-none">
+                <option value="recent" <?php if(($f['sort'] ?? 'recent') === 'recent'): echo 'selected'; endif; ?>>সাম্প্রতিক</option>
+                <option value="popular" <?php if(($f['sort'] ?? '') === 'popular'): echo 'selected'; endif; ?>>জনপ্রিয়</option>
+                <option value="thanks" <?php if(($f['sort'] ?? '') === 'thanks'): echo 'selected'; endif; ?>>সবচেয়ে বেশি দোয়া</option>
+                <option value="distance" <?php if(($f['sort'] ?? '') === 'distance'): echo 'selected'; endif; ?>>আমার সবচেয়ে কাছে</option>
+                <option value="nearby" <?php if(($f['sort'] ?? '') === 'nearby'): echo 'selected'; endif; ?>>এলাকা অনুযায়ী</option>
+              </select>
+            </form>
+          </div>
+        </div>
+
+        <?php if($activeCount > 0): ?>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <?php if(! empty($f['q'])): ?>
+              <a href="<?php echo e(route('listings.explore', array_filter(request()->except(['q', 'page'])))); ?>"
+                 class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
+                “<?php echo e($f['q']); ?>” <span class="material-symbols-outlined text-[14px]">close</span>
+              </a>
+            <?php endif; ?>
+            <?php if(! empty($f['category'])): ?>
+              <a href="<?php echo e(route('listings.explore', array_filter(request()->except(['category', 'page'])))); ?>"
+                 class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
+                <?php echo e($categories->firstWhere('slug', $f['category'])?->name_bn ?? $f['category']); ?>
+
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </a>
+            <?php endif; ?>
+            <?php if(! empty($f['district'])): ?>
+              <a href="<?php echo e(route('listings.explore', array_filter(request()->except(['district', 'page'])))); ?>"
+                 class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
+                <?php echo e($districts->firstWhere('id', (int) $f['district'])?->name_bn ?? 'এলাকা'); ?>
+
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </a>
+            <?php endif; ?>
+            <?php if(! empty($f['condition'])): ?>
+              <a href="<?php echo e(route('listings.explore', array_filter(request()->except(['condition', 'page'])))); ?>"
+                 class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
+                <?php echo e(\App\Models\Listing::CONDITIONS[$f['condition']] ?? $f['condition']); ?>
+
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </a>
+            <?php endif; ?>
+            <?php if(! empty($f['handover'])): ?>
+              <a href="<?php echo e(route('listings.explore', array_filter(request()->except(['handover', 'page'])))); ?>"
+                 class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
+                <?php echo e(\App\Models\Listing::HANDOVER_MODES[$f['handover']] ?? $f['handover']); ?>
+
+                <span class="material-symbols-outlined text-[14px]">close</span>
+              </a>
+            <?php endif; ?>
+          </div>
+        <?php endif; ?>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="space-y-1.5">
-          <label for="district" class="block font-label text-label-md text-on-surface"><?php echo e(__t('জেলা')); ?></label>
-          <select id="district" name="district" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value=""><?php echo e(__t('সব জেলা')); ?></option>
-            <?php $__currentLoopData = $districts; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $district): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-              <option value="<?php echo e($district->id); ?>" <?php if((string) ($filters['district'] ?? '') === (string) $district->id): echo 'selected'; endif; ?>><?php echo e(app()->getLocale() === 'en' && $district->name_en ? $district->name_en : $district->name_bn); ?></option>
-            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-          </select>
+      <?php if($listings->isEmpty()): ?>
+        <div class="rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-8 flex flex-col items-center text-center gap-2">
+          <span class="material-symbols-outlined text-[44px] text-outline">search_off</span>
+          <h2 class="font-headline text-title-md text-on-surface">কোনো উপহার পাওয়া যায়নি</h2>
+          <p class="font-body text-body-sm text-on-surface-variant max-w-md">ফিল্টার একটু শিথিল করে দেখুন — অথবা নিজেই একটি উপহার যোগ করে প্রতিবেশীর কাজে লাগুন।</p>
+          <div class="flex flex-wrap justify-center gap-2 pt-1">
+            <a href="<?php echo e(route('listings.explore')); ?>" class="inline-flex items-center gap-1.5 rounded-xl bg-surface-container px-4 py-2 font-label text-label-lg text-on-surface">
+              <span class="material-symbols-outlined text-[18px]">restart_alt</span> ফিল্টার মুছুন
+            </a>
+            <a href="<?php echo e(route('listings.create')); ?>" class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-on-primary px-4 py-2 font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]">add_circle</span> উপহার দিন
+            </a>
+          </div>
         </div>
-        <div class="space-y-1.5">
-          <label for="condition" class="block font-label text-label-md text-on-surface"><?php echo e(__t('অবস্থা')); ?></label>
-          <select id="condition" name="condition" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value=""><?php echo e(__t('যেকোনো অবস্থা')); ?></option>
-            <?php $__currentLoopData = \App\Models\Listing::CONDITIONS; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-              <option value="<?php echo e($key); ?>" <?php if(($filters['condition'] ?? '') === $key): echo 'selected'; endif; ?>><?php echo e($label); ?></option>
-            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-          </select>
-        </div>
-        <div class="space-y-1.5">
-          <label for="sort" class="block font-label text-label-md text-on-surface"><?php echo e(__t('সাজান')); ?></label>
-          <select id="sort" name="sort" class="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 font-body text-body-md">
-            <option value="recent" <?php if(($filters['sort'] ?? 'recent') === 'recent'): echo 'selected'; endif; ?>><?php echo e(__t('সাম্প্রতিক')); ?></option>
-            <option value="popular" <?php if(($filters['sort'] ?? '') === 'popular'): echo 'selected'; endif; ?>><?php echo e(__t('জনপ্রিয়')); ?></option>
-            <option value="nearby" <?php if(($filters['sort'] ?? '') === 'nearby'): echo 'selected'; endif; ?>><?php echo e(__t('এলাকা অনুযায়ী')); ?></option>
-          </select>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between gap-3 pt-1">
-        <p class="font-body text-body-sm text-on-surface-variant tabular-nums">মোট <strong class="text-on-surface"><?php echo e($listings->total()); ?></strong> টি উপহার পাওয়া গেছে</p>
-        <div class="flex gap-2">
-          <a href="<?php echo e(route('listings.explore')); ?>" class="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary font-label text-label-md px-2 py-1">
-            <span class="material-symbols-outlined text-[18px]">restart_alt</span> ফিল্টার মুছুন
-          </a>
-          <button type="submit" class="inline-flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg px-3 py-1.5 font-label text-label-md">
-            প্রয়োগ করুন
-          </button>
-        </div>
-      </div>
-    </form>
-
-    <?php if($listings->isEmpty()): ?>
-      <?php if (isset($component)) { $__componentOriginal074a021b9d42f490272b5eefda63257c = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginal074a021b9d42f490272b5eefda63257c = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.empty-state','data' => ['icon' => 'search_off','title' => 'কোনো উপহার পাওয়া যায়নি','body' => 'ফিল্টার পরিবর্তন করে আবার খুঁজুন, অথবা নতুন একটি উপহার যোগ করুন।','action' => route('listings.create'),'actionLabel' => 'উপহার দিন']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('empty-state'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['icon' => 'search_off','title' => 'কোনো উপহার পাওয়া যায়নি','body' => 'ফিল্টার পরিবর্তন করে আবার খুঁজুন, অথবা নতুন একটি উপহার যোগ করুন।','action' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('listings.create')),'action-label' => 'উপহার দিন']); ?>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginal074a021b9d42f490272b5eefda63257c)): ?>
-<?php $attributes = $__attributesOriginal074a021b9d42f490272b5eefda63257c; ?>
-<?php unset($__attributesOriginal074a021b9d42f490272b5eefda63257c); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginal074a021b9d42f490272b5eefda63257c)): ?>
-<?php $component = $__componentOriginal074a021b9d42f490272b5eefda63257c; ?>
-<?php unset($__componentOriginal074a021b9d42f490272b5eefda63257c); ?>
-<?php endif; ?>
-    <?php else: ?>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-        <?php $__currentLoopData = $listings; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $listing): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-          <?php if (isset($component)) { $__componentOriginald684c727e1db1de662ef6b9113f3ace2 = $component; } ?>
+      <?php else: ?>
+        <?php $adEvery = max(0, (int) setting('ad.grid_every', 6)); ?>
+        <div class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+          <?php $__currentLoopData = $listings; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $listing): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+            <?php if (isset($component)) { $__componentOriginald684c727e1db1de662ef6b9113f3ace2 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginald684c727e1db1de662ef6b9113f3ace2 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.gift-card','data' => ['listing' => $listing]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('gift-card'); ?>
@@ -123,11 +301,45 @@
 <?php $component = $__componentOriginald684c727e1db1de662ef6b9113f3ace2; ?>
 <?php unset($__componentOriginald684c727e1db1de662ef6b9113f3ace2); ?>
 <?php endif; ?>
-        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-      </div>
-      <div><?php echo e($listings->links()); ?></div>
-    <?php endif; ?>
+
+            
+            <?php if($adEvery > 0 && $loop->iteration % $adEvery === 0 && ! $loop->last): ?>
+              <div class="col-span-2 sm:col-span-2 xl:col-span-3">
+                <?php echo $__env->make('partials.ads-slot', ['slot' => 'infeed'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+              </div>
+            <?php endif; ?>
+          <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+        </div>
+
+        <div class="pt-2"><?php echo e($listings->links()); ?></div>
+      <?php endif; ?>
+    </section>
   </div>
+</div>
+<?php if (! $__env->hasRenderedOnce('c9453eff-e4f9-46bf-b31d-15c39f64191f')): $__env->markAsRenderedOnce('c9453eff-e4f9-46bf-b31d-15c39f64191f'); ?>
+<script>
+  function hibaDistance(initial) {
+    return {
+      within: initial.within || '', lat: '', lng: '', hint: 'ব্রাউজার অনুমতি দিলে প্রতিটি কার্ডে দূরত্ব দেখাবে।',
+      init() {
+        const saved = sessionStorage.getItem('hiba_latlng');
+        if (saved) { const p = JSON.parse(saved); this.lat = p.lat; this.lng = p.lng; }
+      },
+      ask() {
+        if (!navigator.geolocation) { this.hint = 'এই ব্রাউজারে অবস্থান শনাক্ত হয় না।'; return; }
+        this.hint = 'অবস্থান খোঁজা হচ্ছে…';
+        navigator.geolocation.getCurrentPosition((pos) => {
+          this.lat = pos.coords.latitude.toFixed(6);
+          this.lng = pos.coords.longitude.toFixed(6);
+          sessionStorage.setItem('hiba_latlng', JSON.stringify({ lat: this.lat, lng: this.lng }));
+          this.hint = 'অবস্থান পাওয়া গেছে — এখন “প্রয়োগ” চাপুন।';
+          this.$nextTick(() => document.querySelector('input[name="within"]:checked')?.form?.requestSubmit());
+        }, () => { this.hint = 'অনুমতি দেওয়া হয়নি — নিজে এলাকা বেছে নিন।'; }, { timeout: 9000 });
+      }
+    }
+  }
+</script>
+<?php endif; ?>
 <?php $__env->stopSection(); ?>
 
 <?php echo $__env->make('layouts.public', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/public/explore.blade.php ENDPATH**/ ?>

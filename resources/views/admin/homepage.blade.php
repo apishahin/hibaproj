@@ -20,6 +20,12 @@
               <span class="font-label text-label-lg text-on-surface">{{ $info['label'] }}</span>
             </div>
             <p class="font-body text-body-sm text-on-surface-variant">{{ $info['blurb'] }}</p>
+            @if (! empty($info['source']))
+              <a href="{{ $info['source'] }}" target="_blank" rel="noopener"
+                 class="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline">
+                <span class="material-symbols-outlined text-[14px]">code</span> সোর্স: github.com/apishahin/hibav2
+              </a>
+            @endif
             @if ($key === $active)
               <span class="inline-flex items-center gap-1 rounded-full bg-primary text-on-primary px-3 py-1 font-label text-label-sm">
                 <span class="material-symbols-outlined text-[14px]">check_circle</span> এখন চালু
@@ -37,6 +43,36 @@
         @endforeach
       </div>
     </section>
+
+    {{-- hibav2 (civic) হিরোর লেখা — অ্যাডমিন নিয়ন্ত্রিত --}}
+    @if (isset($layouts['civic']))
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">diversity_3</span> হীবা v2 হিরোর লেখা
+          </h2>
+          <span class="font-body text-body-sm text-on-surface-variant">খালি রাখলে ডিফল্ট লেখা দেখাবে</span>
+        </div>
+        <form method="POST" action="{{ url('/admin/homepage/texts') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          @csrf
+          @foreach ($civicFields as $key => $meta)
+            <label class="space-y-1 {{ ($meta['wide'] ?? false) ? 'sm:col-span-2' : '' }}">
+              <span class="block font-label text-label-md text-on-surface">{{ $meta['label'] }}</span>
+              @if (($meta['rows'] ?? 1) > 1)
+                <textarea name="texts[{{ $key }}]" rows="{{ $meta['rows'] }}" class="w-full rounded-lg border border-outline-variant px-3 py-2 font-body text-body-sm">{{ old('texts.' . $key, setting($key)) }}</textarea>
+              @else
+                <input name="texts[{{ $key }}]" value="{{ old('texts.' . $key, setting($key)) }}" class="w-full rounded-lg border border-outline-variant px-3 py-2 font-body text-body-sm">
+              @endif
+            </label>
+          @endforeach
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl bg-primary text-on-primary px-4 py-2 font-label text-label-md">
+              <span class="material-symbols-outlined text-[16px]">save</span> লেখা সংরক্ষণ করুন
+            </button>
+          </div>
+        </form>
+      </section>
+    @endif
 
     {{-- প্রতিটি লেআউটের সেকশন --}}
     @foreach ($layouts as $key => $info)

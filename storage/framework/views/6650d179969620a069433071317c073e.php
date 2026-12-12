@@ -4,7 +4,20 @@
     $layout = $homeLayout ?? 'classic';
   ?>
 
-  <div class="space-y-12 py-8 lg:py-12" data-home-layout="<?php echo e($layout); ?>">
+  
+  <?php
+    $heroImg = setting('home.hero_image');
+    $heroUrl = $heroImg ? (str_starts_with($heroImg, 'http') ? $heroImg : url('storage/' . $heroImg)) : null;
+    $heroAlpha = (float) setting('home.hero_overlay_alpha', 0.55);
+  ?>
+  <?php if($heroUrl): ?>
+    <div class="relative w-full">
+      <div class="absolute inset-x-0 top-0 h-72 sm:h-96 bg-cover bg-center" style="background-image:url('<?php echo e($heroUrl); ?>')"></div>
+      <div class="absolute inset-x-0 top-0 h-72 sm:h-96 bg-gradient-to-b from-surface/40 via-surface/70 to-surface"></div>
+    </div>
+  <?php endif; ?>
+
+  <div class="relative space-y-12 py-8 lg:py-12 <?php echo e($heroUrl ? '' : ''); ?>" data-home-layout="<?php echo e($layout); ?>">
     <?php $__currentLoopData = $sections; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $section): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
       <?php if ($__env->exists('public.home-sections.' . $section['key'])) echo $__env->make('public.home-sections.' . $section['key'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>

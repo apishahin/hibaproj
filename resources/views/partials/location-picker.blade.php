@@ -1,6 +1,8 @@
 @php
   $geo = session('geo');
-  $autoAsk = setting_bool('geo.ask_on_first_visit', true) && empty($geo);
+  // v16 — পেজে ঢুকলেই অটো পপআপ আর কখনোই আসবে না; শুধু ইউজার নিজে বাটনে চাপলে খুলবে।
+  // (অ্যাডমিন চাইলে geo.ask_on_first_visit আর geo.modal_autoopen দুটোই চালু রাখতে পারেন, ডিফল্ট বন্ধ)
+  $autoAsk = setting_bool('geo.modal_autoopen', false) && setting_bool('geo.ask_on_first_visit', false) && empty($geo);
 @endphp
 <div x-data="hibaLocation({{ $autoAsk ? 'true' : 'false' }})" x-init="init()">
   {{-- হেডারের বাটন ক্লিক করলে --}}

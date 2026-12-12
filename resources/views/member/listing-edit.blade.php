@@ -38,15 +38,35 @@
           @foreach (\App\Models\Listing::CONDITIONS as $k => $v)<option value="{{ $k }}" @selected($listing->condition === $k)>{{ $v }}</option>@endforeach
         </x-form.field>
       </div>
-      <div class="grid sm:grid-cols-2 gap-4">
-        <x-form.field name="handover_mode" label="হস্তান্তর পদ্ধতি" type="select" required>
-          @foreach (\App\Models\Listing::HANDOVER_MODES as $k => $v)<option value="{{ $k }}" @selected($listing->handover_mode === $k)>{{ $v }}</option>@endforeach
-        </x-form.field>
-        <x-form.field name="district_id" label="জেলা" type="select">
-          <option value="">নির্বাচন করুন</option>
-          @foreach ($districts as $d)<option value="{{ $d->id }}" @selected($listing->district_id === $d->id)>{{ $d->name_bn }}</option>@endforeach
-        </x-form.field>
+      {{-- v16 — একাধিক হস্তান্তর ধরন --}}
+      <fieldset class="space-y-2">
+        <legend class="font-label text-label-md text-on-surface">আপনি কীভাবে দিতে চান?</legend>
+        <div class="grid sm:grid-cols-2 gap-2">
+          @foreach (\App\Models\Listing::HANDOVER_OPTIONS as $k => $opt)
+            <label class="flex items-start gap-3 border border-outline-variant rounded-xl px-3.5 py-3 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/60">
+              <input type="checkbox" name="handover_modes[]" value="{{ $k }}"
+                     @checked(in_array($k, old('handover_modes', $listing->handoverModes()), true))
+                     class="mt-1 w-4 h-4 rounded text-primary">
+              <span class="min-w-0">
+                <span class="flex items-center gap-1 font-label text-label-lg text-on-surface">
+                  <span class="material-symbols-outlined text-[17px] text-primary">{{ $opt['icon'] }}</span>{{ $opt['label'] }}
+                </span>
+                <span class="block font-body text-body-sm text-on-surface-variant">{{ $opt['hint'] }}</span>
+              </span>
+            </label>
+          @endforeach
+        </div>
+        <label class="flex items-start gap-3 rounded-xl border border-secondary/40 bg-secondary-container/25 px-3.5 py-3 cursor-pointer has-[:checked]:border-secondary">
+          <input type="checkbox" name="person_to_person" value="1" @checked(old('person_to_person', $listing->person_to_person)) class="mt-1 w-4 h-4 rounded text-secondary">
+          <span class="block font-label text-label-lg text-on-surface">ব্যক্তি-থেকে-ব্যক্তি হস্তান্তর</span>
+        </label>
+        <input type="hidden" name="handover_mode" value="{{ $listing->handover_mode }}">
+      </fieldset>
+
+      <div class="rounded-xl border border-outline-variant/70 bg-surface-container-low/40 p-4">
+        <x-location-cascade :value="$listing" />
       </div>
+
       <x-form.field name="preferred_hub_id" label="পছন্দের সেফ হাব" type="select">
         <option value="">যেকোনো নিকটস্থ হাব</option>
         @foreach ($hubs as $h)<option value="{{ $h->id }}" @selected($listing->preferred_hub_id === $h->id)>{{ $h->name_bn }}</option>@endforeach

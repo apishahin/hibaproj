@@ -11,7 +11,7 @@
       <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
     </div>
 
-    <form method="POST" action="<?php echo e(url('/admin/settings/' . $group)); ?>"
+    <form method="POST" action="<?php echo e(url('/admin/settings/' . $group)); ?>" enctype="multipart/form-data"
           class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
       <?php echo csrf_field(); ?>
       <?php echo method_field('PUT'); ?>
@@ -33,11 +33,30 @@
               <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
             </span>
           </label>
+        <?php elseif($meta['type'] === 'textarea'): ?>
+          <div class="space-y-1">
+            <label for="<?php echo e($field); ?>" class="block font-label text-label-md text-on-surface"><?php echo e($meta['label']); ?></label>
+            <textarea id="<?php echo e($field); ?>" name="<?php echo e($field); ?>" rows="4"
+                      class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px]"><?php echo e($values[$key]); ?></textarea>
+            <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
+          </div>
+        <?php elseif($meta['type'] === 'image'): ?>
+          <div class="space-y-2">
+            <label for="<?php echo e($field); ?>" class="block font-label text-label-md text-on-surface"><?php echo e($meta['label']); ?></label>
+            <?php if($values[$key]): ?>
+              <img src="<?php echo e(str_starts_with($values[$key], 'http') ? $values[$key] : url('storage/' . $values[$key])); ?>"
+                   alt="" class="h-24 rounded-lg border border-outline-variant object-cover">
+            <?php endif; ?>
+            <input id="<?php echo e($field); ?>" name="<?php echo e($field); ?>" type="file" accept="image/*"
+                   class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
+            <input type="hidden" name="<?php echo e($field); ?>_existing" value="<?php echo e($values[$key]); ?>">
+            <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
+          </div>
         <?php else: ?>
           <div class="space-y-1">
             <label for="<?php echo e($field); ?>" class="block font-label text-label-md text-on-surface"><?php echo e($meta['label']); ?></label>
-            <input id="<?php echo e($field); ?>" name="<?php echo e($field); ?>" type="<?php echo e($meta['type'] === 'number' ? 'number' : 'text'); ?>"
-                   value="<?php echo e($values[$key]); ?>"
+            <input id="<?php echo e($field); ?>" name="<?php echo e($field); ?>" type="<?php echo e($meta['type'] === 'number' ? 'number' : ($meta['type'] === 'password' ? 'password' : 'text')); ?>"
+                   value="<?php echo e($meta['type'] === 'password' ? '' : $values[$key]); ?>"
                    class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
             <code class="block font-mono text-[11px] text-on-surface-variant"><?php echo e($key); ?></code>
           </div>

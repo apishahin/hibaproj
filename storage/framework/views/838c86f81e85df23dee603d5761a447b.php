@@ -30,6 +30,7 @@
       ['admin.locations', 'pin_drop', 'লোকেশন'],
       ['admin.audit-logs', 'history', 'অডিট লগ'],
       ['admin.settings.system', 'health_and_safety', 'সিস্টেম হেলথ'],
+      ['admin.maintenance', 'backup', 'ব্যাকআপ ও ক্যাশে'],
     ],
   ];
   $active = $active ?? '';

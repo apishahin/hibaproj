@@ -1,4 +1,5 @@
 {{-- মার্কেটপ্লেস লেআউটের হিরো: খোঁজা-কেন্দ্রিক, হালকা ও উঁচু নয় --}}
+<div class="shell">
 <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6 lg:p-8 space-y-5">
   <div class="flex flex-wrap items-center gap-2">
     <span class="inline-flex items-center gap-1.5 rounded-full bg-primary-fixed text-on-primary-fixed px-3 py-1 font-label text-label-sm">
@@ -41,3 +42,4 @@
     @endforeach
   </div>
 </section>
+</div>

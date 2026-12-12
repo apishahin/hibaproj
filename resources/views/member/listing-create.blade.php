@@ -40,33 +40,59 @@
         </x-form.field>
       </div>
 
+      {{-- v16 — দাতা একাধিক হস্তান্তর ধরন টিক করতে পারবে --}}
       <fieldset class="space-y-2">
-        <legend class="font-label text-label-md text-on-surface">হস্তান্তর পদ্ধতি <span class="text-error">*</span></legend>
-        @foreach (\App\Models\Listing::HANDOVER_MODES as $k => $v)
-          <label class="flex items-start gap-3 border border-outline-variant rounded-xl px-4 py-3 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-fixed">
-            <input type="radio" name="handover_mode" value="{{ $k }}" @checked(old('handover_mode', 'safe_hub') === $k) class="mt-1 w-4 h-4 text-primary">
-            <span class="space-y-0.5">
-              <span class="block font-label text-label-lg text-on-surface">{{ $v }}</span>
-              <span class="block font-body text-body-sm text-on-surface-variant">
-                {{ $k === 'safe_hub' ? 'সবচেয়ে নিরাপদ — মধ্যস্থতাকারীর উপস্থিতি ও PIN যাচাই।' : ($k === 'public_landmark' ? 'জনবহুল পরিচিত স্থানে সরাসরি।' : 'কুরিয়ার/ডেলিভারিতে পাঠানো।') }}
+        <legend class="font-label text-label-md text-on-surface">আপনি কীভাবে দিতে চান? <span class="text-error">*</span></legend>
+        <p class="font-body text-body-sm text-on-surface-variant -mt-1">একাধিক টিক দিতে পারেন — যেটা সুবিধা, সেটাই হবে।</p>
+        @error('handover_modes')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
+
+        <div class="grid sm:grid-cols-2 gap-2">
+          @foreach (\App\Models\Listing::HANDOVER_OPTIONS as $k => $opt)
+            <label class="flex items-start gap-3 border border-outline-variant rounded-xl px-3.5 py-3 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/60 transition-colors">
+              <input type="checkbox" name="handover_modes[]" value="{{ $k }}"
+                     @checked(in_array($k, old('handover_modes', ['safe_hub']), true))
+                     class="mt-1 w-4 h-4 rounded text-primary">
+              <span class="space-y-0.5 min-w-0">
+                <span class="flex items-center gap-1 font-label text-label-lg text-on-surface">
+                  <span class="material-symbols-outlined text-[17px] text-primary">{{ $opt['icon'] }}</span>{{ $opt['label'] }}
+                </span>
+                <span class="block font-body text-body-sm text-on-surface-variant">{{ $opt['hint'] }}</span>
               </span>
+            </label>
+          @endforeach
+        </div>
+
+        <label class="flex items-start gap-3 rounded-xl border border-secondary/40 bg-secondary-container/25 px-3.5 py-3 cursor-pointer has-[:checked]:border-secondary">
+          <input type="checkbox" name="person_to_person" value="1" @checked(old('person_to_person'))
+                 class="mt-1 w-4 h-4 rounded text-secondary">
+          <span class="space-y-0.5">
+            <span class="block font-label text-label-lg text-on-surface inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[17px] text-secondary">handshake</span> ব্যক্তি-থেকে-ব্যক্তি হস্তান্তর
             </span>
-          </label>
-        @endforeach
+            <span class="block font-body text-body-sm text-on-surface-variant">
+              দাতা ও গ্রহীতা সরাসরি দেখা করে জিনিস নিতে পারবে — মাঝে কাউকে লাগবে না। চাইলে প্ল্যাটফর্মের
+              নিরাপদ হাব ও PIN যাচাইও ব্যবহার করা যাবে।
+            </span>
+          </span>
+        </label>
       </fieldset>
 
+      {{-- v16 — বিভাগ → জেলা → উপজেলা → ইউনিয়ন ক্যাসকেড --}}
+      <div class="rounded-xl border border-outline-variant/70 bg-surface-container-low/40 p-4 space-y-3">
+        <x-location-cascade :value="$listing ?? null" />
+        <p class="font-body text-body-sm text-on-surface-variant">
+          “আমার এলাকা শনাক্ত করুন” চাপলে ব্রাউজার অনুমতি চাইবে — অনুমতি দিলে নিকটবর্তী উপজেলা নিজে বেছে নেবে
+          এবং গ্রহীতারা প্রতিটি উপহারের <strong>দূরত্ব (কিমি)</strong> দেখতে পাবে। অনুমতি না দিলেও সব ঠিকঠাক কাজ করবে।
+        </p>
+      </div>
+
       <div class="grid sm:grid-cols-2 gap-4">
-        <x-form.field name="district_id" label="জেলা" type="select">
-          <option value="">নির্বাচন করুন</option>
-          @foreach ($districts as $d)<option value="{{ $d->id }}" @selected(old('district_id') == $d->id)>{{ $d->name_bn }}</option>@endforeach
-        </x-form.field>
         <x-form.field name="preferred_hub_id" label="পছন্দের সেফ হাব" type="select">
           <option value="">যেকোনো নিকটস্থ হাব</option>
           @foreach ($hubs as $h)<option value="{{ $h->id }}" @selected(old('preferred_hub_id') == $h->id)>{{ $h->name_bn }}</option>@endforeach
         </x-form.field>
+        <x-form.field name="address_note" label="অতিরিক্ত নির্দেশনা (ঐচ্ছিক)" placeholder="যেমন: ধানমন্ডি লেকের পাশে" />
       </div>
-
-      <x-form.field name="address_note" label="অতিরিক্ত নির্দেশনা (ঐচ্ছিক)" placeholder="যেমন: ধানমন্ডি লেকের পাশে" />
 
       <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-3 font-label text-label-lg">তালিকা জমা দিন</button>
     </form>

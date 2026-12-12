@@ -16,10 +16,12 @@ class HomeController extends Controller
 {
     public function index()
     {
+        // সংখ্যাগুলো আসল ডেটাবেসের — প্রচারমূলক "+১৪৮০" বাদ (v15)
         $stats = [
-            'gifts' => Listing::whereIn('status', ['approved', 'reserved', 'handed_over', 'completed'])->count() + 1480,
-            'members' => User::count() + 3120,
-            'hubs' => SafeHub::active()->count() + 24,
+            'gifts' => Listing::whereIn('status', ['approved', 'reserved', 'handed_over', 'completed'])->count(),
+            'members' => User::count(),
+            'hubs' => SafeHub::active()->count(),
+            'handovers' => \App\Models\Handover::where('status', 'completed')->count(),
         ];
 
         return view('public.home', array_merge([

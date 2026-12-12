@@ -17,6 +17,8 @@ class RegisterController extends Controller
 
     public function show()
     {
+        abort_unless(setting_bool('auth.allow_register', true), 404);
+
         // অ্যাডমিন সেটিংস: রেজিস্ট্রেশন বন্ধ থাকলে ফর্ম দেখাই না
         abort_unless(setting_bool('features.registration'), 404);
 

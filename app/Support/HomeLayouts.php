@@ -32,18 +32,37 @@ class HomeLayouts
             'icon' => 'volunteer_activism',
             'blurb' => 'বড় আবেদন-ব্যানার, প্রভাবের সংখ্যা, কৃতজ্ঞতার গল্প',
         ],
+        // hibav2 রিপো (github.com/apishahin/hibav2) থেকে হুবহু আনা "নাগরিক" হোম
+        'civic' => [
+            'label' => 'হীবা v2 (নাগরিক হোম)',
+            'icon' => 'diversity_3',
+            'blurb' => 'hibav2 রিপোর ডিজাইন — লাইভ স্ট্রিপ, বিশ্বাস-ব্যাজ, asym হিরো, কাউন্টার স্ট্রিপ, sticky ফিল্টার',
+            'source' => 'https://github.com/apishahin/hibav2',
+        ],
     ];
 
     /** প্রতিটি লেআউটে কোন কোন সেকশন থাকে */
     public const SECTIONS = [
-        'classic' => ['hero', 'categories', 'grid', 'hubs', 'how', 'stories', 'cta'],
-        'marketplace' => ['search_hero', 'category_rail', 'filters', 'grid', 'hubs', 'how', 'cta'],
-        'impact' => ['impact_hero', 'numbers', 'stories', 'campaign', 'cta'],
+        'classic' => ['hero', 'campaign', 'categories', 'grid', 'hubs', 'how', 'impact', 'stories', 'cta'],
+        // মার্কেটপ্লেস — শুধু শপিং-অভিজ্ঞতা: খোঁজা, ক্যাটাগরি রেল, sticky ফিল্টার, বড় গ্রিড
+        'marketplace' => ['search_hero', 'category_rail', 'filters', 'mp_trust', 'grid', 'mp_pager'],
+        // ইমপ্যাক্ট — শুধু গল্প ও সংখ্যা: বড় আবেদন, লাইভ কাউন্টার, ক্যাম্পেইন, গল্প, প্রভাব, হাব
+        'impact' => ['impact_hero', 'numbers', 'campaign', 'stories', 'impact', 'impact_hubs', 'cta'],
+        'civic' => ['civic_hero', 'civic_counters', 'campaign', 'civic_filters', 'civic_grid', 'civic_protocol', 'stories', 'civic_cta'],
     ];
 
     public const SECTION_LABELS = [
         'hero' => 'হিরো',
         'impact_hero' => 'ইমপ্যাক্ট হিরো',
+        'civic_hero' => 'নাগরিক হিরো (hibav2)',
+        'civic_counters' => 'লাইভ কাউন্টার স্ট্রিপ',
+        'civic_filters' => 'নাগরিক ফিল্টার বার (sticky)',
+        'mp_trust' => 'মার্কেটপ্লেস — বিশ্বাস-সারি',
+        'mp_pager' => 'মার্কেটপ্লেস — আরও উপহার (পেজার)',
+        'impact_hubs' => 'ইমপ্যাক্ট — সম্প্রদায়ের সেফ হাব',
+        'civic_grid' => 'উপহারের গ্রিড (hibav2)',
+        'civic_protocol' => 'হীবা কীভাবে কাজ করে (৩ ধাপ)',
+        'civic_cta' => 'শেষের আহ্বান (hibav2)',
         'search_hero' => 'খোঁজা-হিরো (মার্কেটপ্লেস)',
         'impact_strip' => 'পরিসংখ্যান স্ট্রিপ',
         'categories' => 'ক্যাটাগরি',
@@ -54,6 +73,7 @@ class HomeLayouts
         'numbers' => 'প্রভাবের সংখ্যা',
         'stories' => 'কৃতজ্ঞতার গল্প',
         'campaigns' => 'ক্যাম্পেইন',
+        'impact' => 'স্বচ্ছতা ও প্রভাব',
         'hubs' => 'সেফ হাব',
         'how_it_works' => 'কিভাবে কাজ করে',
         'cta' => 'শেষ আবেদন (CTA)',
@@ -95,24 +115,144 @@ class HomeLayouts
     {
         $layout = self::current();
 
+        // v16 — সেশন/লগইন করা সদস্যের lat/lng থাকলে দূরত্বও সাথেই আসে
+        $uLat = session('geo_latlng.lat') ?? optional(auth()->user())->lat;
+        $uLng = session('geo_latlng.lng') ?? optional(auth()->user())->lng;
+
         $listings = Listing::approved()
             ->with(['category', 'district'])
             ->latest()
             ->limit(12)
-            ->get();
+            ->get()
+            ->each(function ($l) use ($uLat, $uLng) {
+                $l->setAttribute('distance_km', Listing::distanceKm($uLat ? (float) $uLat : null, $uLng ? (float) $uLng : null, $l->lat, $l->lng));
+            });
 
-        return [
+        return self::civicData($layout) + [
             'homeLayout' => $layout,
             'homeSections' => self::sections($layout),
             'layoutInfo' => self::LAYOUTS[$layout],
             'feed' => $listings,
             'categories' => \App\Models\Category::orderBy('name_bn')->limit(12)->get(),
             'hubs' => SafeHub::where('is_active', true)->with('district')->limit(6)->get(),
-            'stories' => \App\Models\Story::where('status', 'approved')->latest()->limit(4)->get(),
+            'stories' => \App\Models\Story::where('status', 'approved')->latest()->limit(3)->get(),
             'stats' => self::stats(),
             'cmsCards' => CmsPage::published()->orderBy('sort_order')->limit(4)->get(),
             'campaigns' => \App\Models\Campaign::where('status', 'active')->latest()->limit(3)->get(),
         ];
+    }
+
+    /**
+     * "civic" হোম (hibav2 রিপো) — হিরোর লাইভ সংখ্যা, ফিল্টার-বার ও বিশ্বাস-ব্যাজের ডেটা।
+     *
+     * hibav2-তে এই মাপগুলো `ImpactNumbers` ও ক্যাটাগরি-কাউন্ট থেকে আসে; এখানে সেটাই
+     * সত্যিকারের ডেটাবেস থেকে গোনা হয় — কোনো সাজানো (seeded) প্রচারমূলক সংখ্যা নয়।
+     * পুরোনো `HomeController::$stats`-এ যেখানে +1480/+3120 যোগ করা ছিল, সেটি বাদ।
+     */
+    public static function civicData(string $layout): array
+    {
+        $listings = self::liveListings();
+
+        try {
+            $counts = ['all' => \App\Models\Listing::approved()->count()];
+            foreach (\App\Models\Category::withCount(['listings as live_count' => fn ($q) => $q->approved()])->get() as $cat) {
+                $counts[$cat->slug] = (int) $cat->live_count;
+            }
+
+            $filters = [
+                'category' => request()->string('category', 'all')->toString(),
+                'condition' => request()->string('condition', 'all')->toString(),
+                'handover' => request()->string('handover', 'all')->toString(),
+                'location_id' => (int) request()->query('location_id', 0),
+                'search' => request()->string('search')->toString(),
+            ];
+
+            return [
+                'civic' => true,
+                // হিরোর লেখা অ্যাডমিন-নিয়ন্ত্রিত (খালি রাখলে ডিফল্ট লেখা ফিরে আসে)
+                'civicTexts' => [
+                    'eyebrow' => (string) setting('home.civic.eyebrow', ''),
+                    'title' => (string) setting('home.civic.title', ''),
+                    'subtitle' => (string) setting('home.civic.subtitle', ''),
+                    'body' => (string) setting('home.civic.body', ''),
+                    'cta_title' => (string) setting('home.civic.cta_title', ''),
+                    'cta_body' => (string) setting('home.civic.cta_body', ''),
+                ],
+                'civicFilters' => $filters,
+                'civicListings' => self::filteredFeed($filters),
+                'civicCounts' => $counts,
+                'civicTotal' => $counts['all'],
+                'civicCategories' => \App\Models\Category::withCount(['listings as live_count' => fn ($q) => $q->approved()])->orderBy('sort_order')->get(),
+                'civicDivisions' => \App\Models\Division::orderBy('name_bn')->get(),
+                'civicMetrics' => [
+                    'gifts' => $counts['all'],
+                    'handovers' => \App\Models\Handover::where('status', 'completed')->count(),
+                    'members' => \App\Models\User::count(),
+                    'hubs' => SafeHub::where('is_active', true)->count(),
+                    'stories' => \App\Models\Story::where('status', 'approved')->count(),
+                    'open_wishes' => \App\Models\Wish::where('status', 'open')->count(),
+                ],
+                'civicFeatured' => \App\Models\Campaign::where('status', 'active')->where('is_featured', true)->first()
+                    ?? \App\Models\Campaign::where('status', 'active')->latest()->first(),
+                'civicNewestStory' => \App\Models\Story::where('status', 'approved')->with('author')->latest()->first(),
+                'civicPhoto' => self::heroPhoto($listings),
+                'feed' => $listings,
+            ];
+        } catch (\Throwable $e) {
+            // হোমপেজ কোনো অবস্থাতেই ৫০০ হবে না — খালি ডেটা দিয়ে এগিয়ে যাই
+            return ['civic' => true, 'feed' => $listings, 'civicListings' => $listings, 'civicCounts' => ['all' => 0]];
+        }
+    }
+
+    /** হোম গ্রিডের উপহার — 8টি, hibav2-র মতোই */
+    public static function liveListings(int $limit = 8)
+    {
+        return Listing::approved()
+            ->with(['donor', 'category', 'district', 'preferredHub'])
+            ->latest('approved_at')
+            ->limit($limit)
+            ->get();
+    }
+
+    /** সার্চ/ক্যাটাগরি/এলাকা/অবস্থা — hibav2-র `Listing::filtered()` এর সরল রূপ */
+    public static function filteredFeed(array $f)
+    {
+        $q = Listing::approved()->with(['donor', 'category', 'district', 'preferredHub']);
+
+        if (($f['category'] ?? 'all') !== 'all' && $f['category'] !== '') {
+            $q->whereHas('category', fn ($c) => $c->where('slug', $f['category']));
+        }
+        if (($f['condition'] ?? 'all') !== 'all') {
+            $q->where('condition', $f['condition']);
+        }
+        if (($f['handover'] ?? 'all') !== 'all') {
+            $q->where('handover_mode', $f['handover']);
+        }
+        if (! empty($f['search'])) {
+            $needle = '%' . $f['search'] . '%';
+            $q->where(fn ($w) => $w->where('title', 'like', $needle)->orWhere('description', 'like', $needle));
+        }
+        if (! empty($f['location_id'])) {
+            $loc = (int) $f['location_id'];
+            $q->where(fn ($w) => $w->where('division_id', $loc)->orWhere('district_id', $loc));
+        }
+
+        return $q->latest('approved_at')->limit(8)->get();
+    }
+
+    /** হিরোর ছবি — প্রথম উপহারের ছবি, না থাকলে ফিক্সচার */
+    public static function heroPhoto($listings): ?string
+    {
+        foreach ($listings as $l) {
+            $photos = is_array($l->photos) ? $l->photos : [];
+            if (! empty($photos[0])) {
+                $p = (string) $photos[0];
+
+                return \Illuminate\Support\Str::startsWith($p, ['http://', 'https://']) ? $p : asset('storage/' . ltrim($p, '/'));
+            }
+        }
+
+        return null;
     }
 
     public static function stats(): array

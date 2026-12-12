@@ -12,7 +12,7 @@
       @endforeach
     </div>
 
-    <form method="POST" action="{{ url('/admin/settings/' . $group) }}"
+    <form method="POST" action="{{ url('/admin/settings/' . $group) }}" enctype="multipart/form-data"
           class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
       @csrf
       @method('PUT')
@@ -33,11 +33,30 @@
               <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
             </span>
           </label>
+        @elseif ($meta['type'] === 'textarea')
+          <div class="space-y-1">
+            <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ $meta['label'] }}</label>
+            <textarea id="{{ $field }}" name="{{ $field }}" rows="4"
+                      class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px]">{{ $values[$key] }}</textarea>
+            <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
+          </div>
+        @elseif ($meta['type'] === 'image')
+          <div class="space-y-2">
+            <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ $meta['label'] }}</label>
+            @if ($values[$key])
+              <img src="{{ str_starts_with($values[$key], 'http') ? $values[$key] : url('storage/' . $values[$key]) }}"
+                   alt="" class="h-24 rounded-lg border border-outline-variant object-cover">
+            @endif
+            <input id="{{ $field }}" name="{{ $field }}" type="file" accept="image/*"
+                   class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
+            <input type="hidden" name="{{ $field }}_existing" value="{{ $values[$key] }}">
+            <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
+          </div>
         @else
           <div class="space-y-1">
             <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ $meta['label'] }}</label>
-            <input id="{{ $field }}" name="{{ $field }}" type="{{ $meta['type'] === 'number' ? 'number' : 'text' }}"
-                   value="{{ $values[$key] }}"
+            <input id="{{ $field }}" name="{{ $field }}" type="{{ $meta['type'] === 'number' ? 'number' : ($meta['type'] === 'password' ? 'password' : 'text') }}"
+                   value="{{ $meta['type'] === 'password' ? '' : $values[$key] }}"
                    class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
             <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
           </div>

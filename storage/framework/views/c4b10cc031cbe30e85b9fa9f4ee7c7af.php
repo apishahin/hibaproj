@@ -1,7 +1,7 @@
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
 $__newAttributes = [];
-$__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames((['listing']));
+$__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames((['listing', 'compact' => false, 'wide' => false]));
 
 foreach ($attributes->all() as $__key => $__value) {
     if (in_array($__key, $__propNames)) {
@@ -16,7 +16,7 @@ $attributes = new \Illuminate\View\ComponentAttributeBag($__newAttributes);
 unset($__propNames);
 unset($__newAttributes);
 
-foreach (array_filter((['listing']), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
+foreach (array_filter((['listing', 'compact' => false, 'wide' => false]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
     $$__key = $$__key ?? $__value;
 }
 
@@ -28,23 +28,35 @@ foreach ($attributes->all() as $__key => $__value) {
 
 unset($__defined_vars, $__key, $__value); ?>
 <?php
-  $condBadge = match ($listing->condition) {
-    'new', 'like_new' => 'bg-secondary-fixed text-on-secondary-fixed',
-    default => 'bg-surface-container text-on-surface',
-  };
+  $donor = $listing->donor;
+  $given = $donor?->giftsGivenCount() ?? 0;
+  $badge = $donor?->donorBadge();
+  $thanks = (int) ($listing->thanks_count ?: $listing->thanks()->count());
+  $donorThanks = $donor?->thanksReceivedCount() ?? 0;
+  /** @var float|null $distanceKm */ $distanceKm = $listing->distance_km ?? null;
+  $saved = auth()->check() && auth()->user()->savedListings()->whereKey($listing->id)->exists();
+  $requested = \App\Support\GiftRequestState::pending($listing, auth()->user());
+  $lang = app()->getLocale();
+  $catName = $lang === 'en' && ($listing->category->name_en ?? null) ? $listing->category->name_en : ($listing->category->name_bn ?? '');
+  $distName = $lang === 'en' && ($listing->district->name_en ?? null) ? $listing->district->name_en : ($listing->district->name_bn ?? '');
+  $isNew = $listing->created_at && $listing->created_at->diffInDays() < 3;
 ?>
-<article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col h-full shadow-sm">
-  <a href="<?php echo e(route('listings.show', $listing)); ?>" aria-label="<?php echo e($listing->title); ?>">
+
+
+<article <?php echo e($attributes->merge(['class' => 'group flex flex-col h-full rounded-2xl border border-outline-variant/70 bg-surface-container-lowest overflow-hidden shadow-[0_1px_2px_rgba(17,28,45,0.04)] hover:shadow-[0_8px_24px_-12px_rgba(17,28,45,0.25)] hover:border-primary/40 transition-all'])); ?>>
+
+  
+  <a href="<?php echo e(route('listings.show', $listing)); ?>" class="relative block gift-media shrink-0">
     <?php if (isset($component)) { $__componentOriginal729355f646ded5ada96a87427493f8e6 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal729355f646ded5ada96a87427493f8e6 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.gift-media','data' => ['listing' => $listing]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.gift-media','data' => ['listing' => $listing,'class' => 'w-full h-full']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('gift-media'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['listing' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($listing)]); ?>
+<?php $component->withAttributes(['listing' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($listing),'class' => 'w-full h-full']); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal729355f646ded5ada96a87427493f8e6)): ?>
@@ -55,30 +67,129 @@ unset($__defined_vars, $__key, $__value); ?>
 <?php $component = $__componentOriginal729355f646ded5ada96a87427493f8e6; ?>
 <?php unset($__componentOriginal729355f646ded5ada96a87427493f8e6); ?>
 <?php endif; ?>
+    <span class="absolute top-2 left-2 rounded-full bg-surface-container-lowest/95 backdrop-blur px-2 py-0.5 font-label text-label-sm text-primary shadow-sm">
+      <?php echo e($listing->is_free ?? true ? '১০০% ফ্রি' : 'ফ্রি'); ?>
+
+    </span>
+    <?php if($isNew): ?>
+      <span class="absolute top-2 right-2 rounded-full bg-tertiary text-on-tertiary px-2 py-0.5 font-label text-label-sm">নতুন</span>
+    <?php endif; ?>
+    <?php if($distanceKm !== null): ?>
+      <span class="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
+            title="আপনার অবস্থান থেকে আনুমানিক দূরত্ব">
+        <span class="material-symbols-outlined text-[13px] text-primary">near_me</span>
+        <?php echo e(\App\Support\Locale::number($distanceKm)); ?> কিমি
+      </span>
+    <?php endif; ?>
+    <?php if($thanks > 0): ?>
+      <span class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-inverse-surface/70 text-white backdrop-blur px-2 py-0.5 font-label text-label-sm">
+        <span class="material-symbols-outlined text-[13px]">volunteer_activism</span>
+        <span data-thanks-count="<?php echo e($listing->slug); ?>"><?php echo e(\App\Support\Locale::number($thanks)); ?></span>
+      </span>
+    <?php endif; ?>
   </a>
-  <div class="p-5 flex-1 flex flex-col justify-between gap-4">
-    <div class="space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="inline-flex items-center gap-1 <?php echo e($condBadge); ?> rounded-full px-2.5 py-0.5 font-label text-label-sm">
-          <span class="material-symbols-outlined">auto_awesome</span>
-          <span><?php echo e($listing->conditionLabel()); ?></span>
-        </span>
-        <span class="inline-flex items-center gap-1 bg-primary-container text-on-primary-container rounded-full px-2.5 py-0.5 font-label text-label-sm">
-          <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">verified</span>
-          <span>যাচাইকৃত উপহারদাতা</span>
-        </span>
-      </div>
-      <h3 class="font-headline text-title-md text-on-surface">
-        <a href="<?php echo e(route('listings.show', $listing)); ?>" class="hover:text-primary"><?php echo e($listing->title); ?></a>
-      </h3>
-      <p class="font-body text-body-sm text-on-surface-variant flex items-center gap-1.5">
-        <span class="material-symbols-outlined text-primary">location_on</span>
-        <span><?php echo e($listing->district->name_bn ?? 'ঢাকা'); ?><?php echo e($listing->upazila ? ', '.$listing->upazila->name_bn : ''); ?></span>
+
+  
+  <div class="flex flex-col flex-1 gap-2 p-3">
+    <div class="space-y-0.5">
+      <a href="<?php echo e(route('listings.show', $listing)); ?>"
+         class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary"><?php echo e($listing->title); ?></a>
+      <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 min-w-0">
+        <span class="material-symbols-outlined text-[14px] shrink-0">location_on</span>
+        <span class="truncate"><?php echo e($distName); ?></span>
+        <?php if($catName): ?>
+          <span class="text-on-surface-variant/40 shrink-0">·</span>
+          <span class="truncate"><?php echo e($catName); ?></span>
+        <?php endif; ?>
       </p>
     </div>
-    <a href="<?php echo e(route('listings.show', $listing)); ?>" class="w-full inline-flex items-center justify-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-2.5 font-label text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-      <span>যোগাযোগের অনুরোধ পাঠান</span>
-    </a>
+
+    
+    <?php if($donor): ?>
+      <a href="<?php echo e(route('donors.show', $donor)); ?>"
+         class="group/donor flex items-center gap-2 rounded-xl bg-surface-container-low/80 px-2 py-1.5 min-w-0 hover:bg-surface-container transition-colors"
+         title="<?php echo e($donor->name ?? 'দাতা'); ?> — প্রোফাইল ও সব দান">
+        <img src="<?php echo e($donor->avatarUrl()); ?>" alt="<?php echo e($donor->name ?? 'দাতা'); ?>"
+             class="w-6 h-6 rounded-full object-cover border border-outline-variant shrink-0" loading="lazy">
+        <div class="min-w-0 flex-1">
+          <p class="font-label text-label-sm text-on-surface truncate leading-tight group-hover/donor:text-primary"><?php echo e($donor->name ?? 'হীবা সদস্য'); ?></p>
+          <p class="font-body text-[11px] text-on-surface-variant truncate leading-tight">
+            <?php if($badge): ?><span class="text-secondary"><?php echo e($badge); ?></span> · <?php endif; ?><?php echo e(\App\Support\Locale::number($given)); ?>টি দান
+            <?php if($donorThanks > 0): ?>
+              · <span class="text-tertiary"><?php echo e(\App\Support\Locale::number($donorThanks)); ?> দোয়া</span>
+            <?php endif; ?>
+          </p>
+        </div>
+        <?php if($donor->is_verified ?? false): ?>
+          <span class="material-symbols-outlined text-primary text-[16px] shrink-0" title="যাচাইকৃত">verified</span>
+        <?php endif; ?>
+        <span class="material-symbols-outlined text-on-surface-variant/60 text-[15px] shrink-0 group-hover/donor:text-primary">chevron_right</span>
+      </a>
+    <?php endif; ?>
+
+    
+    <div class="mt-auto flex items-center gap-1.5">
+      <?php if($listing->status === 'approved'): ?>
+        <?php if(auth()->guard()->check()): ?>
+          <?php if($requested): ?>
+            <a href="<?php echo e(route('handovers.index')); ?>"
+               class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-secondary-fixed text-on-secondary-fixed px-2 py-2 font-label text-label-md">
+              <span class="material-symbols-outlined text-[15px]">check</span> অনুরোধ পাঠানো
+            </a>
+          <?php else: ?>
+            <form method="POST" action="<?php echo e(route('gifts.request', $listing)); ?>" class="contents js-request"
+                  data-listing-id="<?php echo e($listing->slug); ?>" data-title="<?php echo e(rawurlencode($listing->title)); ?>"
+                  data-giver="<?php echo e(rawurlencode($donor->name ?? 'প্রতিবেশী')); ?>" data-area="<?php echo e(rawurlencode($distName)); ?>">
+              <?php echo csrf_field(); ?>
+              <button type="submit" data-request-btn="<?php echo e($listing->slug); ?>"
+                      class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover transition-colors">
+                <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> অনুরোধ
+              </button>
+            </form>
+          <?php endif; ?>
+        <?php else: ?>
+          <a href="<?php echo e(route('login')); ?>"
+             class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover">
+            <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> অনুরোধ
+          </a>
+        <?php endif; ?>
+      <?php else: ?>
+        <a href="<?php echo e(route('listings.show', $listing)); ?>"
+           class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-surface-container text-on-surface-variant px-2 py-2 font-label text-label-md">
+          <span class="material-symbols-outlined text-[15px]">visibility</span> দেখুন
+        </a>
+      <?php endif; ?>
+
+      <?php if(auth()->guard()->check()): ?>
+        <form method="POST" action="<?php echo e(route('thanks.toggle', $listing)); ?>" class="contents js-thanks"
+              data-listing-id="<?php echo e($listing->slug); ?>">
+          <?php echo csrf_field(); ?>
+          <button type="submit" data-thanks-btn title="দোয়া পাঠান"
+                  class="inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 font-label text-label-md transition-colors
+                         <?php echo e($listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'); ?>">
+            <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
+            <span data-thanks-label class="hidden sm:inline"><?php echo e($listing->thankedBy(auth()->user()) ? 'দোয়া হয়েছে' : 'দোয়া'); ?></span>
+          </button>
+        </form>
+      <?php else: ?>
+        <a href="<?php echo e(route('login')); ?>" title="দোয়া পাঠান"
+           class="inline-flex items-center justify-center rounded-lg border border-outline-variant px-2 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
+        </a>
+      <?php endif; ?>
+
+      <?php if(auth()->guard()->check()): ?>
+        <form method="POST" action="<?php echo e(route('saved.toggle', $listing)); ?>" class="contents js-save" data-listing-id="<?php echo e($listing->slug); ?>">
+          <?php echo csrf_field(); ?>
+          <button type="submit" data-save-btn data-saved="<?php echo e($saved ? '1' : '0'); ?>" title="<?php echo e($saved ? 'সংরক্ষিত' : 'পরে দেখব'); ?>"
+                  class="inline-flex items-center justify-center rounded-lg border px-2 py-2 transition-colors
+                         <?php echo e($saved ? 'border-primary text-primary bg-primary-fixed/40' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'); ?>">
+            <span class="material-symbols-outlined text-[15px]" data-save-icon><?php echo e($saved ? 'bookmark_added' : 'bookmark_border'); ?></span>
+            <span data-save-label class="hidden"><?php echo e($saved ? 'সংরক্ষিত' : 'পরে দেখব'); ?></span>
+          </button>
+        </form>
+      <?php endif; ?>
+    </div>
   </div>
 </article>
 <?php /**PATH F:\xampp\htdocs\hibaproj\resources\views/components/gift-card.blade.php ENDPATH**/ ?>

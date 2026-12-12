@@ -1,5 +1,5 @@
     
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <section class="shell space-y-4">
       <?php if (isset($component)) { $__componentOriginal755230460fd16c04121658d92fbf99f7 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal755230460fd16c04121658d92fbf99f7 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.section-heading','data' => ['title' => 'সেফ হাব','subtitle' => 'নিরাপদ ও যাচাইকৃত হস্তান্তর কেন্দ্র (Safe Hubs)','link' => route('hubs.index'),'linkLabel' => 'সব হাব দেখুন']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>

@@ -1,0 +1,194 @@
+@extends('layouts.public')
+
+@section('content')
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <nav class="flex items-center gap-1 font-body text-body-sm text-on-surface-variant" aria-label="ব্রেডক্রাম্ব">
+      <a href="{{ route('home') }}" class="hover:text-primary">হোম</a>
+      <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+      <a href="{{ route('listings.explore') }}" class="hover:text-primary">উপহার খুঁজুন</a>
+      <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+      <span class="text-on-surface">{{ $listing->title }}</span>
+    </nav>
+
+    <div class="grid lg:grid-cols-[1.4fr_1fr] gap-8">
+      {{-- বাম পাশ --}}
+      <div class="space-y-6">
+        <x-gift-media :listing="$listing" class="w-full h-72 sm:h-96 rounded-xl border border-outline-variant" />
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <x-status-chip tone="warning" icon="auto_awesome">{{ $listing->conditionLabel() }}</x-status-chip>
+            <x-status-chip tone="success" icon="menu_book">{{ $listing->category->name_bn ?? 'সাধারণ' }}</x-status-chip>
+            <x-status-chip tone="neutral" icon="schedule">প্রকাশিত: {{ $listing->approved_at?->diffForHumans() ?? 'সদ্য' }}</x-status-chip>
+          </div>
+
+          <h1 class="font-headline text-headline-lg text-on-surface">{{ $listing->title }}</h1>
+          <p class="font-body text-body-lg text-on-surface-variant whitespace-pre-line">{{ $listing->description }}</p>
+
+          <dl class="grid grid-cols-2 gap-4 pt-2 border-t border-outline-variant font-body text-body-sm">
+            <div>
+              <dt class="text-on-surface-variant">হস্তান্তর পদ্ধতি</dt>
+              <dd class="text-on-surface font-medium">{{ \App\Models\Listing::HANDOVER_MODES[$listing->handover_mode] ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt class="text-on-surface-variant">এলাকা</dt>
+              <dd class="text-on-surface font-medium">{{ $listing->district->name_bn ?? '—' }}{{ $listing->upazila ? ', '.$listing->upazila->name_bn : '' }}</dd>
+            </div>
+            <div>
+              <dt class="text-on-surface-variant">পছন্দের সেফ হাব</dt>
+              <dd class="text-on-surface font-medium">{{ $listing->preferredHub->name_bn ?? 'যেকোনো নিকটস্থ হাব' }}</dd>
+            </div>
+            <div>
+              <dt class="text-on-surface-variant">অবস্থা</dt>
+              <dd class="text-on-surface font-medium">{{ $listing->statusLabel() }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="bg-surface-container-low border border-outline-variant rounded-xl p-6 space-y-3">
+          <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">verified_user</span> নিরাপদ হস্তান্তরের অঙ্গীকার
+          </h2>
+          <ul class="space-y-2 font-body text-body-sm text-on-surface-variant">
+            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> ফোন নম্বর কখনো প্রকাশ করা হয় না — সব সমন্বয় ইন-অ্যাপ চ্যাটে।</li>
+            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> হস্তান্তর হয় যাচাইকৃত সেফ হাবে, মধ্যস্থতাকারীর উপস্থিতিতে।</li>
+            <li class="flex gap-2"><span class="material-symbols-outlined text-primary text-[18px]">check</span> ৬-সংখ্যার PIN শুধু উপহারদাতা ও মধ্যস্থতাকারী যাচাই করেন।</li>
+          </ul>
+        </div>
+      </div>
+
+      {{-- ডান পাশ --}}
+      <aside class="space-y-5">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
+          <div class="flex items-start gap-3">
+            <img src="{{ $listing->donor->avatarUrl() }}" alt="{{ $listing->donor->name }}"
+                 class="w-12 h-12 rounded-full object-cover border border-outline-variant">
+            <div class="min-w-0">
+              <p class="font-label text-label-lg text-on-surface truncate">{{ $listing->donor->name }}</p>
+              <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 flex-wrap">
+                <span class="material-symbols-outlined text-[16px] text-primary">verified</span>
+                {{ $listing->donor->trustLabel() }}
+                @if ($listing->donor->donorBadge())
+                  · <span class="rounded-full bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 font-label text-label-sm">{{ $listing->donor->donorBadge() }}</span>
+                @endif
+              </p>
+            </div>
+          </div>
+
+          {{-- দাতার মোট দান ও দোয়ার সংখ্যা --}}
+          <div class="grid grid-cols-2 gap-2">
+            <div class="rounded-xl bg-surface-container-low px-3 py-2 text-center">
+              <p class="font-display text-title-lg text-primary leading-none">{{ \App\Support\Locale::number($listing->donor->giftsGivenCount()) }}</p>
+              <p class="font-body text-[11px] text-on-surface-variant">মোট দান</p>
+            </div>
+            <div class="rounded-xl bg-surface-container-low px-3 py-2 text-center">
+              <p class="font-display text-title-lg text-secondary leading-none">{{ \App\Support\Locale::number($listing->thanks()->count()) }}</p>
+              <p class="font-body text-[11px] text-on-surface-variant">দোয়া</p>
+            </div>
+          </div>
+
+          {{-- অনুরোধ + দোয়া --}}
+          <div class="grid grid-cols-2 gap-2">
+            @auth
+              @if (auth()->id() === $listing->donor_id)
+                <a href="{{ route('listings.edit', $listing) }}"
+                   class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container text-on-surface px-3 py-2.5 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]">edit</span> সম্পাদনা
+                </a>
+              @elseif ($listing->status === 'approved')
+                @if (\App\Support\GiftRequestState::pending($listing, auth()->user()))
+                  <a href="{{ route('handovers.index') }}"
+                     class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary-fixed text-on-secondary-fixed px-3 py-2.5 font-label text-label-md">
+                    <span class="material-symbols-outlined text-[18px]">check</span> অনুরোধ পাঠানো
+                  </a>
+                @else
+                  <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
+                        data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode($listing->title) }}"
+                        data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}"
+                        data-area="{{ rawurlencode($listing->district->name_bn ?? '') }}">
+                    @csrf
+                    <button type="submit" data-request-btn="{{ $listing->slug }}"
+                            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md hover:bg-primary-hover">
+                      <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> অনুরোধ
+                    </button>
+                  </form>
+                @endif
+              @else
+                <span class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container text-on-surface-variant px-3 py-2.5 font-label text-label-md">
+                  <span class="material-symbols-outlined text-[18px]">info</span> {{ $listing->statusLabel() }}
+                </span>
+              @endif
+            @else
+              <a href="{{ route('login') }}"
+                 class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md">
+                <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> অনুরোধ
+              </a>
+            @endauth
+            @auth
+              <form method="POST" action="{{ route('thanks.toggle', $listing) }}" class="contents js-thanks"
+                    data-listing-id="{{ $listing->slug }}">
+                @csrf
+                <button type="submit" data-thanks-btn class="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-label text-label-md
+                        {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
+                  <span class="material-symbols-outlined text-[18px]">volunteer_activism</span>
+                  <span data-thanks-label>{{ $listing->thankedBy(auth()->user()) ? 'দোয়া হয়েছে' : 'দোয়া' }}</span>
+                </button>
+              </form>
+            @else
+              <a href="{{ route('login') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 font-label text-label-md text-on-surface-variant">
+                <span class="material-symbols-outlined text-[18px]">volunteer_activism</span> দোয়া
+              </a>
+            @endauth
+          </div>
+
+          @auth
+            <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="js-save" data-listing-id="{{ $listing->slug }}">
+              @csrf
+              <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
+                <span class="material-symbols-outlined" data-save-icon>{{ $saved ? 'bookmark_remove' : 'bookmark_add' }}</span>
+                <span data-save-label>{{ $saved ? 'সংরক্ষণ থেকে সরান' : 'সংরক্ষণ করুন' }}</span>
+              </button>
+            </form>
+            @if (auth()->id() === $listing->donor_id)
+              <a href="{{ route('listings.edit', $listing) }}" class="w-full inline-flex items-center justify-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2.5 font-label text-label-lg">
+                <span class="material-symbols-outlined">edit</span> তালিকা সম্পাদনা
+              </a>
+            @endif
+          @else
+            <a href="{{ route('login') }}" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
+              <span class="material-symbols-outlined">login</span> যোগাযোগের অনুরোধ পাঠান
+            </a>
+            <p class="font-body text-body-sm text-on-surface-variant text-center">যোগাযোগের অনুরোধ পাঠাতে লগইন প্রয়োজন — আপনার ফোন নম্বর গোপন থাকবে।</p>
+          @endauth
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
+          <h2 class="font-headline text-title-md text-on-surface">পছন্দের সেফ হাব</h2>
+          @if ($listing->preferredHub)
+            <p class="font-body text-body-sm text-on-surface-variant">
+              {{ $listing->preferredHub->name_bn }}<br>
+              {{ $listing->preferredHub->address_landmark_bn }} • {{ $listing->preferredHub->operating_hours }}
+            </p>
+            <a href="{{ route('hubs.show', $listing->preferredHub) }}" class="inline-flex items-center gap-1 text-primary font-label text-label-lg">
+              হাবের বিস্তারিত <span class="material-symbols-outlined">arrow_forward</span>
+            </a>
+          @else
+            <p class="font-body text-body-sm text-on-surface-variant">সমন্বয়ের সময় নিকটস্থ যেকোনো সেফ হাব বেছে নেওয়া যাবে।</p>
+          @endif
+        </div>
+      </aside>
+    </div>
+
+    @if ($similar->isNotEmpty())
+      <section class="space-y-4 pt-4">
+        <x-section-heading title="একই ধরনের উপহার" subtitle="Similar gifts" :link="route('listings.explore', ['category' => $listing->category->slug ?? null])" />
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          @foreach ($similar as $item)
+            <x-gift-card :listing="$item" />
+          @endforeach
+        </div>
+      </section>
+    @endif
+  </div>
+@endsection

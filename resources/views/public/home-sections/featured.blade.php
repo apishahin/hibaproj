@@ -1,5 +1,5 @@
     {{-- ৩. কাছের উপহার --}}
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <section class="shell space-y-6">
       <x-section-heading title="কাছের উপহার" subtitle="Nearby verified household gifts"
                         :link="route('listings.explore')" />
       @if ($featured->isEmpty())

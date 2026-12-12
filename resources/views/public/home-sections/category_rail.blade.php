@@ -1,4 +1,5 @@
 {{-- ক্যাটাগরি রেল — অনুভূমিক স্ক্রল, মোবাইলেও আরামদায়ক --}}
+<div class="shell">
 <section class="space-y-3">
   <div class="flex items-center justify-between">
     <h2 class="font-headline text-title-lg text-on-surface">{{ __t('ক্যাটাগরি') }}</h2>
@@ -16,3 +17,4 @@
     @endforeach
   </div>
 </section>
+</div>

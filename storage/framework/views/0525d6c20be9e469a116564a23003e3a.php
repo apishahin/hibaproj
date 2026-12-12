@@ -1,6 +1,6 @@
     
     <?php if($stories->isNotEmpty()): ?>
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <section class="shell space-y-6">
         <?php if (isset($component)) { $__componentOriginal755230460fd16c04121658d92fbf99f7 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal755230460fd16c04121658d92fbf99f7 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.section-heading','data' => ['title' => 'কৃতজ্ঞতার দেয়াল','subtitle' => 'Gratitude wall','link' => route('stories.index')]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -26,7 +26,18 @@
             <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
               <span class="material-symbols-outlined text-primary">format_quote</span>
               <p class="font-body text-body-sm text-on-surface-variant line-clamp-4"><?php echo e(\Illuminate\Support\Str::limit($story->body, 160)); ?></p>
-              <p class="font-label text-label-md text-on-surface"><?php echo e($story->displayAuthor()); ?></p>
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-outline-variant/60">
+                <span class="font-label text-label-md text-on-surface inline-flex items-center gap-1.5">
+                  <img src="<?php echo e($story->author?->avatarUrl()); ?>" alt="" class="w-6 h-6 rounded-full border border-outline-variant">
+                  <?php echo e($story->displayAuthor()); ?>
+
+                </span>
+                <span class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px] text-secondary">volunteer_activism</span>
+                  <?php echo e(\App\Support\Locale::number($story->likes_count ?? 0)); ?>
+
+                </span>
+              </div>
             </article>
           <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
         </div>

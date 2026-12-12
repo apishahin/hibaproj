@@ -49,6 +49,15 @@ class HomepageController extends Controller
                 'home.recommended_note' => 'গ্রিডের ছোট নোট',
             ],
             'themes' => \App\Support\Theme::PRESETS,
+            // hibav2 (civic) হোমের হিরো-লেখা — admin থেকে সম্পাদনাযোগ্য
+            'civicFields' => [
+                'home.civic.eyebrow' => ['label' => 'উপরের ছোট লেবেল (eyebrow)'],
+                'home.civic.title' => ['label' => 'মূল শিরোনাম', 'wide' => true],
+                'home.civic.subtitle' => ['label' => 'উপ-শিরোনাম', 'wide' => true],
+                'home.civic.body' => ['label' => 'বর্ণনা', 'rows' => 3, 'wide' => true],
+                'home.civic.cta_title' => ['label' => 'শেষের আহ্বানের শিরোনাম', 'wide' => true],
+                'home.civic.cta_body' => ['label' => 'শেষের আহ্বানের বর্ণনা', 'rows' => 2, 'wide' => true],
+            ],
         ]);
     }
 
@@ -91,8 +100,18 @@ class HomepageController extends Controller
     /** হিরো/CTA-র লেখা */
     public function saveTexts(Request $request): RedirectResponse
     {
-        foreach (['home.impact_badge', 'home.impact_title', 'home.impact_body', 'home.cta_title', 'home.cta_body', 'home.recommended_note'] as $key) {
-            Settings::put($key, (string) $request->input(str_replace('.', '_', $key), ''), 'home');
+        $keys = [
+            'home.impact_badge', 'home.impact_title', 'home.impact_body',
+            'home.cta_title', 'home.cta_body', 'home.recommended_note',
+            // hibav2 (civic) হিরোর লেখা
+            'home.civic.eyebrow', 'home.civic.title', 'home.civic.subtitle',
+            'home.civic.body', 'home.civic.cta_title', 'home.civic.cta_body',
+        ];
+
+        foreach ($keys as $key) {
+            // নতুন ফর্ম texts[home.civic.title] দিয়ে পাঠায়, পুরোনো ফর্ম home_civic_title দিয়ে
+            $value = $request->input('texts.' . $key, $request->input(str_replace('.', '_', $key), ''));
+            Settings::put($key, (string) $value, 'home');
         }
         AuditLog::record('home.texts', $request->user()->id);
 

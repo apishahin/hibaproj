@@ -29,6 +29,9 @@ class ListingFactory extends Factory
 
     public function definition(): array
     {
+        // static hub pool টেস্টের মধ্যে লিক করে (নতুন in-memory DB-তে পুরোনো id) — প্রতি ডিফিনিশনে রিফ্রেশ করি
+        static::$hubPool = [];
+
         $title = fake()->randomElement([
             'ব্যবহৃত শিশুর সাইকেল', 'গরমের জ্যাকেট', 'পড়ার টেবিল ল্যাম্প', 'টিফিন বক্স ও ফ্লাস্ক',
             'শীতের কম্বল', 'মেডিকেল হুইলচেয়ার', 'স্কুল ব্যাগ', 'রান্নার হাঁড়ি সেট',
@@ -39,10 +42,16 @@ class ListingFactory extends Factory
 
         return [
             'donor_id' => User::factory(),
-            'category_id' => Category::factory(),
+            // ডেমো সিডের জন্য আসল ক্যাটাগরি থাকলে সেটাই ব্যবহার করি — নাহলে ভুয়া নাম (harum/enim…) ঢুকে হোমপেজ এলোমেলো করে
+            'category_id' => Category::query()->inRandomOrder()->value('id') ?? Category::factory(),
             'title' => $title,
             'slug' => null,
-            'description' => fake()->paragraph(4),
+            // ডেমোতে বাংলা বর্ণনা — নাহলে পাবলিক পাতায় lorem ipsum দেখায়
+            'description' => fake()->randomElement([
+                'পরিবারে আর ব্যবহার হচ্ছে না, তবে সম্পূর্ণ কার্যকর অবস্থায় আছে। কোনো মেরামতের প্রয়োজন নেই — যার সত্যিই দরকার তার কাছে পৌঁছে দিতে চাই। যাচাইকৃত সেফ হাবে হস্তান্তর হবে।',
+                'কয়েক মাস ব্যবহার করা হয়েছে, খুব যত্ন করে রাখা। ছবিতে যেমন দেখাচ্ছে ঠিক তেমনই পাবেন, কোনো লুকানো সমস্যা নেই।',
+                'বাসা বদলানোর সময় অতিরিক্ত হয়ে গেছে। ভালো অবস্থায় আছে, প্রয়োজনে নিজেই দেখে নিতে পারেন — সেফ হাবে সময় নিয়ে কথা বলে নেব।',
+            ]),
             'condition' => fake()->randomElement(array_keys(Listing::CONDITIONS)),
             'handover_mode' => fake()->randomElement(array_keys(Listing::HANDOVER_MODES)),
             'photos' => [],

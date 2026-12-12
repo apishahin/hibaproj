@@ -1,5 +1,5 @@
 
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+<section class="shell space-y-6">
   <?php if (isset($component)) { $__componentOriginal755230460fd16c04121658d92fbf99f7 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal755230460fd16c04121658d92fbf99f7 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.section-heading','data' => ['title' => 'কী খুঁজছেন?','subtitle' => 'Browse by category','link' => route('listings.explore'),'linkLabel' => 'সব দেখুন']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -20,7 +20,7 @@
 <?php $component = $__componentOriginal755230460fd16c04121658d92fbf99f7; ?>
 <?php unset($__componentOriginal755230460fd16c04121658d92fbf99f7); ?>
 <?php endif; ?>
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
     <?php $__currentLoopData = $categories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $category): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
       <a href="<?php echo e(route('listings.explore', ['category' => $category->slug])); ?>"
          class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 text-center space-y-2 hover:border-primary transition-colors">

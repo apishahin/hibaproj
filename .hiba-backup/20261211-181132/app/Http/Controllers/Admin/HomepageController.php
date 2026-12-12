@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Support\HomeLayouts;
+use App\Support\Settings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * হোমপেজ — তিনটি লেআউট, প্রতিটির সেকশন আলাদাভাবে সাজানো/লুকানো,
+ * হিরোর লেখা ও থিম প্রিসেট। সবই সেটিংসে যায়, কোড এডিট লাগে না।
+ */
+class HomepageController extends Controller
+{
+    public function edit()
+    {
+        $layouts = [];
+        foreach (HomeLayouts::LAYOUTS as $key => $info) {
+            $saved = setting('home.sections.' . $key);
+            $saved = is_array($saved) ? $saved : [];
+            $rows = [];
+            foreach (HomeLayouts::SECTIONS[$key] as $i => $section) {
+                $row = collect($saved)->firstWhere('key', $section);
+                $rows[] = [
+                    'key' => $section,
+                    'label' => HomeLayouts::SECTION_LABELS[$section] ?? $section,
+                    'visible' => $row['visible'] ?? true,
+                    'order' => $row['order'] ?? $i,
+                ];
+            }
+            usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
+            $layouts[$key] = $info + ['sections' => $rows];
+        }
+
+        return view('admin.homepage', [
+            'title' => 'হোমপেজ — হীবা',
+            'activeNav' => 'admin.homepage',
+            'layouts' => $layouts,
+            'active' => HomeLayouts::current(),
+            'heroFields' => [
+                'home.impact_badge' => 'ইমপ্যাক্ট হিরোর ব্যাজ',
+                'home.impact_title' => 'ইমপ্যাক্ট হিরোর শিরোনাম',
+                'home.impact_body' => 'ইমপ্যাক্ট হিরোর বর্ণনা',
+                'home.cta_title' => 'শেষ আবেদনের শিরোনাম',
+                'home.cta_body' => 'শেষ আবেদনের বর্ণনা',
+                'home.recommended_note' => 'গ্রিডের ছোট নোট',
+            ],
+            'themes' => \App\Support\Theme::PRESETS,
+        ]);
+    }
+
+    /** কোন লেআউট ডিফল্ট হবে */
+    public function activate(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['layout' => ['required', 'in:' . implode(',', array_keys(HomeLayouts::LAYOUTS))]]);
+        Settings::put('home.layout', $data['layout'], 'home');
+        AuditLog::record('home.layout', $request->user()->id, null, null, ['layout' => $data['layout']]);
+
+        return redirect('/admin/homepage')->with('status', 'হোম লেআউট বদলানো হয়েছে — সাইটে এখনই কার্যকর।');
+    }
+
+    /** একটি লেআউটের সেকশন ক্রম ও দৃশ্যমানতা */
+    public function saveSections(Request $request, string $layout): RedirectResponse
+    {
+        abort_unless(array_key_exists($layout, HomeLayouts::LAYOUTS), 404);
+
+        $incoming = $request->input('sections', []);
+        $rows = [];
+        foreach (HomeLayouts::SECTIONS[$layout] as $key) {
+            $row = $incoming[$key] ?? null;
+            if ($row === null) {
+                continue;
+            }
+            $rows[] = [
+                'key' => $key,
+                'label' => HomeLayouts::SECTION_LABELS[$key] ?? $key,
+                'visible' => ! empty($row['visible']),
+                'order' => (int) ($row['order'] ?? 99),
+            ];
+        }
+        usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
+        Settings::put('home.sections.' . $layout, $rows, 'home');
+        AuditLog::record('home.sections', $request->user()->id, null, null, ['layout' => $layout]);
+
+        return redirect('/admin/homepage#layout-' . $layout)->with('status', 'সেকশনের ক্রম সংরক্ষিত হয়েছে।');
+    }
+
+    /** হিরো/CTA-র লেখা */
+    public function saveTexts(Request $request): RedirectResponse
+    {
+        foreach (['home.impact_badge', 'home.impact_title', 'home.impact_body', 'home.cta_title', 'home.cta_body', 'home.recommended_note'] as $key) {
+            Settings::put($key, (string) $request->input(str_replace('.', '_', $key), ''), 'home');
+        }
+        AuditLog::record('home.texts', $request->user()->id);
+
+        return redirect('/admin/homepage')->with('status', 'হোমপেজের লেখা সংরক্ষিত হয়েছে।');
+    }
+}

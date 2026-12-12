@@ -5,7 +5,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{{ $pageTitle }}</title>
+  <title>{{ \App\Support\Seo::title($pageTitle ?? null) }}</title>
+  @include('partials.seo-meta')
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   {{-- অ্যাডমিন-নিয়ন্ত্রিত থিম: রঙ, কোণ, ফন্ট স্কেল --}}
   <style id="hiba-theme">{!! \App\Support\Theme::css() !!}</style>
@@ -18,5 +19,6 @@
     @yield('content')
   </main>
   @include('partials.member-bottom-nav', ['active' => $activeNav ?? ''])
+  @include('partials.request-modal')
 </body>
 </html>

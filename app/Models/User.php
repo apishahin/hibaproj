@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\ListingThank;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -134,5 +135,72 @@ class User extends Authenticatable
     public function scopeActive($query)
     {
         return $query->where('status', 'active');
+    }
+
+    /** এই সদস্য কতটি উপহার সফলভাবে দিয়েছেন (সম্পন্ন হস্তান্তর) */
+    public function giftsGivenCount(): int
+    {
+        // মোট দান = এখনো তালিকায় আছে + সম্পন্ন — সব মিলিয়ে (বাতিল বাদে)
+        return (int) $this->listings()
+            ->whereNotIn('status', ['cancelled', 'rejected', 'draft'])
+            ->count();
+    }
+
+    /** কতটি উপহার এখনো তালিকায় আছে */
+    public function activeGiftsCount(): int
+    {
+        return (int) $this->listings()->where('status', 'approved')->count();
+    }
+
+    /** "Top Giver" ব্যাজ — টেকসই দানের জন্য */
+    public function isTopGiver(): bool
+    {
+        return $this->giftsGivenCount() >= 3;
+    }
+
+    public function donorBadge(): ?string
+    {
+        $n = $this->giftsGivenCount();
+
+        return $n >= 10 ? 'স্বর্ণ দাতা' : ($n >= 5 ? 'রুপা দাতা' : ($n >= 3 ? 'নিয়মিত দাতা' : null));
+    }
+
+    /** v16 — এই দাতার সব উপহারে পাওয়া মোট দোয়া */
+    public function thanksReceivedCount(): int
+    {
+        return (int) ListingThank::whereIn('listing_id', $this->listings()->select('id'))->count();
+    }
+
+    /** v16 — সম্পন্ন (হস্তান্তর হওয়া) দানের সংখ্যা */
+    public function giftsCompletedCount(): int
+    {
+        return (int) $this->listings()->where('status', 'handed_over')->count();
+    }
+
+    /** v16 — পাবলিক প্রোফাইলের ঠিকানা (নামের slug) */
+    public function publicSlug(): string
+    {
+        return Str::slug($this->name ?: 'donor') . '-' . $this->id;
+    }
+
+    /**
+     * অ্যাভাটার — अपলোড থাকলে সেটি, নাহলে নিজেরাই আঁকা SVG data-URI।
+     * (v16) বাইরের সার্ভিস (ui-avatars) বাদ — অফলাইনেও কাজ করে, বাংলা আদ্যক্ষর ঠিক দেখায়।
+     */
+    public function avatarUrl(): string
+    {
+        if ($this->avatar_path) {
+            return url('storage/' . $this->avatar_path);
+        }
+
+        $initials = $this->initials() ?: 'হি';
+        $bg = setting('theme.primary', '#005846');
+        $fg = setting('theme.on_primary', '#ffffff');
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">'
+            . '<rect width="96" height="96" rx="48" fill="' . e($bg) . '"/>'
+            . '<text x="48" y="62" text-anchor="middle" font-family="Noto Sans Bengali, Hind Siliguri, sans-serif" '
+            . 'font-size="36" font-weight="600" fill="' . e($fg) . '">' . e(mb_substr($initials, 0, 2)) . '</text></svg>';
+
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
 }

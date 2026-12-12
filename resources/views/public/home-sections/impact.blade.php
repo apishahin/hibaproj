@@ -1,5 +1,5 @@
     {{-- ৬. প্রভাব কাউন্টার --}}
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section class="shell">
       <div class="bg-primary text-on-primary rounded-xl p-6 sm:p-8 space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-headline text-headline-md text-on-primary">আমাদের সম্মিলিত প্রভাব</h2>

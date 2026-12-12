@@ -57,6 +57,7 @@ Route::get('/safe-hubs', [SafeHubController::class, 'index'])->name('hubs.index'
 Route::get('/safe-hubs/{hub}', [SafeHubController::class, 'show'])->name('hubs.show');
 Route::get('/safety', [SafetyController::class, 'index'])->name('safety.index');
 Route::get('/pages/how-it-works', [LegalController::class, 'how'])->name('pages.how');
+Route::get('/how-it-works', [LegalController::class, 'how'])->name('pages.how.short');
 Route::get('/legal/{page}', [LegalController::class, 'show'])->name('legal.show');
 // সংক্ষিপ্ত অ্যালিয়াস — ফুটার/পুরোনো লিংকে ব্যবহৃত
 Route::get('/terms', [LegalController::class, 'show'])->defaults('page', 'terms')->name('legal.terms');
@@ -79,6 +80,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'show'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
     Route::post('/register/otp', [RegisterController::class, 'sendOtp'])->name('register.otp');
+    /* v16 — Google দিয়ে লগইন */
+    Route::get('/auth/google', [\App\Http\Controllers\Auth\GoogleController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [\App\Http\Controllers\Auth\GoogleController::class, 'callback'])->name('auth.google.callback');
+
     Route::get('/forgot-password', [PasswordController::class, 'requestForm'])->name('password.request');
     Route::post('/forgot-password', [PasswordController::class, 'sendLink'])->name('password.email');
     Route::get('/reset-password/{token}', [PasswordController::class, 'resetForm'])->name('password.reset');
@@ -126,6 +131,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/saved', [SavedController::class, 'index'])->name('saved.index');
     Route::post('/gifts/{listing}/save', [SavedController::class, 'toggle'])->name('saved.toggle');
+    Route::post('/gifts/{listing}/thanks', [\App\Http\Controllers\ThankController::class, 'toggle'])->name('thanks.toggle');
+    Route::post('/gifts/{listing}/request', [\App\Http\Controllers\GiftRequestController::class, 'store'])->name('gifts.request');
+    Route::post('/requests/{handover}/accept', [\App\Http\Controllers\GiftRequestController::class, 'accept'])->name('gifts.request.accept');
+    Route::post('/requests/{handover}/cancel', [\App\Http\Controllers\GiftRequestController::class, 'cancel'])->name('gifts.request.cancel');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
@@ -165,6 +174,13 @@ Route::prefix('location')->name('location.')->controller(\App\Http\Controllers\L
 
 /* পাবলিক বিস্তারিত — স্ট্যাটিক রুটগুলোর পরে নিবন্ধিত, যাতে /gifts/create কনফ্লিক্ট না করে */
 Route::get('/gifts/{listing}', [ListingController::class, 'show'])->name('listings.show');
+
+/* SEO — sitemap ও robots (অ্যাডমিন-নিয়ন্ত্রিত) */
+Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('seo.robots');
+
+/* পাবলিক দাতা প্রোফাইল — কার্ডের দাতার নামে ক্লিক করলে এখানে আসে */
+Route::get('/donors/{user}', [\App\Http\Controllers\DonorController::class, 'show'])->name('donors.show');
 
 /* অ্যাডমিন-নির্মিত পেজ */
 Route::get('/p/{page}', [CmsPageController::class, 'show'])->name('cms.show');
@@ -247,6 +263,14 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/settings/mail', [AdminController::class, 'settingsMail'])->name('settings.mail');
     Route::get('/settings/storage', [AdminController::class, 'settingsStorage'])->name('settings.storage');
     Route::get('/settings/system', [AdminController::class, 'settingsSystem'])->name('settings.system');
+
+    /* v16 — ব্যাকআপ / রিস্টোর / ক্যাশে পরিষ্কার */
+    Route::get('/maintenance', [\App\Http\Controllers\Admin\MaintenanceController::class, 'index'])->name('maintenance');
+    Route::post('/maintenance/backup', [\App\Http\Controllers\Admin\MaintenanceController::class, 'create'])->name('maintenance.backup');
+    Route::get('/maintenance/download/{name}', [\App\Http\Controllers\Admin\MaintenanceController::class, 'download'])->name('maintenance.download');
+    Route::post('/maintenance/restore', [\App\Http\Controllers\Admin\MaintenanceController::class, 'restore'])->name('maintenance.restore');
+    Route::post('/maintenance/clear-cache', [\App\Http\Controllers\Admin\MaintenanceController::class, 'clearCache'])->name('maintenance.cache');
+    Route::delete('/maintenance/{name}', [\App\Http\Controllers\Admin\MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
 
     /* গ্রুপভিত্তিক সেটিংস — নির্দিষ্ট রুটগুলোর পরে, যাতে /settings/system কনফ্লিক্ট না করে */
     Route::get('/settings/{group}', [SettingsController::class, 'index'])

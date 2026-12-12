@@ -87,11 +87,11 @@ class GeoLocator
             return null;
         }
 
-        return $this->describe($best[0], $source, $bestKm);
+        return $this->describe($best[0], $source, $bestKm, $lat, $lng);
     }
 
-    /** উপজেলা id থেকে পূর্ণ ঠিকানা-অবজেক্ট */
-    public function describe(int $upazilaId, string $source, ?float $km = null): ?array
+    /** উপজেলা id থেকে পূর্ণ ঠিকানা-অবজেক্ট (lat/lng দিলে সাথে রাখি — দূরত্ব হিসাবে লাগে) */
+    public function describe(int $upazilaId, string $source, ?float $km = null, ?float $lat = null, ?float $lng = null): ?array
     {
         $upazila = Upazila::with('district.division')->find($upazilaId);
         if (! $upazila) {
@@ -108,6 +108,8 @@ class GeoLocator
             'division' => $district?->division?->name_bn,
             'source' => $source,
             'distance_km' => $km === null ? null : round($km, 1),
+            'lat' => $lat,
+            'lng' => $lng,
         ];
     }
 
@@ -146,6 +148,11 @@ class GeoLocator
         $request->session()->put('geo', $loc);
         cookie()->queue('hiba_geo', json_encode(['u' => $loc['upazila_id'] ?? null]), 60 * 24 * 30);
 
+        // v16 — দূরত্ব হিসাবের জন্য lat/lng সেশনে রাখি (GPS থেকে এলে)
+        if (isset($loc['lat'], $loc['lng'])) {
+            $request->session()->put('geo_latlng', ['lat' => (float) $loc['lat'], 'lng' => (float) $loc['lng']]);
+        }
+
         if ($user = $request->user()) {
             $user->forceFill([
                 'detected_division_id' => $loc['division_id'] ?? null,
@@ -153,7 +160,11 @@ class GeoLocator
                 'detected_upazila_id' => $loc['upazila_id'] ?? null,
                 'detected_source' => $loc['source'] ?? 'manual',
                 'detected_at' => now(),
-            ])->save();
+            ]);
+            if (isset($loc['lat'], $loc['lng'])) {
+                $user->forceFill(['lat' => $loc['lat'], 'lng' => $loc['lng']]);
+            }
+            $user->save();
         }
 
         return $loc;

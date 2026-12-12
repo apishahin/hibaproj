@@ -1,6 +1,6 @@
     {{-- ২. প্রশাসন নিয়ন্ত্রিত কমিউনিটি তহবিল --}}
     @if ($campaign)
-      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section class="shell">
         <div class="bg-surface-container-low border border-outline-variant rounded-xl p-6 sm:p-8 shadow-sm">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div class="space-y-3 flex-1">

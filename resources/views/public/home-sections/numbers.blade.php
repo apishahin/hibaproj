@@ -8,6 +8,7 @@
       ['hubs', 'hub', 'সক্রিয় সেফ হাব'],
   ];
 @endphp
+<div class="shell">
 <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-6">
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
     @foreach ($tiles as [$key, $icon, $label])
@@ -17,7 +18,8 @@
         </span>
         <div>
           <p class="font-display text-display-sm text-on-surface leading-none">
-            {{ \App\Support\Locale::number(number_format($s[$key] ?? 0)) }}<span class="text-primary">+</span>
+            {{-- সত্যিকারের গণনা — সাজানো "+" নেই --}}
+            {{ \App\Support\Locale::number((int) ($s[$key] ?? 0)) }}
           </p>
           <p class="font-body text-body-sm text-on-surface-variant">{{ __t($label) }}</p>
         </div>
@@ -25,3 +27,4 @@
     @endforeach
   </div>
 </section>
+</div>

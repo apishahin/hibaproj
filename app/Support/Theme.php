@@ -50,6 +50,15 @@ class Theme
         $shadow = setting('theme.shadow', 'soft') === 'none' ? 'none' : '0 1px 2px rgba(17,28,45,.06), 0 8px 24px -12px rgba(17,28,45,.18)';
         $compact = setting('theme.density', 'cozy') === 'compact';
 
+        // v16 — সাইট-ব্যাপী ফন্ট (ডিফল্ট Noto Sans Bengali) এবং হোম পটভূমি
+        $fontFamily = trim((string) setting('font.family', 'Noto Sans Bengali')) ?: 'Noto Sans Bengali';
+        $headingFamily = trim((string) setting('font.heading_family', '')) ?: $fontFamily;
+        $fontScale = self::float((string) setting('font.size_scale', '1'), 1.0, 0.8, 1.4);
+        $safeFont = fn (string $f) => preg_replace('/[^\p{L}\p{N} \-]/u', '', $f) ?: 'Noto Sans Bengali';
+        $fontFamily = $safeFont($fontFamily);
+        $headingFamily = $safeFont($headingFamily);
+        $homeBg = self::hex((string) setting('home.bg_color', ''), '');
+
         $lines = [
             ':root{',
             '  --color-primary:' . $primary . ' !important;',
@@ -64,8 +73,26 @@ class Theme
             '  --radius-md:' . max(0, $radius - 6) . 'px !important;',
             '  --hiba-btn-radius:' . $btnRadius . 'px;',
             '  --hiba-shadow:' . $shadow . ';',
+            '  --font-body:' . self::stack($fontFamily) . ' !important;',
+            '  --font-headline:' . self::stack($headingFamily) . ' !important;',
+            '  --font-label:' . self::stack($fontFamily) . ' !important;',
+            '  --font-display:' . self::stack($headingFamily) . ' !important;',
+            '  --font-title:' . self::stack($headingFamily) . ' !important;',
             '}',
-            'html{font-size:' . round(16 * $scale, 2) . 'px;}',
+            'body,.font-body,.font-label,.font-headline,.font-title,.font-display{font-family:var(--font-body);}',
+            '.font-headline,.font-title,.font-display,h1,h2,h3{font-family:var(--font-headline);}',
+            'html{font-size:' . round(16 * $scale * $fontScale, 2) . 'px;}',
+            $homeBg !== '' ? '.home-canvas,body.home-page{background-color:' . $homeBg . ' !important;}' : '',
+            (function () {
+                $img = (string) setting('home.bg_image', '');
+                if ($img === '') { return ''; }
+                $url = str_starts_with($img, 'http') ? $img : url('storage/' . $img);
+                $overlay = self::hex((string) setting('home.bg_overlay', '#ffffff'), '#ffffff');
+                $alpha = self::float((string) setting('home.bg_overlay_alpha', '0.75'), 0.75, 0, 0.95);
+                [$r, $g, $b] = sscanf($overlay, '#%02x%02x%02x');
+
+                return '.home-canvas{background-image:linear-gradient(rgba(' . $r . ',' . $g . ',' . $b . ',' . $alpha . '),rgba(' . $r . ',' . $g . ',' . $b . ',' . $alpha . ')),url(' . $url . ');background-size:cover;background-position:center;background-attachment:fixed;}';
+            })(),
             '.rounded-xl{border-radius:var(--radius-xl) !important;}',
             '.rounded-lg{border-radius:var(--radius-lg) !important;}',
             'button.rounded-xl,a.rounded-xl{--tw-radius:var(--hiba-btn-radius);}',
@@ -101,6 +128,14 @@ class Theme
         }
 
         return url('storage/' . $path);
+    }
+
+    /** ফন্ট-স্ট্যাক — ডুপ্লিকেট ছাড়া, বাংলা ফলব্যাক সবসময় শেষে */
+    public static function stack(string $family): string
+    {
+        $parts = array_values(array_unique(array_filter([$family, 'Noto Sans Bengali', 'Hind Siliguri'])));
+
+        return implode(',', array_map(fn ($f) => '"' . $f . '"', $parts)) . ',sans-serif';
     }
 
     private static function hex(string $value, string $fallback): string

@@ -25,6 +25,20 @@
             </div>
           <?php endif; ?>
 
+          <?php
+            $showPassword = setting_bool('auth.password', true) && ! setting_bool('auth.otp_only');
+            $showOtp = setting_bool('auth.otp', true);
+            $showGoogle = setting_bool('auth.google') && filled(setting('auth.google_client_id'));
+            $googleOnly = setting_bool('auth.google_only');
+          ?>
+
+          <?php if (! ($showPassword)): ?>
+            <p class="font-body text-body-sm text-on-surface-variant rounded-xl bg-surface-container px-4 py-3">
+              পাসওয়ার্ড লগইন <?php echo e($googleOnly ? 'Google দিয়ে' : 'মোবাইল OTP দিয়ে'); ?> বন্ধ রাখা হয়েছে — নিচের অপশন ব্যবহার করুন।
+            </p>
+          <?php endif; ?>
+
+          <?php if($showPassword): ?>
           <div class="space-y-1.5">
             <label for="identifier" class="block font-label text-label-md text-on-surface">মোবাইল নম্বর বা ইমেইল</label>
             <input id="identifier" name="identifier" type="text" autocomplete="username" value="<?php echo e(old('identifier')); ?>"
@@ -67,12 +81,44 @@ unset($__errorArgs, $__bag); ?> bg-surface pl-4 pr-11 py-2.5 font-body text-body
           </div>
 
           <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-3 font-label text-label-lg shadow-sm">লগইন করুন</button>
+          <?php endif; ?>
 
+          <?php if($showOtp || $showGoogle): ?>
           <div class="relative flex items-center py-1">
             <div class="flex-grow border-t border-outline-variant"></div>
             <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">অথবা</span>
             <div class="flex-grow border-t border-outline-variant"></div>
           </div>
+          <?php endif; ?>
+
+          <?php if($showOtp): ?>
+            <a href="<?php echo e(route('otp.form')); ?>"
+               class="w-full inline-flex items-center justify-center gap-2 bg-secondary-container/40 hover:bg-secondary-container/70 border border-secondary/30 text-on-surface rounded-xl py-2.5 font-label text-label-lg">
+              <span class="material-symbols-outlined text-secondary">smartphone</span>
+              <span>মোবাইল নম্বর + OTP দিয়ে লগইন</span>
+            </a>
+          <?php endif; ?>
+
+          <?php if($showGoogle): ?>
+            <a href="<?php echo e(route('auth.google')); ?>"
+               class="w-full inline-flex items-center justify-center gap-2 bg-surface-container-lowest hover:bg-surface-container border border-outline-variant text-on-surface rounded-xl py-2.5 font-label text-label-lg">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.2-2.2H12v4.2h6.5c-.1 1.1-.8 2.7-2.4 3.8l-.1.1 3.5 2.7.2.1c2.2-2 3.8-5 3.8-8.7"/>
+                <path fill="#34A853" d="M12 24c3.1 0 5.7-1 7.6-2.8l-3.6-2.8c-1 .7-2.3 1.2-4 1.2-3 0-5.6-2-6.5-4.8l-.1.1-3.6 2.8-.1.1C3.6 21.3 7.5 24 12 24"/>
+                <path fill="#FBBC05" d="M5.5 14.8c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3l-.1-.1L1.7 7.2l-.1.1C.6 9 .2 10.5.2 12.5s.4 3.4 1.4 5.2l3.9-2.9"/>
+                <path fill="#EA4335" d="M12 4.8c2.1 0 3.6.9 4.4 1.7l3.2-3.1C17.7 1.6 15.1.5 12 .5 7.5.5 3.6 3.2 1.6 7.3l3.9 2.9C6.4 6.8 9 4.8 12 4.8"/>
+              </svg>
+              <span>Google দিয়ে লগইন</span>
+            </a>
+          <?php endif; ?>
+
+          <?php if($showOtp || $showGoogle): ?>
+          <div class="relative flex items-center py-1">
+            <div class="flex-grow border-t border-outline-variant"></div>
+            <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">অথবা</span>
+            <div class="flex-grow border-t border-outline-variant"></div>
+          </div>
+          <?php endif; ?>
 
           <a href="<?php echo e(route('listings.explore')); ?>" class="w-full inline-flex items-center justify-center gap-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface rounded-xl py-2.5 font-label text-label-lg">
             <span class="material-symbols-outlined text-primary">explore</span>

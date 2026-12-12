@@ -1,4 +1,5 @@
 {{-- মার্কেটপ্লেস/ইমপ্যাক্ট লেআউটের বড় আবেদন-ব্যানার --}}
+<div class="shell">
 <section class="relative overflow-hidden rounded-2xl border border-outline-variant bg-gradient-to-br from-primary to-primary-container text-on-primary">
   <div class="absolute inset-0 opacity-[.12]"
        style="background-image:radial-gradient(circle at 20% 20%, #fff 0 2px, transparent 2px); background-size: 28px 28px;"></div>
@@ -19,3 +20,4 @@
     </div>
   </div>
 </section>
+</div>

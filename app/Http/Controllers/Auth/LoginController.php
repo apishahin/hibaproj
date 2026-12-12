@@ -13,11 +13,21 @@ class LoginController extends Controller
 {
     public function show()
     {
+        // v16 — অ্যাডমিন চাইলে শুধু OTP বা শুধু Google লগইন
+        if (setting_bool('auth.otp_only') && setting_bool('auth.otp', true)) {
+            return redirect()->route('otp.form');
+        }
+        if (! setting_bool('auth.password', true) && setting_bool('auth.google')) {
+            return redirect()->route('auth.google');
+        }
+
         return view('auth.login', ['title' => 'প্রবেশ করুন — হীবা']);
     }
 
     public function store(Request $request)
     {
+        abort_unless(setting_bool('auth.password', true) && ! setting_bool('auth.otp_only'), 403, 'পাসওয়ার্ড লগইন বন্ধ আছে — মোবাইল OTP বা Google ব্যবহার করুন।');
+
         $credentials = $request->validate([
             'identifier' => ['required', 'string'],
             'password' => ['required', 'string'],

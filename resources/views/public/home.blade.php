@@ -6,7 +6,20 @@
     $layout = $homeLayout ?? 'classic';
   @endphp
 
-  <div class="space-y-12 py-8 lg:py-12" data-home-layout="{{ $layout }}">
+  {{-- v16 — অ্যাডমিন-নির্ধারিত হিরো/কভার ছবি (থাকলে সেকশনের পেছনে হালকা ওভারলেসহ) --}}
+  @php
+    $heroImg = setting('home.hero_image');
+    $heroUrl = $heroImg ? (str_starts_with($heroImg, 'http') ? $heroImg : url('storage/' . $heroImg)) : null;
+    $heroAlpha = (float) setting('home.hero_overlay_alpha', 0.55);
+  @endphp
+  @if ($heroUrl)
+    <div class="relative w-full">
+      <div class="absolute inset-x-0 top-0 h-72 sm:h-96 bg-cover bg-center" style="background-image:url('{{ $heroUrl }}')"></div>
+      <div class="absolute inset-x-0 top-0 h-72 sm:h-96 bg-gradient-to-b from-surface/40 via-surface/70 to-surface"></div>
+    </div>
+  @endif
+
+  <div class="relative space-y-12 py-8 lg:py-12 {{ $heroUrl ? '' : '' }}" data-home-layout="{{ $layout }}">
     @foreach ($sections as $section)
       @includeIf('public.home-sections.' . $section['key'])
     @endforeach

@@ -19,7 +19,12 @@ class SavedController extends Controller
 
     public function toggle(Request $request, Listing $listing)
     {
-        $request->user()->savedListings()->toggle($listing->id);
+        $result = $request->user()->savedListings()->toggle($listing->id);
+        $saved = ! empty($result['attached']);
+
+        if ($request->expectsJson()) {
+            return response()->json(['saved' => $saved, 'message' => $saved ? 'সংরক্ষিত তালিকায় যোগ হয়েছে।' : 'সংরক্ষিত থেকে সরানো হয়েছে।']);
+        }
 
         return back()->with('status', 'সংরক্ষিত তালিকা হালনাগাদ হয়েছে।');
     }
