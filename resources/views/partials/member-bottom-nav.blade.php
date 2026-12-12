@@ -5,7 +5,6 @@
       ['listings.explore', 'search', __t('খুঁজুন')],
       ['listings.create', 'add_circle', __t('দিন')],
       ['handovers.index', 'handshake', __t('হস্তান্তর')],
-      ['messages.index', 'forum', __t('বার্তা')],
     ] as [$r, $icon, $label])
       @php
         // কোন আইটেম চালু: পাতা থেকে দেওয়া $activeNav, নাহলে রুটের নাম
@@ -16,5 +15,19 @@
         <span class="material-symbols-outlined">{{ $icon }}</span><span>{{ $label }}</span>
       </a>
     @endforeach
+
+    {{-- v25 — “বার্তা” এখন চ্যাট ডক খোলে, পাতা বদলায় না (পুরো পাতা চাইলে ডকের ভেতরের লিংক) --}}
+    @php($onMessages = ($activeNav ?? '') !== '' ? ($activeNav === 'messages.index') : request()->routeIs('messages.*'))
+    <button type="button" id="hiba-mobile-messages-btn" data-chat-toggle
+            data-messages-button data-unread-url="{{ route('messages.unread') }}"
+            onclick="window.dispatchEvent(new CustomEvent('hiba-open-chat'))"
+            aria-controls="hiba-chat-dock" aria-label="{{ __t('বার্তা') }}"
+            class="relative flex flex-col items-center gap-1 py-2.5 font-label text-label-sm {{ $onMessages ? 'text-primary font-semibold' : 'text-on-surface-variant' }}">
+      <span class="relative inline-flex">
+        <span class="material-symbols-outlined">forum</span>
+        <span data-messages-count class="hidden absolute -top-1 -right-2 min-w-[16px] h-[16px] px-0.5 rounded-full bg-error text-on-error font-label text-[10px] leading-[16px] text-center"></span>
+      </span>
+      <span>{{ __t('বার্তা') }}</span>
+    </button>
   </div>
 </nav>

@@ -28,7 +28,8 @@
 
     {{-- ডক প্যানেল --}}
     <div id="hiba-chat-dock" x-show="open" x-transition.opacity
-         class="fixed z-[75] inset-x-2 bottom-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[26rem] max-h-[80vh] flex flex-col rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl overflow-hidden">
+         class="fixed z-[75] inset-x-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[26rem] max-h-[80vh] flex flex-col rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl overflow-hidden"
+         style="bottom: calc(0.5rem + env(safe-area-inset-bottom))">
       <div class="flex items-center gap-2 px-3 py-2 bg-primary text-on-primary">
         <span class="material-symbols-outlined text-[20px]">forum</span>
         <button type="button" @click="backToList()" x-show="active" class="material-symbols-outlined text-[20px]" aria-label="{{ __t('তালিকায় ফিরুন') }}">arrow_back</button>

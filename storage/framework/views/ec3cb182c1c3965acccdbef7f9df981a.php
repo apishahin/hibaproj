@@ -42,15 +42,17 @@
 
     <?php if(auth()->guard()->check()): ?>
       
-      <a href="<?php echo e(route('messages.index')); ?>" data-prefetch class="<?php echo e($cell); ?> <?php echo e($onMessages ? $active : $idle); ?> relative"
-         data-messages-button data-unread-url="<?php echo e(route('messages.unread')); ?>"
-         <?php if($onMessages): ?> aria-current="page" <?php endif; ?>>
+      <button type="button" id="hiba-mobile-messages-btn" data-chat-toggle
+              class="<?php echo e($cell); ?> <?php echo e($onMessages ? $active : $idle); ?> relative"
+              data-messages-button data-unread-url="<?php echo e(route('messages.unread')); ?>"
+              onclick="window.dispatchEvent(new CustomEvent('hiba-open-chat'))"
+              aria-label="<?php echo e(__t('বার্তা')); ?>" aria-controls="hiba-chat-dock">
         <span class="relative inline-flex">
           <span class="material-symbols-outlined text-[24px]">forum</span>
           <span data-messages-count class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-0.5 rounded-full bg-error text-on-error font-label text-[10px] leading-[16px] text-center"></span>
         </span>
         <span class="font-label text-label-sm"><?php echo e(__t('বার্তা')); ?></span>
-      </a>
+      </button>
 
       <a href="<?php echo e(route('dashboard')); ?>" class="<?php echo e($cell); ?> <?php echo e($onMe ? $active : $idle); ?>"
          <?php if($onMe): ?> aria-current="page" <?php endif; ?>>

@@ -46,16 +46,18 @@
     </div>
 
     @auth
-      {{-- v22 — মোবাইলেও সহজে বার্তা: অপঠিত সংখ্যা ব্যাজে --}}
-      <a href="{{ route('messages.index') }}" data-prefetch class="{{ $cell }} {{ $onMessages ? $active : $idle }} relative"
-         data-messages-button data-unread-url="{{ route('messages.unread') }}"
-         @if ($onMessages) aria-current="page" @endif>
+      {{-- v25 — মোবাইলেও বার্তা আইকনে চাপ দিলে চ্যাট ডক খোলে (পাতা বদলায় না); পুরো পাতা চাইলে ডকের ভেতরে লিংক --}}
+      <button type="button" id="hiba-mobile-messages-btn" data-chat-toggle
+              class="{{ $cell }} {{ $onMessages ? $active : $idle }} relative"
+              data-messages-button data-unread-url="{{ route('messages.unread') }}"
+              onclick="window.dispatchEvent(new CustomEvent('hiba-open-chat'))"
+              aria-label="{{ __t('বার্তা') }}" aria-controls="hiba-chat-dock">
         <span class="relative inline-flex">
           <span class="material-symbols-outlined text-[24px]">forum</span>
           <span data-messages-count class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-0.5 rounded-full bg-error text-on-error font-label text-[10px] leading-[16px] text-center"></span>
         </span>
         <span class="font-label text-label-sm">{{ __t('বার্তা') }}</span>
-      </a>
+      </button>
 
       <a href="{{ route('dashboard') }}" class="{{ $cell }} {{ $onMe ? $active : $idle }}"
          @if ($onMe) aria-current="page" @endif>

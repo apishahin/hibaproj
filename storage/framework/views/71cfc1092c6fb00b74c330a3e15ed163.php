@@ -23,7 +23,8 @@
 
     
     <div id="hiba-chat-dock" x-show="open" x-transition.opacity
-         class="fixed z-[75] inset-x-2 bottom-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[26rem] max-h-[80vh] flex flex-col rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl overflow-hidden">
+         class="fixed z-[75] inset-x-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[26rem] max-h-[80vh] flex flex-col rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl overflow-hidden"
+         style="bottom: calc(0.5rem + env(safe-area-inset-bottom))">
       <div class="flex items-center gap-2 px-3 py-2 bg-primary text-on-primary">
         <span class="material-symbols-outlined text-[20px]">forum</span>
         <button type="button" @click="backToList()" x-show="active" class="material-symbols-outlined text-[20px]" aria-label="<?php echo e(__t('তালিকায় ফিরুন')); ?>">arrow_back</button>
@@ -107,7 +108,7 @@
     </div>
   </div>
 
-  <?php if (! $__env->hasRenderedOnce('2d8f2412-55b9-42bc-84ab-8f58cc0c8bed')): $__env->markAsRenderedOnce('2d8f2412-55b9-42bc-84ab-8f58cc0c8bed'); ?>
+  <?php if (! $__env->hasRenderedOnce('d49b1fd5-3929-47c7-a5ed-4a15890c638b')): $__env->markAsRenderedOnce('d49b1fd5-3929-47c7-a5ed-4a15890c638b'); ?>
   <script>
     document.addEventListener('alpine:init', () => {
       if (!window.Alpine) return;
