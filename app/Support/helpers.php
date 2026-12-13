@@ -36,14 +36,27 @@ if (! function_exists('__t')) {
      */
     function __t(string $bengali, array $replace = []): string
     {
+        // v25.5 — সুপার-অ্যাডমিনের লেখা ওভাররাইড সবার আগে (ভাষা যেটাই হোক)।
+        // `::` দিয়ে জোড়া বাক্য — যেমন কপি লেখা “নাম::ব্যাখ্যা” — আলাদা করে বদলানো যায়।
+        if (str_contains($bengali, '::')) {
+            [$head, $tail] = explode('::', $bengali, 2);
+
+            return __t($head) . '::' . __t($tail);
+        }
+
+        $own = \App\Support\TextOverrides::get($bengali);
+        if ($own !== null) {
+            return $replace === [] ? $own : strtr($own, $replace);
+        }
+
         $locale = app()->getLocale();
         if ($locale === 'bn') {
-            return $bengali;
+            return $replace === [] ? $bengali : strtr($bengali, $replace);
         }
 
         $line = trans('ui.' . $bengali, $replace);
         if ($line === 'ui.' . $bengali) {
-            return setting_bool('lang.en_fallback', true) ? $bengali : $bengali;
+            return $replace === [] ? $bengali : strtr($bengali, $replace);
         }
 
         return $line;

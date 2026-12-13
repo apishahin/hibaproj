@@ -12,7 +12,8 @@ class OnboardingController extends Controller
     public function show(Request $request)
     {
         if ($request->user()->onboarding_completed) {
-            return redirect()->route('dashboard');
+            // v25.6 — অনবোর্ডিং আগেই শেষ হলে অ্যাডমিনের বাছাই করা পাতায়
+            return redirect()->to(\App\Support\LoginRedirect::destination());
         }
 
         return view('auth.onboarding', [
@@ -42,6 +43,8 @@ class OnboardingController extends Controller
             'onboarding_completed_at' => now(),
         ]);
 
-        return redirect()->route('dashboard')->with('status', __t('স্বাগতম! আপনার অ্যাকাউন্ট প্রস্তুত।'));
+        // v25.6 — অনবোর্ডিং শেষে অ্যাডমিন ঠিক করেন কোথায় যাবে (ডিফল্ট: ড্যাশবোর্ড)
+        return redirect()->to(\App\Support\LoginRedirect::destination())
+            ->with('status', __t('স্বাগতম! আপনার অ্যাকাউন্ট প্রস্তুত।'));
     }
 }

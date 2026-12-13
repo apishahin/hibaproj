@@ -174,6 +174,9 @@ class Settings
         'lang.auto_from_browser' => '0',
         'lang.force' => '0',
         'lang.en_fallback' => '1',
+        // v25.6 — লগইনের পরে কোথায় যাবে (অ্যাডমিন বদলাতে পারেন)
+        'auth.after_login' => 'dashboard',
+        'auth.after_login_custom' => '',
         // সাইট পরিচিতি
         'site.name' => 'হীবা',
         'site.tagline' => 'প্রতিবেশী সহযোগিতা',

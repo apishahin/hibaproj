@@ -24,3 +24,13 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /database/*.sqlite
+
+# ---- v25.5: ক্লোন হালকা ও নিরাপদ রাখতে ----
+# .hiba-backup-এ পুরো প্রজেক্টের কপি জমা হয় (২০টি ফোল্ডার ≈ ৪৩ MB) — গিটে দরকার নেই
+/.hiba-backup
+# কম্পাইল হওয়া ভিউ প্রতিটি রিকোয়েস্টে নিজে তৈরি হয় — কমিট করলে শুধু কনফ্লিক্ট ও অপ্রচলিত ফাইল জমে
+/storage/framework/views/*
+# কম্পোজার নিজেই ডাউনলোড করতে পারে (৩.৭ MB)
+/composer.phar
+# এক-ফাইল ইনস্টলার ~৪ MB; Releases-এ রাখাই ভালো, রিপোতে নয়
+/hiba_update_v*.php

@@ -125,7 +125,7 @@ class GoogleController extends Controller
         }
 
         return redirect()->intended(
-            $user->onboarding_completed ? route('dashboard') : route('onboarding.show')
+            \App\Support\LoginRedirect::afterLogin($user, session('url.intended'))
         )->with('status', __t('Google দিয়ে সফলভাবে প্রবেশ করেছেন — স্বাগতম!'));
     }
 

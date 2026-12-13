@@ -228,6 +228,18 @@ class SettingsController extends Controller
                 'auth.otp_auto_account' => ['label' => 'OTP যাচাই হলেই নতুন অ্যাকাউন্ট তৈরি হবে (আগে রেজিস্ট্রেশন লাগবে না)', 'type' => 'bool'],
                 'auth.distance_prompt' => ['label' => 'লোকেশন না থাকলে দূরত্ব দেখাতে ছোট অনুরোধ দেখাও', 'type' => 'bool'],
                 'auth.allow_register' => ['label' => 'নতুন রেজিস্ট্রেশন চালু', 'type' => 'bool'],
+                // v25.6 — লগইনের পরে সদস্য প্রথমে কোন পাতায় যাবে
+                'auth.after_login' => ['label' => 'লগইনের পরে প্রথমে কোন পাতা', 'type' => 'select', 'options' => [
+                    'dashboard' => 'ড্যাশবোর্ড (আমার পাতা)',
+                    'home' => 'হোমপেজ',
+                    'explore' => 'সব উপহার (explore)',
+                    'map' => 'ম্যাপ',
+                    'wishes' => 'প্রার্থনার তালিকা',
+                    'give' => 'উপহার দিন (নতুন উপহার)',
+                    'saved' => 'সেভ করা উপহার',
+                    'donate' => 'দান করুন (তহবিল)',
+                ]],
+                'auth.after_login_custom' => ['label' => 'অথবা নিজের লিংক (যেমন /campaigns) — উপরের বাছাই বাদ দিয়ে এটি ব্যবহার হবে', 'type' => 'text'],
             ],
         ],
         'otp' => [

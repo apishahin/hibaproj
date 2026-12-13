@@ -27,6 +27,7 @@
     __t('সেটিংস') => [
       ['admin.homepage', 'space_dashboard', __t('হোমপেজ')],
       ['admin.branding.editor', 'palette', __t('থিম ও ব্র্যান্ডিং')],
+      ['admin.site-texts', 'edit_note', __t('সাইটের লেখা')],
       ['admin.settings.group', 'tune', __t('সাইট সেটিংস')],
       ['admin.api-access', 'api', __t('API অ্যাক্সেস')],
       ['admin.locations', 'pin_drop', __t('লোকেশন')],

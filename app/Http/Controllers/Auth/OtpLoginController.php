@@ -119,7 +119,7 @@ class OtpLoginController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        return redirect()->intended($user->onboarding_completed ? route('dashboard') : route('onboarding.show'))
+        return redirect()->intended(\App\Support\LoginRedirect::afterLogin($user, session('url.intended')))
             ->with('status', $isNew
                 ? __t('স্বাগতম! OTP যাচাই হয়েছে — এটি এখনই আপনার অ্যাকাউন্ট। চাইলে পরে ড্যাশবোর্ড থেকে পাসওয়ার্ড সেট করে নিতে পারবেন।')
                 : __t('OTP যাচাই সফল — স্বাগতম!'));

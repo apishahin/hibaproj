@@ -271,6 +271,12 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::post('/homepage/sections/{layout}', [\App\Http\Controllers\Admin\HomepageController::class, 'saveSections'])->name('homepage.sections');
     Route::post('/homepage/texts', [\App\Http\Controllers\Admin\HomepageController::class, 'saveTexts'])->name('homepage.texts');
 
+    /* ---- সাইটের লেখা (v25.5, শুধু সুপার-অ্যাডমিন) ---- */
+    Route::get('/site-texts', [\App\Http\Controllers\Admin\TextController::class, 'index'])->name('site-texts');
+    Route::post('/site-texts', [\App\Http\Controllers\Admin\TextController::class, 'update'])->name('site-texts.update');
+    Route::post('/site-texts/reset', [\App\Http\Controllers\Admin\TextController::class, 'reset'])->name('site-texts.reset');
+    Route::post('/site-texts/purge', [\App\Http\Controllers\Admin\TextController::class, 'purge'])->name('site-texts.purge');
+
     /* ---- সেটিংস (অ্যাডমিন) ---- */
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.group');
 

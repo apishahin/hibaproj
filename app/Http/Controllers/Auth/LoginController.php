@@ -60,8 +60,9 @@ class LoginController extends Controller
         RateLimiter::clear($key);
         $request->session()->regenerate();
 
+        // v25.6 — লগইনের পরে কোথায় যাবে সেটা অ্যাডমিন ঠিক করেন
         return redirect()->intended(
-            $request->user()->onboarding_completed ? route('dashboard') : route('onboarding.show')
+            \App\Support\LoginRedirect::afterLogin($request->user(), session('url.intended'))
         );
     }
 
