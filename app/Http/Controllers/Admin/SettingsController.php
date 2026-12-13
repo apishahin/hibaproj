@@ -493,6 +493,41 @@ class SettingsController extends Controller
 
             // ---- ২) ক্যাটাগরি + এই থিমের চেহারা ----
             $in = (array) $request->input('settings', []);
+
+            // v25.3 — হিরোর ছবি: ফাইল আপলোড > এক্সটার্নাল লিংক > মুছে ফেলা
+            $heroKey = 'settings_home_hero_image_file';
+            if ($request->hasFile($heroKey)) {
+                $request->validate([
+                    $heroKey => ['file', 'mimes:jpg,jpeg,png,webp,avif,gif', 'max:8192'],
+                ], [
+                    $heroKey . '.mimes' => __t('ছবি হতে হবে: JPG, PNG, WebP, AVIF বা GIF।'),
+                    $heroKey . '.max' => __t('ছবির আকার ৮MB-এর কম হতে হবে।'),
+                ]);
+                try {
+                    $path = app(\App\Services\Media\ImageOptimizer::class)->store($request->file($heroKey), 'home')[0];
+                    $in['home.hero_image'] = (string) $path;
+                } catch (\Throwable $e) {
+                    return back()->withErrors([$heroKey => __t('ছবি সংরক্ষণ করা যায়নি — আবার চেষ্টা করুন।')]);
+                }
+            } elseif ($request->boolean('settings_home_hero_image_clear')) {
+                $in['home.hero_image'] = '';
+            }
+
+            // হিরোর ছবির মান পরিষ্কার: পূর্ণ http(s) লিংক অথবা storage-এর ভেতরের path
+            // (javascript:/data: ইত্যাদি কখনো সেভ হবে না — নিরাপত্তা)
+            $extLink = trim((string) ($in['home.hero_image'] ?? ''));
+            if ($extLink !== '' && preg_match('#^[a-z][a-z0-9+.-]*:#i', $extLink) && ! preg_match('#^https?://#i', $extLink)) {
+                // javascript:, data:, vbscript: — সরাসরি বাদ
+                $extLink = '';
+                $in['home.hero_image'] = '';
+            } elseif ($extLink !== '' && ! preg_match('#^https?://#i', $extLink)) {
+                // লিংক নয় → path হিসেবে রাখি (শুধু অনুমোদিত অক্ষর)
+                $extLink = preg_replace('#[^A-Za-z0-9._/-]#', '', ltrim($extLink, '/')) ?? '';
+                $in['home.hero_image'] = $extLink;
+            } elseif ($extLink !== '') {
+                $in['home.hero_image'] = filter_var($extLink, FILTER_VALIDATE_URL) ? $extLink : '';
+            }
+
             $own = [
                 'home.categories_count' => max(4, min(30, (int) ($in['home.categories_count'] ?? 12))),
                 'home.categories_style' => in_array(($st = (string) ($in['home.categories_style'] ?? 'grid')), ['grid', 'chips', 'list'], true) ? $st : 'grid',
@@ -502,6 +537,7 @@ class SettingsController extends Controller
                 'home.hero_title' => (string) ($in['home.hero_title'] ?? ''),
                 'home.recommended_note' => (string) ($in['home.recommended_note'] ?? ''),
                 'home.hero_image' => (string) ($in['home.hero_image'] ?? ''),
+                'home.hero_overlay_alpha' => max(0, min(0.95, (float) ($in['home.hero_overlay_alpha'] ?? 0.55))),
             ];
             // v25.1-এর পুরোনো ফ্ল্যাগ — আর ব্যবহার হয় না, তবে পুরোনো সেটিং নষ্ট না করি
             if (array_key_exists('home.categories_expanded', $in)) {

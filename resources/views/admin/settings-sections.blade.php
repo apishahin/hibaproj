@@ -82,10 +82,15 @@
     </section>
 
     {{-- মূল ফর্ম: সম্পাদিত লেআউটের সেকশন + ক্যাটাগরি + দেখার রূপ --}}
-    <form method="POST" action="{{ route('admin.settings.update', $group) }}"
+    <form method="POST" action="{{ route('admin.settings.update', $group) }}" enctype="multipart/form-data"
           class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-6"
           data-component-id="home-sections-form">
       @csrf
+      @if ($errors->any())
+        <div class="rounded-xl border border-error bg-error-container/40 px-4 py-3 font-body text-body-sm text-on-surface">
+          {{ $errors->first() }}
+        </div>
+      @endif
       <input type="hidden" name="layout" value="{{ $cur }}">
 
       <div class="space-y-1">
@@ -181,11 +186,53 @@
             <input name="settings[home.recommended_note]" value="{{ $heroNote }}"
                    class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5 font-body text-body-md text-on-surface">
           </label>
-          <label class="space-y-1 sm:col-span-2">
-            <span class="block font-label text-label-md text-on-surface">{{ __t('হিরোর ছবি (path বা পূর্ণ URL)') }}</span>
-            <input name="settings[home.hero_image]" value="{{ $heroImage }}" placeholder="storage/home/hero.jpg"
-                   class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5 font-body text-body-md text-on-surface">
-          </label>
+          {{-- হিরোর ছবি: (ক) কম্পিউটার থেকে আপলোড, (খ) এক্সটার্নাল লিংক, (গ) void করে মুছে ফেলা --}}
+          <div class="space-y-2 sm:col-span-2 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3">
+            <span class="block font-label text-label-md text-on-surface inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px] text-primary">image</span>
+              {{ __t('হিরোর পটভূমির ছবি') }}
+            </span>
+            <p class="font-body text-body-sm text-on-surface-variant">
+              {{ __t('দুটো উপায়েই দেওয়া যায় — কম্পিউটার/ফোন থেকে আপলোড করুন, অথবা যেকোনো ছবির সরাসরি লিংক (https://…) বসান। দুটোই দিলে আপলোডটাই আগে চলবে।') }}
+            </p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="space-y-1">
+                <span class="block font-body text-[12px] text-on-surface-variant">{{ __t('আপলোড (JPG/PNG/WebP, সর্বোচ্চ ৮MB)') }}</span>
+                <input type="file" name="settings_home_hero_image_file" accept="image/*"
+                       class="w-full rounded-lg border border-outline-variant bg-surface px-2 py-2 font-body text-body-sm">
+              </label>
+              <label class="space-y-1">
+                <span class="block font-body text-[12px] text-on-surface-variant">{{ __t('অথবা এক্সটার্নাল লিংক') }}</span>
+                <input name="settings[home.hero_image]" value="{{ $heroImage }}" placeholder="https://images.example.com/hero.jpg"
+                       class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm"
+                       oninput="var p=document.getElementById('hero-preview'); if(p && this.value){ p.src=this.value; p.classList.remove('hidden'); }">
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="inline-flex items-center gap-2 font-body text-body-sm text-on-surface">
+                <input type="checkbox" name="settings_home_hero_image_clear" value="1" class="w-4 h-4 rounded border-outline text-primary">
+                {{ __t('ছবিটা মুছে ফেলুন') }}
+              </label>
+              <span class="font-body text-[12px] text-on-surface-variant">
+                {{ __t('বর্তমান') }}:
+                @if ($heroImage === '')
+                  {{ __t('কোনো ছবি নেই') }}
+                @else
+                  <a href="{{ preg_match('#^https?://#', $heroImage) ? $heroImage : url('storage/' . ltrim($heroImage, '/')) }}"
+                     target="_blank" class="text-primary underline truncate inline-block max-w-[22rem] align-bottom">{{ $heroImage }}</a>
+                @endif
+              </span>
+            </div>
+            <img id="hero-preview" alt="" src="{{ $heroImage === '' ? '' : (preg_match('#^https?://#', $heroImage) ? $heroImage : url('storage/' . ltrim($heroImage, '/'))) }}"
+                 class="{{ $heroImage === '' ? 'hidden' : '' }} w-full max-w-md h-40 object-cover rounded-lg border border-outline-variant">
+            <label class="flex items-center gap-2 font-label text-label-md text-on-surface">
+              {{ __t('ওভারলে (লেখা পড়ার জন্য সাদা পর্দা)') }}
+              <input type="number" step="0.05" min="0" max="0.95" name="settings[home.hero_overlay_alpha]"
+                     value="{{ (float) \App\Support\HomeLayouts::settingFor($cur, 'home.hero_overlay_alpha', 0.55) }}"
+                     class="w-24 rounded-lg border border-outline-variant bg-surface px-2 py-1.5 font-body text-body-md">
+              <span class="font-body text-[12px] text-on-surface-variant">0–0.95</span>
+            </label>
+          </div>
         </div>
       </div>
 

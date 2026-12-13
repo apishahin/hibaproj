@@ -23,20 +23,16 @@
     </a>
   </div>
 
-  {{-- ছোট সারি: মোট ক্যাটাগরি — শুধু তথ্য, আর কোনো টগল নেই --}}
-  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 flex items-center gap-2">
-    <span class="material-symbols-outlined text-[18px] text-primary">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ $railSvg }}"/></svg>
-    </span>
-    <span class="font-label text-label-md text-on-surface">
-      {{ \App\Support\Locale::number($catList->count()) }}{{ __t('টি ক্যাটাগরি') }}
-    </span>
-    @if ($catActive !== '')
-      <a href="{{ route('home') }}" class="ml-auto font-label text-label-sm text-primary inline-flex items-center gap-1">
-        <span class="material-symbols-outlined text-[16px]">close</span>{{ __t('ফিল্টার মুছুন') }}
+  {{-- v25.3 — “১২টি ক্যাটাগরি” লেখার সারিটা বাদ (ব্যবহারকারীর নির্দেশ);
+       শুধু ডিফল্ট বাছাই থাকলে ছোট “ফিল্টার মুছুন” লিংক দেখাই --}}
+  @if ($catActive !== '')
+    <div class="flex items-center gap-2">
+      <span class="font-label text-label-sm text-on-surface-variant">{{ __t('বাছাই করা') }}:</span>
+      <a href="{{ route('home') }}" class="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary-fixed/50 px-2.5 py-1 font-label text-label-sm text-primary">
+        <span class="material-symbols-outlined text-[14px]">close</span>{{ __t('ফিল্টার মুছুন') }}
       </a>
-    @endif
-  </div>
+    </div>
+  @endif
 
   {{-- ক্যাটাগরিগুলো — সবসময় খোলা --}}
   <div class="{{ $wrapClass }}">

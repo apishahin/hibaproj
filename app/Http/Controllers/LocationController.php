@@ -7,6 +7,7 @@ use App\Models\Division;
 use App\Models\Union;
 use App\Models\Upazila;
 use App\Services\Geo\GeoLocator;
+use App\Support\GeoData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -85,31 +86,46 @@ class LocationController extends Controller
 
     public function divisions(): JsonResponse
     {
-        return response()->json(Division::where('is_active', true)->orderBy('name_bn')->get(['id', 'name_bn', 'name_en']));
+        // v25.3 — ক্যাশড তালিকা (প্রতি রিকোয়েস্টে ডেটাবেস পড়া হয় না)
+        return response()->json(GeoData::divisions())->header('Cache-Control', 'public, max-age=3600');
+    }
+
+    /** v25.3 — পুরো ক্যাসকেড এক কলে: বিভাগ, জেলা, উপজেলা (gzip ~২০KB) */
+    public function tree(): JsonResponse
+    {
+        return response()->json(GeoData::bundle())
+            ->header('Cache-Control', 'public, max-age=21600');
     }
 
     public function districts(string $division): JsonResponse
     {
-        $division = Division::where('id', $division)->orWhere('slug', $division)->firstOrFail();
+        $id = (int) (Division::where('id', $division)->orWhere('slug', $division)->value('id') ?? 0);
+        abort_unless($id, 404);
 
-        return response()->json($division->districts()->where('is_active', true)->orderBy('name_bn')
-            ->get(['id', 'name_bn', 'name_en']));
+        return response()->json(GeoData::districts($id))->header('Cache-Control', 'public, max-age=3600');
     }
 
     public function upazilas(string $district): JsonResponse
     {
-        $district = District::find($district) ?? District::where('slug', $district)->firstOrFail();
+        $id = (int) (District::where('id', $district)->orWhere('slug', $district)->value('id') ?? 0);
+        abort_unless($id, 404);
 
-        return response()->json($district->upazilas()->where('is_active', true)->orderBy('name_bn')
-            ->get(['id', 'name_bn', 'name_en']));
+        return response()->json(GeoData::upazilas($id))->header('Cache-Control', 'public, max-age=3600');
     }
 
     public function unions(string $upazila): JsonResponse
     {
-        $upazila = Upazila::findOrFail($upazila);
+        $id = (int) (Upazila::where('id', $upazila)->orWhere('slug', $upazila)->value('id') ?? 0);
+        abort_unless($id, 404);
 
-        return response()->json($upazila->unions()->where('is_active', true)->orderBy('name_bn')
-            ->get(['id', 'name_bn', 'name_en', 'type']));
+        return response()->json(array_values(array_filter(GeoData::unions(), fn ($u) => $u['upazila_id'] === $id)))
+            ->header('Cache-Control', 'public, max-age=3600');
+    }
+
+    /** v25.3 — সব ইউনিয়ন একসাথে (প্রথমবার একবার, তারপর ব্রাউজারেই ক্যাশ) */
+    public function allUnions(): JsonResponse
+    {
+        return response()->json(GeoData::unions())->header('Cache-Control', 'public, max-age=21600');
     }
 
     /** নাম দিয়ে খোঁজা — টাইপ-অ্যাহেডের জন্য */

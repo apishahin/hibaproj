@@ -198,6 +198,9 @@ Route::prefix('location')->name('location.')->controller(\App\Http\Controllers\L
     Route::post('/set', 'set')->name('set');
     Route::get('/search', 'search')->name('search');
     Route::get('/divisions', 'divisions')->name('divisions');
+    // v25.3 — বিভাগ+জেলা+উপজেলা একসাথে (একবার নামালে ড্রপডাউনে আর অপেক্ষা নেই)
+    Route::get('/tree', 'tree')->name('tree');
+    Route::get('/unions', 'allUnions')->name('unions.all');
     Route::get('/districts/{division}', 'districts')->name('districts');
     Route::get('/upazilas/{district}', 'upazilas')->name('upazilas');
     Route::get('/unions/{upazila}', 'unions')->name('unions');

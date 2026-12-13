@@ -9,14 +9,7 @@
   <?php echo $__env->make('partials.seo-meta', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
   <?php echo $__env->make('partials.pwa-head', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
   <?php echo $__env->make('partials.geo-instant', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
-  
-  <script>
-    window.__t = function (s) {
-      if (typeof s !== 'string') return s;
-      var map = <?php echo json_encode(app()->getLocale() === 'en' ? (\Illuminate\Support\Facades\Lang::get('ui') ?? []) : [], 15, 512) ?>;
-      return Object.prototype.hasOwnProperty.call(map, s) ? map[s] : s;
-    };
-  </script>
+  <?php echo $__env->make('partials.t-inline', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
   <?php if(setting_bool('font.load_google', true)): ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

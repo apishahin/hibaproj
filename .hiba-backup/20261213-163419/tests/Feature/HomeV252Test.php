@@ -1,0 +1,159 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Listing;
+use App\Models\User;
+use App\Support\HomeLayouts;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * v25.2 — হোমপেজের ক্যাটাগরি (টগল ছাড়া), প্রতি-থিম আলাদা সেটিংস,
+ * মোবাইল হেডার ও চ্যাট ডক-এর অবস্থান, এবং ম্যাপের পূর্ণ-জুম টাইল।
+ */
+class HomeV252Test extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\RolePermissionSeeder::class);
+        $this->seed(\Database\Seeders\CategorySeeder::class);
+        Settings::resetFake();
+    }
+
+    private function admin(): User
+    {
+        $u = User::factory()->create();
+        $u->syncRoles(['super-admin']);
+
+        return $u;
+    }
+
+    public function test_categories_are_always_visible_without_toggle(): void
+    {
+        $html = $this->get('/?locale=bn')->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="home-categories"', $html, 'ক্যাটাগরি সেকশন হোমপেজে থাকতে হবে');
+        $this->assertStringContainsString('data-home-category=', $html, 'ক্যাটাগরি কার্ড দেখাতে হবে');
+
+        // টগল/কলাপ্স আর নেই — সেকশনের ভেতরে কোনো বাটন থাকবে না
+        $start = strpos($html, 'id="home-categories"');
+        $chunk = substr($html, $start, 6000);
+        $end = strpos($chunk, '</section>');
+        $inner = substr($chunk, 0, $end ?: 6000);
+        $this->assertStringNotContainsString('<button', $inner, 'ক্যাটাগরি সেকশনে টগল বাটন থাকবে না');
+        $this->assertStringNotContainsString('x-collapse', $inner, 'কলাপ্স ডিরেক্টিভ থাকবে না');
+        $this->assertStringNotContainsString('hibaCategories', $inner, 'পুরোনো টগল-স্ক্রিপ্ট থাকবে না');
+    }
+
+    public function test_categories_section_exists_in_every_layout(): void
+    {
+        foreach (array_keys(HomeLayouts::LAYOUTS) as $layout) {
+            $keys = array_column(HomeLayouts::sections($layout), 'key');
+            $this->assertContains('categories', $keys, "{$layout} লেআউটে ক্যাটাগরি সেকশন থাকতে হবে");
+        }
+    }
+
+    public function test_each_layout_keeps_its_own_settings(): void
+    {
+        $admin = $this->admin();
+
+        // ক্লাসিক থিমে ক্যাটাগরি সংখ্যা ৬ ও সাজ chips
+        $this->actingAs($admin)->post(route('admin.settings.update', 'home'), [
+            'layout' => 'classic',
+            'settings' => [
+                'home.categories_count' => 6,
+                'home.categories_style' => 'chips',
+                'home.bg_color' => '#f0f7f4',
+            ],
+        ])->assertRedirect('/admin/settings/home?layout=classic');
+
+        // অন্য থিম (civic) — ২০ ও list
+        $this->actingAs($admin)->post(route('admin.settings.update', 'home'), [
+            'layout' => 'civic',
+            'settings' => [
+                'home.categories_count' => 20,
+                'home.categories_style' => 'list',
+                'home.bg_color' => '#fff7f0',
+            ],
+        ])->assertRedirect('/admin/settings/home?layout=civic');
+
+        // দুই থিমের মান আলাদা রাখা হয়েছে
+        $this->assertSame(6, (int) HomeLayouts::settingFor('classic', 'home.categories_count'));
+        $this->assertSame(20, (int) HomeLayouts::settingFor('civic', 'home.categories_count'));
+        $this->assertSame('chips', HomeLayouts::settingFor('classic', 'home.categories_style'));
+        $this->assertSame('list', HomeLayouts::settingFor('civic', 'home.categories_style'));
+        $this->assertSame('#fff7f0', HomeLayouts::settingFor('civic', 'home.bg_color'));
+    }
+
+    public function test_layout_setting_falls_back_to_general_value(): void
+    {
+        Settings::put('home.categories_count', 9, 'home');
+
+        // কোনো থিম-নির্দিষ্ট মান নেই → সাধারণ মান
+        $this->assertSame(9, (int) HomeLayouts::settingFor('impact', 'home.categories_count'));
+    }
+
+    public function test_admin_settings_page_is_scoped_to_one_layout(): void
+    {
+        $html = $this->actingAs($this->admin())
+            ->get('/admin/settings/home?layout=classic')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-component-id="home-layout-picker"', $html, 'থিম বাছাইকারী থাকতে হবে');
+        $this->assertStringContainsString('input type="hidden" name="layout" value="classic"', $html);
+        $this->assertStringContainsString('sections[hero][visible]', $html, 'ক্লাসিকের সেকশন দেখাতে হবে');
+        $this->assertStringNotContainsString('sections[civic_grid][visible]', $html, 'অন্য থিমের সেকশন মিশে যাবে না');
+    }
+
+    public function test_saving_home_sections_does_not_touch_other_layouts(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post(route('admin.settings.update', 'home'), [
+            'layout' => 'classic',
+            'sections' => ['hero' => ['visible' => '1', 'order' => 1], 'categories' => ['visible' => '1', 'order' => 2]],
+        ])->assertRedirect();
+
+        $this->assertNotNull(\App\Models\PlatformSetting::find('home.sections.classic'));
+        $this->assertNull(\App\Models\PlatformSetting::find('home.sections.civic'), 'civic থিম অক্ষত থাকবে');
+    }
+
+    public function test_mobile_header_hides_profile_messages_and_language_icons(): void
+    {
+        $html = $this->actingAs(User::factory()->create())->get('/')->assertOk()->getContent();
+
+        // আইকনগুলো ডেস্কটপের জন্যই — মোবাইলে নিচের নেভ/ড্রয়ারে থাকে
+        $this->assertMatchesRegularExpression(
+            '/hidden lg:inline-flex">\s*<button[^>]*id="hiba-messages-btn"/s',
+            $html,
+            'হেডারের বার্তা আইকন শুধু বড় পর্দায় দেখাবে'
+        );
+        $this->assertStringContainsString('id="hiba-mobile-messages-btn"', $html, 'মোবাইল নেভে বার্তা বাটন থাকতে হবে');
+    }
+
+    public function test_chat_dock_sits_above_mobile_bottom_nav(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertStringContainsString('#hiba-chat-dock', $css);
+        $this->assertStringContainsString('bottom: calc(4.5rem + env(safe-area-inset-bottom))', $css,
+            'ডক নিচের নেভের উপরে বসবে');
+        $this->assertStringContainsString('@media (min-width: 640px)', $css, 'বড় পর্দায় আগের অবস্থান');
+    }
+
+    public function test_map_tiles_request_integer_zoom(): void
+    {
+        // OSM ভগ্নাংশ জুমে HTTP 400 দেয় — তাই টাইল সবসময় পূর্ণ জুমে আনতে হবে
+        $src = file_get_contents(resource_path('views/public/map.blade.php'));
+
+        $this->assertStringContainsString('const tz = TILE_AT(zoom);', $src, 'টাইলের পূর্ণ জুম');
+        $this->assertStringContainsString('tile.openstreetmap.org/${tz}/', $src, 'টাইল URL-এ পূর্ণ জুম ব্যবহার হবে');
+
+        $this->get('/map')->assertOk();
+    }
+}

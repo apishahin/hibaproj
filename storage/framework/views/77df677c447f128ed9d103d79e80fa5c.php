@@ -41,12 +41,18 @@
   </div>
 </div>
 
-<?php if (! $__env->hasRenderedOnce('a202f294-1b06-433d-afbc-f6460b0a3bf6')): $__env->markAsRenderedOnce('a202f294-1b06-433d-afbc-f6460b0a3bf6'); ?>
+<?php if (! $__env->hasRenderedOnce('253eca40-a397-42de-bb91-4d4336a9a1e3')): $__env->markAsRenderedOnce('253eca40-a397-42de-bb91-4d4336a9a1e3'); ?>
 <script>
   function hibaGeoBar(config) {
     return {
       open: false, busy: false, hasLoc: !!config.hasLocation,
       init() {
+        // v25.3 — আগের বারে শনাক্ত করা এলাকা (নাম সহ) থাকলে সঙ্গে সঙ্গে দেখাই
+        const saved = window.HibaGeo?.current?.();
+        if (saved && (saved.upazila || saved.district)) {
+          window.HibaGeo?.paintLabels?.(saved);
+          this.hasLoc = true;
+        }
         // v25 — আগেই কোঅর্ডিনেট থাকলে সঙ্গে সঙ্গে চিপ দেখাই (কোনো নেটওয়ার্ক অপেক্ষা নেই)
         const cached = window.HibaGeo?.coords?.();
         if (cached && cached.lat !== null) {
@@ -74,6 +80,9 @@
       allow() {
         if (!navigator.geolocation) { this.open = false; return; }
         this.busy = true;
+        // v25.3 — আগের এলাকা থাকলে লেবেল আগেই বসাই (ফাঁকা “আপনার এলাকা” দেখা যাবে না)
+        const savedLoc = window.HibaGeo?.current?.();
+        if (savedLoc) { window.HibaGeo?.paintLabels?.(savedLoc); }
         // v25 — আগে থেকে সংরক্ষিত কোঅর্ডিনেট থাকলে GPS-এর অপেক্ষা ছাড়াই সঙ্গে সঙ্গে দেখাই
         const cached = window.HibaGeo?.coords?.();
         if (cached && cached.lat !== null) {
@@ -99,11 +108,19 @@
               window.HibaGeo?.paintLabels?.(data.location);
             }
           } catch (e) { /* নেটওয়ার্ক সমস্যা — লোকাল কোঅর্ডিনেট তবু কাজ করবে */ }
-        }, () => {
+        }, async () => {
+          // v25.3 — GPS না পেলে সার্ভারের (সেশন/IP) এলাকা দিয়েই চালাই, বার লুকিয়ে ফেলি না
           this.busy = false;
           this.open = false;
           localStorage.setItem('hiba_geo_snooze', String(Date.now() + 7 * 864e5));
-        }, { timeout: 8000, maximumAge: 600000, enableHighAccuracy: false });
+          const d = await fetch('<?php echo e(url('/location/current')); ?>', { headers: { Accept: 'application/json' } })
+            .then(r => r.ok ? r.json() : {}).catch(() => ({}));
+          if (d?.location?.upazila) {
+            window.HibaGeo?.setLocation?.(d.location);
+            window.HibaGeo?.paintLabels?.(d.location);
+            this.hasLoc = true;
+          }
+        }, { timeout: 6000, maximumAge: 600000, enableHighAccuracy: false });
       },
       dismiss() {
         this.open = false;

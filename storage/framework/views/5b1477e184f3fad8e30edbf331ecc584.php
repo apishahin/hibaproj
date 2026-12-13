@@ -19,21 +19,15 @@
   </div>
 
   
-  <div class="rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 flex items-center gap-2">
-    <span class="material-symbols-outlined text-[18px] text-primary">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="<?php echo e($railSvg); ?>"/></svg>
-    </span>
-    <span class="font-label text-label-md text-on-surface">
-      <?php echo e(\App\Support\Locale::number($catList->count())); ?><?php echo e(__t('টি ক্যাটাগরি')); ?>
-
-    </span>
-    <?php if($catActive !== ''): ?>
-      <a href="<?php echo e(route('home')); ?>" class="ml-auto font-label text-label-sm text-primary inline-flex items-center gap-1">
-        <span class="material-symbols-outlined text-[16px]">close</span><?php echo e(__t('ফিল্টার মুছুন')); ?>
+  <?php if($catActive !== ''): ?>
+    <div class="flex items-center gap-2">
+      <span class="font-label text-label-sm text-on-surface-variant"><?php echo e(__t('বাছাই করা')); ?>:</span>
+      <a href="<?php echo e(route('home')); ?>" class="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary-fixed/50 px-2.5 py-1 font-label text-label-sm text-primary">
+        <span class="material-symbols-outlined text-[14px]">close</span><?php echo e(__t('ফিল্টার মুছুন')); ?>
 
       </a>
-    <?php endif; ?>
-  </div>
+    </div>
+  <?php endif; ?>
 
   
   <div class="<?php echo e($wrapClass); ?>">

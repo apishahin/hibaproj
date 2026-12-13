@@ -8,6 +8,11 @@
 --}}
 @once
 <script>
+  {{-- v25.3 — ফর্মে এলাকা-ক্যাসকেড থাকলে বিভাগ/জেলা/উপজেলার তালিকা পেজেই বসিয়ে দিই
+       (gzip ~২০KB) — তখন ড্রপডাউনের প্রথম পেইন্টেও কোনো নেটওয়ার্ক অপেক্ষা থাকে না। --}}
+  @if (request()->routeIs('listings.create', 'listings.edit', 'wishes.create', 'settings.profile'))
+    window.__hibaGeoTree = @json(\App\Support\GeoData::bundle());
+  @endif
   window.HibaGeo = (function () {
     var MEM = { lat: null, lng: null };
     var READY = false;
@@ -71,7 +76,8 @@
     // সার্ভার সেশন — আগে থেকে কিছু জানা থাকলে সঙ্গে সঙ্গে দেখাই
     function boot() {
       var c = coords();
-      if (c.lat !== null) { paintDistances(); return; }
+      // v25.3 — আগে থেকেই lat/lng থাকলে সাথে সাথে আঁকি; পাশাপাশি সার্ভার-সেশনও যাচাই করি
+      if (c.lat !== null) { paintDistances(); }
       fetch('/location/current', { headers: { Accept: 'application/json' }, cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : {}; })
         .then(function (d) {
@@ -94,12 +100,29 @@
     }
     document.addEventListener('hiba:geo-updated', function () { paintDistances(); });
 
+    function readLoc() {
+      try { return JSON.parse(localStorage.getItem('hiba_loc') || 'null'); } catch (e) { return null; }
+    }
+
     return {
       coords: coords,
+      /** v25.3 — সেভ করা এলাকা (পিকার/ক্যাসকেড আগে থেকেই দেখাতে পারে) */
+      current: readLoc,
+      setLocation: function (loc) {
+        try { localStorage.setItem('hiba_loc', JSON.stringify(loc)); } catch (e) {}
+        paintLabels(loc);
+      },
       km: km,
       pretty: pretty,
       paintDistances: paintDistances,
       paintLabels: paintLabels,
+      // v25.3 — অন্য কম্পোনেন্ট (ক্যাসকেড/পিকার) থেকে কোঅর্ডিনেট বসানোর ছোট API
+      setCoords: function (lat, lng) {
+        MEM.lat = +lat; MEM.lng = +lng;
+        writeJson('hiba_latlng', { lat: MEM.lat, lng: MEM.lng });
+        paintDistances();
+        document.dispatchEvent(new CustomEvent('hiba:geo-updated'));
+      },
       save: function (lat, lng) {
         MEM.lat = +lat; MEM.lng = +lng;
         writeJson('hiba_latlng', { lat: MEM.lat, lng: MEM.lng });

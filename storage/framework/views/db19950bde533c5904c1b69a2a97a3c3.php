@@ -1,6 +1,10 @@
 
-<?php if (! $__env->hasRenderedOnce('93ae18a0-9363-46fb-91c2-1cc08bab130d')): $__env->markAsRenderedOnce('93ae18a0-9363-46fb-91c2-1cc08bab130d'); ?>
+<?php if (! $__env->hasRenderedOnce('a782112e-428f-4597-bf4f-460e9366a105')): $__env->markAsRenderedOnce('a782112e-428f-4597-bf4f-460e9366a105'); ?>
 <script>
+  
+  <?php if(request()->routeIs('listings.create', 'listings.edit', 'wishes.create', 'settings.profile')): ?>
+    window.__hibaGeoTree = <?php echo json_encode(\App\Support\GeoData::bundle(), 15, 512) ?>;
+  <?php endif; ?>
   window.HibaGeo = (function () {
     var MEM = { lat: null, lng: null };
     var READY = false;
@@ -64,7 +68,8 @@
     // সার্ভার সেশন — আগে থেকে কিছু জানা থাকলে সঙ্গে সঙ্গে দেখাই
     function boot() {
       var c = coords();
-      if (c.lat !== null) { paintDistances(); return; }
+      // v25.3 — আগে থেকেই lat/lng থাকলে সাথে সাথে আঁকি; পাশাপাশি সার্ভার-সেশনও যাচাই করি
+      if (c.lat !== null) { paintDistances(); }
       fetch('/location/current', { headers: { Accept: 'application/json' }, cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : {}; })
         .then(function (d) {
@@ -87,12 +92,29 @@
     }
     document.addEventListener('hiba:geo-updated', function () { paintDistances(); });
 
+    function readLoc() {
+      try { return JSON.parse(localStorage.getItem('hiba_loc') || 'null'); } catch (e) { return null; }
+    }
+
     return {
       coords: coords,
+      /** v25.3 — সেভ করা এলাকা (পিকার/ক্যাসকেড আগে থেকেই দেখাতে পারে) */
+      current: readLoc,
+      setLocation: function (loc) {
+        try { localStorage.setItem('hiba_loc', JSON.stringify(loc)); } catch (e) {}
+        paintLabels(loc);
+      },
       km: km,
       pretty: pretty,
       paintDistances: paintDistances,
       paintLabels: paintLabels,
+      // v25.3 — অন্য কম্পোনেন্ট (ক্যাসকেড/পিকার) থেকে কোঅর্ডিনেট বসানোর ছোট API
+      setCoords: function (lat, lng) {
+        MEM.lat = +lat; MEM.lng = +lng;
+        writeJson('hiba_latlng', { lat: MEM.lat, lng: MEM.lng });
+        paintDistances();
+        document.dispatchEvent(new CustomEvent('hiba:geo-updated'));
+      },
       save: function (lat, lng) {
         MEM.lat = +lat; MEM.lng = +lng;
         writeJson('hiba_latlng', { lat: MEM.lat, lng: MEM.lng });

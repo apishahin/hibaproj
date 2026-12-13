@@ -7,6 +7,7 @@
   <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
   <title><?php echo e($pageTitle); ?></title>
   <?php echo $__env->make('partials.pwa-head', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+  <?php echo $__env->make('partials.t-inline', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
   <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
   
   <style id="hiba-theme"><?php echo \App\Support\Theme::css(); ?></style>

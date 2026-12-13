@@ -8,14 +8,17 @@
 
   {{-- v16 — অ্যাডমিন-নির্ধারিত হিরো/কভার ছবি (থাকলে সেকশনের পেছনে হালকা ওভারলেসহ) --}}
   @php
-    $heroImg = setting('home.hero_image');
-    $heroUrl = $heroImg ? (str_starts_with($heroImg, 'http') ? $heroImg : url('storage/' . $heroImg)) : null;
-    $heroAlpha = (float) setting('home.hero_overlay_alpha', 0.55);
+    // v25.3 — এই থিমের হিরো ছবি: আপলোড করা ফাইল (path) বা এক্সটার্নাল লিংক (https://…), দুটোই চলে
+    $heroImg = (string) \App\Support\HomeLayouts::setting('home.hero_image', '');
+    $heroUrl = $heroImg === '' ? null : (preg_match('#^https?://#', $heroImg) ? $heroImg : url('storage/' . ltrim($heroImg, '/')));
+    $heroAlpha = (float) \App\Support\HomeLayouts::setting('home.hero_overlay_alpha', 0.55);
+    $heroAlpha = max(0.0, min(0.95, $heroAlpha));
   @endphp
   @if ($heroUrl)
-    <div class="relative w-full">
-      <div class="absolute inset-x-0 top-0 h-72 sm:h-96 bg-cover bg-center" style="background-image:url('{{ $heroUrl }}')"></div>
-      <div class="absolute inset-x-0 top-0 h-72 sm:h-96 bg-gradient-to-b from-surface/40 via-surface/70 to-surface"></div>
+    <div class="relative w-full" data-hero-image>
+      <div class="absolute inset-x-0 top-0 h-80 sm:h-[26rem] bg-cover bg-center" style="background-image:url('{{ $heroUrl }}')"></div>
+      {{-- ওভারলে — লেখা যেন পড়া যায়; অ্যাডমিন সেটিংস থেকে মাত্রা বদলানো যায় --}}
+      <div class="absolute inset-x-0 top-0 h-80 sm:h-[26rem]" style="background:linear-gradient(to bottom, rgba(255,255,255,{{ max(0, $heroAlpha - 0.25) }}), rgba(255,255,255,{{ $heroAlpha }}), var(--color-surface))"></div>
     </div>
   @endif
 
