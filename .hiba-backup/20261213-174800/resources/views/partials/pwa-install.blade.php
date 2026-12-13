@@ -1,0 +1,158 @@
+@if (setting_bool('pwa.enabled', true))
+  {{--
+    v25 — “অ্যাপ বসান” পপ-আপ পুরোটাই অ্যাডমিন-নিয়ন্ত্রিত:
+      · আকার (প্রস্থ / কর্নার রেডিয়াস), রং (পটভূমি / লেখা), স্টাইল ও আইকন
+      · কোথায় দেখাবে (নিচে / উপরে / ডানে-নিচে / বাঁয়ে-নিচে), কত সেকেন্ড পরে
+      · লেখা (বাংলা/ইংরেজি শিরোনাম ও বর্ণনা), বাটনের নাম, কত দিন আর দেখাবে না
+      · কোন পাতায় দেখাবে (সব পাতা / শুধু হোম / হোম ছাড়া সব)
+  --}}
+  @php
+    $pwaLocale = app()->getLocale();
+    $pwaTitle = $pwaLocale === 'en'
+        ? setting('pwa.prompt_title_en') ?: __t(setting('pwa.prompt_title_bn') ?: 'হীবা অ্যাপটি ফোনে বসান')
+        : (setting('pwa.prompt_title_bn') ?: 'হীবা অ্যাপটি ফোনে বসান');
+    $pwaBody = $pwaLocale === 'en'
+        ? setting('pwa.prompt_body_en') ?: __t(setting('pwa.prompt_body_bn') ?: 'হোম স্ক্রিনে যোগ করলে দ্রুত খোলে — ইন্টারনেট দুর্বল হলেও কাজ করে।')
+        : (setting('pwa.prompt_body_bn') ?: 'হোম স্ক্রিনে যোগ করলে দ্রুত খোলে — ইন্টারনেট দুর্বল হলেও কাজ করে।');
+    $pwaPosition = (string) setting('pwa.prompt_position', 'bottom');
+    $pwaStyle = (string) setting('pwa.prompt_style', 'card');
+    $pwaWidth = (int) setting('pwa.prompt_size', 416);
+    $pwaRadius = (int) setting('pwa.prompt_radius', 16);
+    $pwaBg = (string) setting('pwa.prompt_bg');
+    $pwaFg = (string) setting('pwa.prompt_text_color');
+    $pwaIcon = (string) setting('pwa.prompt_icon', 'install_mobile');
+    $pwaImage = (string) setting('pwa.prompt_image');
+    $pwaImageUrl = $pwaImage ? (str_starts_with($pwaImage, 'http') ? $pwaImage : \App\Support\Media::url($pwaImage)) : null;
+    $pwaAccept = (string) setting('pwa.prompt_accept') ?: __t('এখনই বসান');
+    $pwaLater = (string) setting('pwa.prompt_later') ?: __t('পরে');
+    $pwaSnooze = max(1, (int) setting('pwa.prompt_snooze_days', 14));
+    $pwaDelay = max(0, (int) setting('pwa.prompt_delay', 3));
+    $pwaPages = (string) setting('pwa.prompt_pages', 'all');
+
+    // কোন পাতায় দেখাবে
+    $pwaShowHere = match ($pwaPages) {
+        'home' => request()->routeIs('home'),
+        'except_home' => ! request()->routeIs('home'),
+        default => true,
+    };
+
+    $posClasses = match ($pwaPosition) {
+        'top' => 'top-4 left-1/2 -translate-x-1/2',
+        'top-right' => 'top-4 right-4',
+        'top-left' => 'top-4 left-4',
+        'bottom-left' => 'bottom-20 lg:bottom-6 left-4',
+        'bottom-right' => 'bottom-20 lg:bottom-6 right-4',
+        default => 'bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2',
+    };
+    $isSheet = in_array($pwaPosition, ['bottom', 'top'], true);
+    // ব্যানার = চওড়া স্ট্রিপ (পজিশন-ভিত্তিক); কার্ড/মিনিমাল = নির্দিষ্ট প্রস্থ
+    $pwaFullWidth = $pwaStyle === 'banner';
+    $styleClasses = $pwaStyle === 'banner'
+        ? 'rounded-none border-x-0 shadow-lg'
+        : ($pwaStyle === 'minimal' ? 'border shadow-md' : 'border shadow-xl');
+  @endphp
+
+  <div id="hiba-install"
+       data-prompt="{{ setting_bool('pwa.install_prompt', true) && $pwaShowHere ? '1' : '0' }}"
+       data-delay="{{ $pwaDelay }}"
+       data-snooze="{{ $pwaSnooze }}"
+       class="hidden fixed z-[60] {{ $posClasses }}"
+       style="@if ($pwaFullWidth) left: 0; right: 0; width: 100%; max-width: 100%; @if (in_array($pwaPosition, ['bottom', 'bottom-left', 'bottom-right'], true)) bottom: 0; @else top: 0; @endif transform: none; @else max-width: min(92vw, {{ $pwaWidth }}px); width: {{ $pwaWidth }}px; @endif">
+    <div class="{{ $styleClasses }} p-4 flex items-start gap-3 bg-surface-container-lowest"
+         style="border-radius: {{ $pwaFullWidth ? 0 : $pwaRadius }}px; background: {{ $pwaBg ?: 'var(--hic-surface-container-lowest, #fff)' }}; color: {{ $pwaFg ?: 'var(--hic-on-surface, #1a1c1e)' }};">
+      @if ($pwaImageUrl)
+        <img src="{{ $pwaImageUrl }}" alt="" class="rounded-xl shrink-0 object-cover" width="56" height="56"
+             style="width: 56px; height: 56px; border-radius: {{ max(8, (int) ($pwaRadius / 2)) }}px;">
+      @else
+        <span class="w-12 h-12 rounded-xl shrink-0 inline-flex items-center justify-center bg-primary text-on-primary"
+              style="border-radius: {{ max(8, (int) ($pwaRadius / 2)) }}px;">
+          <span class="material-symbols-outlined text-[24px]">{{ $pwaIcon ?: 'install_mobile' }}</span>
+        </span>
+      @endif
+      <div class="min-w-0 flex-1 space-y-1">
+        <p class="font-label text-label-lg" style="color: {{ $pwaFg ?: 'inherit' }};">{{ $pwaTitle }}</p>
+        <p class="font-body text-body-sm opacity-80" data-install-hint>{{ $pwaBody }}</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" data-install-accept
+                  class="inline-flex items-center gap-1.5 bg-primary text-on-primary px-3 py-2 font-label text-label-md"
+                  style="border-radius: {{ max(6, (int) ($pwaRadius / 2)) }}px;">
+            <span class="material-symbols-outlined text-[16px]">install_mobile</span> {{ $pwaAccept }}
+          </button>
+          <button type="button" data-install-dismiss
+                  class="inline-flex items-center gap-1.5 border border-outline-variant px-3 py-2 font-label text-label-md opacity-80"
+                  style="border-radius: {{ max(6, (int) ($pwaRadius / 2)) }}px;">
+            {{ $pwaLater }}
+          </button>
+        </div>
+      </div>
+      <button type="button" data-install-dismiss aria-label="{{ __t('বন্ধ করুন') }}" class="opacity-70 hover:opacity-100 shrink-0">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+  </div>
+
+  @once
+  <script>
+  (() => {
+    // সার্ভিস ওয়ার্কার — শুধু HTTPS বা localhost-এ চলে
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('{{ url('/sw.js') }}', { scope: '{{ url('/') }}/' })
+          .catch(() => { /* পুরোনো ব্রাউজার/অনুপযুক্ত পরিবেশ — সাইট তবু চলবে */ });
+      });
+    }
+
+    const box = document.getElementById('hiba-install');
+    if (!box) return;
+    if (box.dataset.prompt !== '1') return;
+
+    const KEY = 'hiba.install.dismissed';
+    const SNOOZE_DAYS = Math.max(1, parseInt(box.dataset.snooze || '14', 10));
+    const DELAY_MS = Math.max(0, parseInt(box.dataset.delay || '3', 10)) * 1000;
+    const accept = box.querySelector('[data-install-accept]');
+    let deferred = null;
+
+    const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const dismissed = () => {
+      try {
+        const at = parseInt(localStorage.getItem(KEY) || '0', 10);
+        return at && (Date.now() - at) < 1000 * 60 * 60 * 24 * SNOOZE_DAYS;
+      } catch (e) { return false; }
+    };
+    const show = () => { if (!isStandalone() && !dismissed()) box.classList.remove('hidden'); };
+    const hide = () => box.classList.add('hidden');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferred = e;
+      // অ্যাডমিনের দেওয়া বিলম্বের পরে দেখাই
+      setTimeout(show, DELAY_MS);
+    });
+
+    accept?.addEventListener('click', async () => {
+      if (deferred) {
+        deferred.prompt();
+        const choice = await deferred.userChoice.catch(() => null);
+        deferred = null;
+        hide();
+        if (choice?.outcome === 'accepted') window.hibaToast?.(__t('অ্যাপটি বসেছে — হোম স্ক্রিনে দেখুন।'));
+        return;
+      }
+      // iOS Safari-তে স্বয়ংক্রিয় প্রম্পট নেই — ধাপে ধাপে বলে দিই
+      alert(__t('আইফোনে: নিচের “শেয়ার” বাটন চেপে “Add to Home Screen” বেছে নিন।') + '\n' + __t('অ্যান্ড্রয়েডে: ব্রাউজারের মেনু (⋮) → “Install app” / “Add to Home screen”।'));
+      hide();
+    });
+
+    box.querySelectorAll('[data-install-dismiss]').forEach((b) => b.addEventListener('click', () => {
+      try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+      hide();
+    }));
+
+    // প্রম্পট না এলেও (iOS) অ্যাডমিনের বিলম্ব + একটু পরে একবার দেখাই
+    setTimeout(() => {
+      if (!deferred && /iPhone|iPad|iPod/.test(navigator.userAgent)) show();
+    }, DELAY_MS + 5000);
+  })();
+  </script>
+  @endonce
+@endif

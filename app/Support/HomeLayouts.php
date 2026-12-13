@@ -96,6 +96,43 @@ class HomeLayouts
         'home.categories_count', 'home.categories_style',
     ];
 
+    /**
+     * v25.4 — হোমপেজের উপহার-কার্ডে কী কী দেখাবে (অ্যাডমিন-নিয়ন্ত্রিত)।
+     * খালি/না-থাকা মানে “সব দেখাও” — তাই পুরোনো সেটিংসেও কোনো কিছু হারায় না।
+     */
+    public const CARD_PARTS = [
+        'card_price_badge' => 'উপরে “১০০% ফ্রি” ব্যাজ',
+        'card_new_badge' => '“নতুন” ব্যাজ',
+        'card_distance' => 'দূরত্ব (কিমি)',
+        'card_thanks' => 'দেওয়া দোয়ার সংখ্যা',
+        'card_title' => 'উপহারের নাম',
+        'card_location' => 'এলাকা (জেলা · উপজেলা)',
+        'card_donor' => 'দাতার সারি (নাম, ব্যাজ, মোট দান)',
+        'card_actions' => 'বাটন (অনুরোধ / দোয়া / বুকমার্ক)',
+    ];
+
+    /** একটি কার্ড-অংশ দেখাতে হবে কি না (ডিফল্ট: হ্যাঁ) */
+    public static function cardShows(string $part): bool
+    {
+        $v = Settings::get(self::keyFor(self::current(), 'home.' . $part), '__hiba_absent__');
+
+        // কোনো সেটিংই না থাকলে → দেখাও
+        return $v === '__hiba_absent__' || $v === null || $v === '' ? true : (bool) (int) $v;
+    }
+
+    /** অ্যাডমিন ফর্মের জন্য বর্তমান মানগুলো (0/1) */
+    public static function cardFlags(?string $layout = null): array
+    {
+        $layout ??= self::current();
+        $out = [];
+        foreach (array_keys(self::CARD_PARTS) as $part) {
+            $v = Settings::get(self::keyFor($layout, 'home.' . $part), '__hiba_absent__');
+            $out[$part] = ($v === '__hiba_absent__' || $v === null || $v === '') ? 1 : (int) (bool) (int) $v;
+        }
+
+        return $out;
+    }
+
     /** চাবিটির লেআউট-নির্দিষ্ট রূপ (যেমন home.layouts.civic.home.hero_title) */
     public static function keyFor(string $layout, string $key): string
     {

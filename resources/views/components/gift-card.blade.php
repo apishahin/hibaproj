@@ -12,6 +12,11 @@
   $catName = $lang === 'en' && ($listing->category->name_en ?? null) ? $listing->category->name_en : ($listing->category->name_bn ?? '');
   $distName = $lang === 'en' && ($listing->district->name_en ?? null) ? $listing->district->name_en : ($listing->district->name_bn ?? '');
   $isNew = $listing->created_at && $listing->created_at->diffInDays() < 3;
+
+  // v25.4 — হোমপেজে কোন কোন অংশ দেখাবে (অ্যাডমিন ঠিক করেন)। অন্য পাতায় আগের মতোই সব।
+  // শুধু হোমপেজে প্রযোজ্য — explore/হাব/সেভ করা পাতা সবসময় সব দেখাবে
+  $cfg = (($compact ?? false) || ! request()->routeIs('home')) ? [] : \App\Support\HomeLayouts::cardFlags();
+  $show = fn (string $part) => $cfg === [] ? true : ! empty($cfg[$part]);
 @endphp
 
 {{--
@@ -24,21 +29,29 @@
 
   {{-- ছবি --}}
   <a href="{{ route('listings.show', $listing) }}" class="relative block gift-media shrink-0">
-    <x-gift-media :listing="$listing" class="w-full h-full" />
-    <span class="absolute top-2 left-2 rounded-full bg-surface-container-lowest/95 backdrop-blur px-2 py-0.5 font-label text-label-sm text-primary shadow-sm">
-      {{ $listing->is_free ?? true ? __t('১০০% ফ্রি') : __t('ফ্রি') }}
-    </span>
-    @if ($isNew)
+    <x-gift-media :listing="$listing" class="w-full h-full" :hint="false" />
+    @if ($show('card_price_badge'))
+      <span class="absolute top-2 left-2 rounded-full bg-surface-container-lowest/95 backdrop-blur px-2 py-0.5 font-label text-label-sm text-primary shadow-sm">
+        {{ $listing->is_free ?? true ? __t('১০০% ফ্রি') : __t('ফ্রি') }}
+      </span>
+    @endif
+    @if ($isNew && $show('card_new_badge'))
       <span class="absolute top-2 right-2 rounded-full bg-tertiary text-on-tertiary px-2 py-0.5 font-label text-label-sm">{{ __t('নতুন') }}</span>
     @endif
     {{-- v25 — দূরত্ব: সার্ভারে হিসাব থাকলে সেটাই, নাহলে ব্রাউজার localStorage থেকে সঙ্গে সঙ্গে --}}
-    <span @if ($distanceKm === null && $listing->lat && $listing->lng) data-distance-lat="{{ $listing->lat }}" data-distance-lng="{{ $listing->lng }}" @endif
-          class="absolute bottom-2 right-2 inline-flex {{ $distanceKm === null ? 'hidden' : '' }} items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
+    @if ($show('card_distance'))
+    {{-- v25.4 — ব্যাজের ক্লাস All-or-Nothing: হয় পুরোটা দেখা যায়, নাহয় পুরোপুরি লুকানো।
+         (lazy-loader / “flex > * { min-width:0 }” জাতীয় নিয়ম ব্লকওভাররাইড করতে পারে,
+         তাই display ক্লাস আলাদা করে বসাই না — JS-ই `hidden` তুলে দেয়।) --}}
+    @php $dText = $distanceKm !== null ? \App\Support\Locale::number($distanceKm) . ' ' . __t('কিমি') : ''; @endphp
+    <span class="distance-badge absolute bottom-2 right-2 {{ $distanceKm === null ? 'hidden' : 'inline-flex' }} items-center gap-1 rounded-full bg-surface-container-lowest/95 text-on-surface backdrop-blur px-2 py-0.5 font-label text-label-sm shadow-sm"
+          @if ($distanceKm === null && $listing->lat && $listing->lng) data-distance-lat="{{ $listing->lat }}" data-distance-lng="{{ $listing->lng }}" @endif
+          data-km-label="{{ __t('কিমি') }}" 
           title="{{ __t('আপনার অবস্থান থেকে আনুমানিক দূরত্ব') }}">
-      <span class="material-symbols-outlined text-[13px] text-primary">near_me</span>
-      <span data-distance-value>{{ $distanceKm !== null ? \App\Support\Locale::number($distanceKm) : '' }}</span> {{ __t('কিমি') }}
+      <span data-distance-value>{{ $dText }}</span>
     </span>
-    @if ($thanks > 0)
+    @endif
+    @if ($thanks > 0 && $show('card_thanks'))
       <span class="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-inverse-surface/70 text-white backdrop-blur px-2 py-0.5 font-label text-label-sm">
         <span class="material-symbols-outlined text-[13px]">volunteer_activism</span>
         <span data-thanks-count="{{ $listing->slug }}">{{ \App\Support\Locale::number($thanks) }}</span>
@@ -49,8 +62,11 @@
   {{-- তথ্য --}}
   <div class="flex flex-col flex-1 gap-2 p-3">
     <div class="space-y-0.5">
-      <a href="{{ route('listings.show', $listing) }}"
-         class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary">{{ content_t($listing->title) }}</a>
+      @if ($show('card_title'))
+        <a href="{{ route('listings.show', $listing) }}"
+           class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary">{{ content_t($listing->title) }}</a>
+      @endif
+      @if ($show('card_location'))
       <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 min-w-0">
         <span class="material-symbols-outlined text-[14px] shrink-0">location_on</span>
         <span class="truncate">{{ $distName }}</span>
@@ -59,10 +75,11 @@
           <span class="truncate">{{ place($listing->upazila) }}</span>
         @endif
       </p>
+      @endif
     </div>
 
     {{-- দাতা: কে দিচ্ছে, তার মোট দান ও পাওয়া দোয়া — নামে ক্লিক করলে পাবলিক প্রোফাইল --}}
-    @if ($donor)
+    @if ($donor && $show('card_donor'))
       <a href="{{ route('donors.show', $donor) }}"
          class="group/donor flex items-center gap-2 rounded-xl bg-surface-container-low/80 px-2 py-1.5 min-w-0 hover:bg-surface-container transition-colors"
          title="{{ content_t($donor->name ?? '', __t('দাতা')) }}{{ __t(' — প্রোফাইল ও সব দান') }}">
@@ -83,14 +100,15 @@
       </a>
     @endif
 
-    {{-- অ্যাকশন --}}
-    <div class="mt-auto flex items-center gap-1.5">
+    {{-- অ্যাকশন — v25.4: “অনুরোধ” কখনো ভাঙবে না; দোয়া/বুকমার্ক মোবাইলে ছোট আইকন-বাটন --}}
+    @if ($show('card_actions'))
+    <div class="mt-auto flex items-stretch gap-1.5 min-w-0">
       @if ($listing->status === 'approved')
         @auth
           @if ($requested)
             <a href="{{ route('handovers.index') }}"
-               class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-secondary-fixed text-on-secondary-fixed px-2 py-2 font-label text-label-md">
-              <span class="material-symbols-outlined text-[15px]">check</span> {{ __t('অনুরোধ পাঠানো') }}
+               class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-secondary-fixed text-on-secondary-fixed px-2 py-2 font-label text-label-md">
+              <span class="material-symbols-outlined text-[15px] shrink-0">check</span><span class="truncate">{{ __t('অনুরোধ পাঠানো') }}</span>
             </a>
           @else
             <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
@@ -98,21 +116,21 @@
                   data-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}" data-area="{{ rawurlencode($distName) }}">
               @csrf
               <button type="submit" data-request-btn="{{ $listing->slug }}"
-                      class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover transition-colors">
-                <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
+                      class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover transition-colors">
+                <span class="material-symbols-outlined text-[15px] shrink-0">pan_tool_alt</span><span class="truncate">{{ __t('অনুরোধ') }}</span>
               </button>
             </form>
           @endif
         @else
           <a href="{{ route('login') }}"
-             class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover">
-            <span class="material-symbols-outlined text-[15px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
+             class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover">
+            <span class="material-symbols-outlined text-[15px] shrink-0">pan_tool_alt</span><span class="truncate">{{ __t('অনুরোধ') }}</span>
           </a>
         @endauth
       @else
         <a href="{{ route('listings.show', $listing) }}"
-           class="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-surface-container text-on-surface-variant px-2 py-2 font-label text-label-md">
-          <span class="material-symbols-outlined text-[15px]">visibility</span> {{ __t('দেখুন') }}
+           class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-surface-container text-on-surface-variant px-2 py-2 font-label text-label-md">
+          <span class="material-symbols-outlined text-[15px] shrink-0">visibility</span><span class="truncate">{{ __t('দেখুন') }}</span>
         </a>
       @endif
 
@@ -121,15 +139,15 @@
               data-listing-id="{{ $listing->slug }}">
           @csrf
           <button type="submit" data-thanks-btn title="{{ __t('দোয়া পাঠান') }}"
-                  class="inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 font-label text-label-md transition-colors
+                  class="shrink-0 inline-flex items-center justify-center gap-1 rounded-lg border w-9 sm:w-auto px-0 sm:px-2 py-2 font-label text-label-md transition-colors
                          {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
             <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
-            <span data-thanks-label class="hidden sm:inline">{{ $listing->thankedBy(auth()->user()) ? __t('দোয়া হয়েছে') : __t('দোয়া') }}</span>
+            <span data-thanks-label class="hidden lg:inline">{{ $listing->thankedBy(auth()->user()) ? __t('দোয়া হয়েছে') : __t('দোয়া') }}</span>
           </button>
         </form>
       @else
         <a href="{{ route('login') }}" title="{{ __t('দোয়া পাঠান') }}"
-           class="inline-flex items-center justify-center rounded-lg border border-outline-variant px-2 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
+           class="shrink-0 inline-flex items-center justify-center rounded-lg border border-outline-variant w-9 sm:w-auto px-0 sm:px-2 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
           <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
         </a>
       @endauth
@@ -138,7 +156,7 @@
         <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="contents js-save" data-listing-id="{{ $listing->slug }}">
           @csrf
           <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" title="{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}"
-                  class="inline-flex items-center justify-center rounded-lg border px-2 py-2 transition-colors
+                  class="shrink-0 inline-flex items-center justify-center rounded-lg border w-9 sm:w-auto px-0 sm:px-2 py-2 transition-colors
                          {{ $saved ? 'border-primary text-primary bg-primary-fixed/40' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
             <span class="material-symbols-outlined text-[15px]" data-save-icon>{{ $saved ? 'bookmark_added' : 'bookmark_border' }}</span>
             <span data-save-label class="hidden">{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}</span>
@@ -146,5 +164,6 @@
         </form>
       @endauth
     </div>
+    @endif
   </div>
 </article>

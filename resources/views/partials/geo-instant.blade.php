@@ -55,11 +55,18 @@
         if (!isFinite(lat) || !isFinite(lng)) return;
         var v = el.querySelector('[data-distance-value]') || el;
         var unit = el.querySelector('[data-distance-unit]');
+        var value = pretty(km(c.lat, c.lng, lat, lng));
         if (unit) {
-          unit.textContent = pretty(km(c.lat, c.lng, lat, lng));
+          unit.textContent = value;
+        } else if (v.classList.contains('distance-only') || el.classList.contains('distance-badge')) {
+          // v25.4 — একটাই টেক্সট নোড: “৩৪ কিমি” (আইকন নেই)
+          v.textContent = value + ' ' + (el.dataset.kmLabel || 'কিমি');
         } else {
-          v.textContent = pretty(km(c.lat, c.lng, lat, lng));
+          v.textContent = value;
         }
+        // v25.4 — দেখানো/লুকানোর একমাত্র মালিক এই ফাংশন (ক্লাসে display আর hidden একসাথে নয়)
+        var only = el.querySelector('.distance-only');
+        if (only) { only.classList.remove('hidden'); }
         el.classList.remove('hidden');
         el.classList.add('inline-flex');
       });

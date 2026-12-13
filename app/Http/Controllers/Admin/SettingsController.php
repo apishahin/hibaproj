@@ -362,6 +362,7 @@ class SettingsController extends Controller
                 'groups' => self::GROUPS,
                 'layout' => $layout,
                 'sections' => self::sectionsForLayout($layout),
+                'cardFlags' => \App\Support\HomeLayouts::cardFlags($layout),
             ]);
         }
 
@@ -539,6 +540,15 @@ class SettingsController extends Controller
                 'home.hero_image' => (string) ($in['home.hero_image'] ?? ''),
                 'home.hero_overlay_alpha' => max(0, min(0.95, (float) ($in['home.hero_overlay_alpha'] ?? 0.55))),
             ];
+            // v25.4 — কার্ডে কী দেখাবে (প্রতিটি থিমের জন্য আলাদা)
+            // যে অংশগুলো ফর্মে এসেছে সেগুলোই লিখি — পুরোনো/ক্যাশ করা ফর্মে
+            // পুরো ব্লক না থাকলে আগের মান অক্ষত থাকে (হঠাৎ সব লুকিয়ে যাবে না)
+            foreach (array_keys(\App\Support\HomeLayouts::CARD_PARTS) as $part) {
+                $field = 'home.' . $part;
+                if (array_key_exists($field, $in)) {
+                    $own[$field] = ! empty($in[$field]) ? 1 : 0;
+                }
+            }
             // v25.1-এর পুরোনো ফ্ল্যাগ — আর ব্যবহার হয় না, তবে পুরোনো সেটিং নষ্ট না করি
             if (array_key_exists('home.categories_expanded', $in)) {
                 \App\Support\Settings::put('home.categories_expanded', ! empty($in['home.categories_expanded']), 'home');

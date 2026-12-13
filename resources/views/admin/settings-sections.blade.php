@@ -155,6 +155,26 @@
         </div>
       </div>
 
+      {{-- v25.4 — হোমপেজের উপহার-কার্ডে কী কী দেখাবে (সব দেখানো/লুকানো এখান থেকে) --}}
+      <div class="pt-4 border-t border-outline-variant space-y-3">
+        <h3 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">view_quilt</span> {{ __t('হোমপেজের উপহার-কার্ড') }}
+        </h3>
+        <p class="font-body text-body-sm text-on-surface-variant">
+          {{ __t('কার্ডে কোন কোন অংশ দেখাবে তা টিক দিয়ে ঠিক করুন। টিক তুলে দিলে হোমপেজের কার্ডে ওটা আর দেখাবে না (অন্য পাতায় আগের মতোই থাকবে)।') }}
+        </p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          @foreach (\App\Support\HomeLayouts::CARD_PARTS as $part => $label)
+            <label class="flex items-center gap-2 bg-surface-container-low rounded-xl px-4 py-2.5 font-body text-body-md text-on-surface">
+              <input type="hidden" name="settings[home.{{ $part }}]" value="0">
+              <input type="checkbox" name="settings[home.{{ $part }}]" value="1"
+                     @checked(! empty($cardFlags[$part])) class="w-4 h-4 rounded border-outline text-primary">
+              {{ __t($label) }}
+            </label>
+          @endforeach
+        </div>
+      </div>
+
       {{-- এই থিমের চেহারা --}}
       <div class="pt-4 border-t border-outline-variant space-y-3">
         <h3 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">

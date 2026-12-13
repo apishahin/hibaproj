@@ -1,7 +1,7 @@
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
 $__newAttributes = [];
-$__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames((['listing' => null, 'class' => 'w-full h-48', 'icon' => null]));
+$__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames((['listing' => null, 'class' => 'w-full h-48', 'icon' => null, 'hint' => true]));
 
 foreach ($attributes->all() as $__key => $__value) {
     if (in_array($__key, $__propNames)) {
@@ -16,7 +16,7 @@ $attributes = new \Illuminate\View\ComponentAttributeBag($__newAttributes);
 unset($__propNames);
 unset($__newAttributes);
 
-foreach (array_filter((['listing' => null, 'class' => 'w-full h-48', 'icon' => null]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
+foreach (array_filter((['listing' => null, 'class' => 'w-full h-48', 'icon' => null, 'hint' => true]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
     $$__key = $$__key ?? $__value;
 }
 
@@ -27,6 +27,7 @@ foreach ($attributes->all() as $__key => $__value) {
 }
 
 unset($__defined_vars, $__key, $__value); ?>
+
 <?php
   $icon = $icon ?: ($listing->category->icon ?? 'card_giftcard');
   $seed = crc32((string) ($listing->slug ?? 'hiba'));
@@ -40,7 +41,7 @@ unset($__defined_vars, $__key, $__value); ?>
      style="background-image: linear-gradient(135deg, hsl(<?php echo e($hue); ?> 28% 92%), hsl(<?php echo e($hue); ?> 30% 82%));" role="img"
      aria-label="<?php echo e($listing->title ? content_t($listing->title) : __t('উপহারের ছবি')); ?>">
   <span class="material-symbols-outlined text-on-surface-variant/60" style="font-size: 64px;"><?php echo e($icon); ?></span>
-  <?php if($listing): ?>
+  <?php if($listing && $hint): ?>
     <span class="absolute bottom-2 right-2 inline-flex items-center gap-1 bg-surface-container-lowest/85 rounded-full px-2 py-0.5 font-label text-label-sm text-on-surface-variant">
       <span class="material-symbols-outlined text-[14px]">photo_camera</span> <?php echo e(__t('ছবি শীঘ্রই')); ?>
 
