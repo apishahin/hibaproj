@@ -81,6 +81,30 @@ class HomeCardV254Test extends TestCase
         $this->assertStringContainsString('items-stretch gap-1.5 min-w-0', $html);
     }
 
+    public function test_bookmark_sits_on_the_image_not_in_the_button_row(): void
+    {
+        $this->gift();
+        $user = User::factory()->create();
+
+        $html = $this->actingAs($user)->get('/?locale=bn')->assertOk()->getContent();
+
+        // প্রথম কার্ডটা আলাদা করি
+        preg_match('/<article.*?<\/article>/s', $html, $m);
+        $card = $m[0] ?? '';
+        $this->assertNotSame('', $card);
+
+        // বুকমার্ক কার্ডে আছে…
+        $this->assertStringContainsString('data-save-btn', $card);
+        // …কিন্তু ছবির <a> লিংকের ভেতরে নয় (HTML-এ a-এর ভেতর form চলবে না)
+        preg_match('/<a [^>]*class="relative block gift-media.*?<\/a>/s', $card, $imgLink);
+        $this->assertNotSame('', $imgLink[0] ?? '');
+        $this->assertStringNotContainsString('data-save-btn', $imgLink[0], 'বুকমার্ক ছবির লিংকের ভেতরে থাকতে পারবে না');
+        // বাটন-সারিতে বুকমার্ক নেই → মোবাইলে “অনুরোধ” পুরো জায়গা পায়
+        preg_match('/<div class="mt-auto flex items-stretch.*?<\/div>/s', $card, $row);
+        $this->assertStringNotContainsString('data-save-btn', $row[0] ?? '');
+        $this->assertStringContainsString('whitespace-nowrap', $row[0] ?? '');
+    }
+
     public function test_admin_can_hide_parts_of_home_gift_cards(): void
     {
         $admin = $this->admin();

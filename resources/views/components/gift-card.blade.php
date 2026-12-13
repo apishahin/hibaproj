@@ -25,16 +25,17 @@
   · দাতার সারি এক লাইনে — ছবি, নাম, ব্যাজ, দানের সংখ্যা
   · নিচে দুটি বাটন: অনুরোধ (পপআপ) ও দোয়া (AJAX), আর ছোট করে-দেখব আইকন
 --}}
-<article {{ $attributes->merge(['class' => 'group flex flex-col h-full rounded-2xl border border-outline-variant/70 bg-surface-container-lowest overflow-hidden shadow-[0_1px_2px_rgba(17,28,45,0.04)] hover:shadow-[0_8px_24px_-12px_rgba(17,28,45,0.25)] hover:border-primary/40 transition-all']) }}>
+<article {{ $attributes->merge(['class' => 'group relative flex flex-col h-full rounded-2xl border border-outline-variant/70 bg-surface-container-lowest overflow-hidden shadow-[0_1px_2px_rgba(17,28,45,0.04)] hover:shadow-[0_8px_24px_-12px_rgba(17,28,45,0.25)] hover:border-primary/40 transition-all']) }}>
 
   {{-- ছবি --}}
   <a href="{{ route('listings.show', $listing) }}" class="relative block gift-media shrink-0">
     <x-gift-media :listing="$listing" class="w-full h-full" :hint="false" />
     @if ($show('card_price_badge'))
-      <span class="absolute top-2 left-2 rounded-full bg-surface-container-lowest/95 backdrop-blur px-2 py-0.5 font-label text-label-sm text-primary shadow-sm">
+      <span class="absolute {{ auth()->check() ? 'top-12' : 'top-2' }} left-2 rounded-full bg-surface-container-lowest/95 backdrop-blur px-2 py-0.5 font-label text-label-sm text-primary shadow-sm">
         {{ $listing->is_free ?? true ? __t('১০০% ফ্রি') : __t('ফ্রি') }}
       </span>
     @endif
+
     @if ($isNew && $show('card_new_badge'))
       <span class="absolute top-2 right-2 rounded-full bg-tertiary text-on-tertiary px-2 py-0.5 font-label text-label-sm">{{ __t('নতুন') }}</span>
     @endif
@@ -58,6 +59,22 @@
       </span>
     @endif
   </a>
+
+  {{-- v25.7 — বুকমার্ক ছবির উপরে, বাঁ কোণায় (বাটন-সারিতে জায়গা নেয় না; তাই মোবাইলে “অনুরোধ” পুরো চওড়া থাকে) --}}
+  @auth
+    @if ($show('card_actions'))
+      <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="contents js-save" data-listing-id="{{ $listing->slug }}">
+        @csrf
+        <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}"
+                title="{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}" aria-label="{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}"
+                class="absolute top-2 left-2 z-10 inline-flex items-center justify-center h-8 w-8 rounded-full shadow-sm backdrop-blur transition-colors
+                       {{ $saved ? 'bg-primary text-on-primary' : 'bg-surface-container-lowest/95 text-on-surface-variant hover:text-primary' }}">
+          <span class="material-symbols-outlined text-[17px]" data-save-icon>{{ $saved ? 'bookmark_added' : 'bookmark_border' }}</span>
+          <span data-save-label class="hidden">{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}</span>
+        </button>
+      </form>
+    @endif
+  @endauth
 
   {{-- তথ্য --}}
   <div class="flex flex-col flex-1 gap-2 p-3">
@@ -152,17 +169,6 @@
         </a>
       @endauth
 
-      @auth
-        <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="contents js-save" data-listing-id="{{ $listing->slug }}">
-          @csrf
-          <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" title="{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}"
-                  class="shrink-0 inline-flex items-center justify-center rounded-lg border w-9 sm:w-auto px-0 sm:px-2 py-2 transition-colors
-                         {{ $saved ? 'border-primary text-primary bg-primary-fixed/40' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
-            <span class="material-symbols-outlined text-[15px]" data-save-icon>{{ $saved ? 'bookmark_added' : 'bookmark_border' }}</span>
-            <span data-save-label class="hidden">{{ $saved ? __t('সংরক্ষিত') : __t('পরে দেখব') }}</span>
-          </button>
-        </form>
-      @endauth
     </div>
     @endif
   </div>
