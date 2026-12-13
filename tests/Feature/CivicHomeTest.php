@@ -27,9 +27,10 @@ class CivicHomeTest extends TestCase
     {
         $keys = array_column(HomeLayouts::sections('civic'), 'key');
 
-        // v25 — hibav2-এর ক্রমেই, তবে ক্যাটাগরি রেল যোগ হয়েছে (হোমপেজেই ক্যাটাগরি দেখা যায়)
+        // v25.2 — hibav2-এর ক্রমেই, তবে ক্যাটাগরি এখন হিরোর ঠিক নিচে সরাসরি দেখায়
+        // (টগল-কলাপ্স বাদ দেওয়া হয়েছে, তাই আলাদা category_rail আর নেই)
         $this->assertSame([
-            'civic_hero', 'civic_counters', 'category_rail', 'campaign', 'civic_filters',
+            'civic_hero', 'categories', 'civic_counters', 'campaign', 'civic_filters',
             'civic_grid', 'civic_protocol', 'stories', 'civic_cta',
         ], $keys);
     }

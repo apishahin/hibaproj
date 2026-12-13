@@ -48,12 +48,16 @@ class AdminControlTest extends TestCase
         // v25 — ক্লাসিক লেআউটে (ডিফল্ট) সেকশন লুকানো/সাজানো যাবে
         \App\Support\Settings::fake(['home.layout' => 'classic']);
 
+        // v25.2 — ফর্ম এখন কোন থিম সম্পাদনা করছে তা `layout` ফিল্ডে পাঠায়
         $this->actingAs($this->admin())
-            ->post(route('admin.settings.update', 'home'), ['sections' => [
-                'hero' => ['visible' => '1', 'order' => 5],
-                'featured' => ['order' => 1],
-                'campaign' => ['visible' => '1', 'order' => 2],
-            ]])->assertRedirect('/admin/settings/home');
+            ->post(route('admin.settings.update', 'home'), [
+                'layout' => 'classic',
+                'sections' => [
+                    'hero' => ['visible' => '1', 'order' => 5],
+                    'featured' => ['order' => 1],
+                    'campaign' => ['visible' => '1', 'order' => 2],
+                ],
+            ])->assertRedirect('/admin/settings/home?layout=classic');
 
         // v25 — চালু লেআউটের সেকশন এখন নিজের কী-তে রাখা হয় (home.sections.<layout>)
         $saved = \App\Models\PlatformSetting::find('home.sections.classic')->value;
@@ -62,6 +66,9 @@ class AdminControlTest extends TestCase
         $this->assertFalse($sections['featured']['visible']);
         $this->assertSame(5, $sections['hero']['order']);
         $this->assertSame('featured', $saved[0]['key']);
+
+        // v25.2 — অন্য থিমের সেটিং অক্ষত
+        $this->assertNull(\App\Models\PlatformSetting::find('home.sections.civic'));
 
         // হোমপেজে লুকানো সেকশনের শিরোনাম থাকবে না
         $this->actingAs($this->admin())->get('/')->assertOk();

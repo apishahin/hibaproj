@@ -51,9 +51,11 @@
     <div class="flex items-center gap-1 sm:gap-2 shrink-0">
       @auth
         {{-- v22 — বার্তা আইকন: অপঠিত বার্তার সংখ্যা সাথে সাথে দেখা যায় --}}
-        @include('partials.header-messages')
+        {{-- v25.2 — মোবাইলে হেডারের এই আইকন আর দেখায় না; নিচের নেভেই “বার্তা” আছে। ডেস্কটপে অপরিবর্তিত --}}
+        <span class="hidden lg:inline-flex">@include('partials.header-messages')</span>
       @endauth
-      @include('partials.locale-switcher', ['context' => 'public'])
+      {{-- v25.2 — মোবাইলে ভাষা বদলানোর আইকন হেডারে থাকবে না (নিচের নেভ/মেনুতেই আছে) --}}
+      <span class="hidden lg:inline-flex">@include('partials.locale-switcher', ['context' => 'public'])</span>
       {{-- v17 — হোমপেজে লোকেশন আইকন নেই; অন্য পাতায় থাকলে হালকা লেখা, কোনো পপআপ নয় --}}
       @unless (request()->routeIs('home'))
         <a href="{{ route('listings.explore') }}" id="hiba-loc-btn"
@@ -65,7 +67,8 @@
       @endunless
       @auth
         {{-- v22 — “ড্যাশবোর্ড” আলাদা বাটন সরানো: ইউজার মেনুতেই আছে (স্ক্রিনে অপ্রয়োজনীয় জায়গা নিত) --}}
-        @include('partials.user-menu')
+        {{-- v25.2 — মোবাইলে প্রোফাইল আইকন নেই (নিচের নেভে “আমি”); মেনু ড্রয়ারে বাকি সব লিংক আছে --}}
+        <span class="hidden lg:inline-flex">@include('partials.user-menu')</span>
       @else
         <a href="{{ route('login') }}" class="inline-flex items-center bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-3.5 sm:px-4 py-2 font-label text-label-md sm:text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
           {{-- v22 — সাইন-ইন বাটনে আর আইকন নেই (ব্যবহারকারীর নির্দেশ) --}}
@@ -73,7 +76,7 @@
         </a>
       @endauth
       <a href="{{ route('listings.create') }}" class="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-3 sm:px-4 py-2 font-label text-label-md sm:text-label-lg shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-        <span class="material-symbols-outlined text-[20px]">add_circle</span><span class="hidden xs:inline sm:inline">{{ __t('উপহার দিন') }}</span>
+        <span class="material-symbols-outlined text-[20px]">add_circle</span><span class="hidden sm:inline">{{ __t('উপহার দিন') }}</span>
       </a>
     </div>
   </div>

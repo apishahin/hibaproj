@@ -116,8 +116,16 @@
     return { lat, lng };
   };
 
+  // v25.2 — OSM টাইল সার্ভার ভগ্নাংশ জুম (6.95) গ্রহণ করে না (HTTP 400), ফলে ম্যাপ ফাঁকা হয়ে যেত।
+  // সমাধান: হিসাব-নিকাশ ভগ্নাংশ জুমেই হয়, কিন্তু টাইল সবসময় নিকটতম পূর্ণ জুমে আনা হয়
+  // এবং টাইলের মাপ ভগ্নাংশ অনুপাতে বড়/ছোট করে বসানো হয় — ফলে বাংলাদেশ ঠিকভাবে ফিটও হয়, টাইলও আসে।
+  const TILE_AT = (z) => Math.round(z);
+  const TILE_SCALE = (z) => TILE * Math.pow(2, z - TILE_AT(z));
+
   // v25 — ম্যাপে কেবল বাংলাদেশ: দেশের বাইরে সরানো যাবে না, আর জুম-আউট করলে পুরো দেশ একসাথে দেখা যাবে
   const BD = { minLat: 20.55, maxLat: 26.7, minLng: 87.95, maxLng: 92.72 };
+  // ডিবাগ/পরীক্ষার জন্য ছোট হুক (কোনো UI নেই)
+  window.hibaMapDebug = () => ({ zoom, center, minZoom: minZoom(), fit: fitZoom(), w: el.clientWidth, h: el.clientHeight });
   const BD_CENTER = { lat: 23.685, lng: 90.356 };
 
   // পর্দার মাপ অনুযায়ী কেন্দ্র এমনভাবে আটকাই যেন দেখা-অঞ্চল কখনো দেশের বাইরে চলে না
@@ -151,25 +159,26 @@
   let zoom = 7; // নিচে পর্দার মাপ দেখে ঠিক হবে (fitZoom)
   const BD_FIT_MIN = 6;   // বাংলাদেশ পুরোটা একসাথে দেখানোর জন্য সর্বনিম্ন জুম
 
-  // কতটুকু জুম-আউট করলে পুরো দেশ পর্দায় ধরে — তার চেয়ে ছোট জুম হবে না
-  function fitZoom() {
-    const w = el.clientWidth || 360;
-    const h = el.clientHeight || 480;
-    const xSpan = ((BD.maxLng - BD.minLng) / 360) * TILE;           // zoom 0-এ প্রস্থ (px)
-    const ySpan = proj(BD.minLat, 0, 0).y - proj(BD.maxLat, 0, 0).y;  // zoom 0-এ উচ্চতা (px)
-    // পুরো দেশ যাতে ধরে, দুই দিকের জুমের ছোটটাই নিই
-    return Math.min(Math.log2(w / Math.max(xSpan, 0.001)), Math.log2(h / Math.max(ySpan, 0.001)));
+  // v25.2 — পুরো বাংলাদেশ যত বড় করে ধরে, ঠিক ততটুকুই জুম (আগে চারদিকে অনেক বাড়তি জায়গা থাকত,
+  // ফলে দেশ ছোট দেখাত)। এখানে দুই দিকের জুমের ছোটটি নেওয়া হয়, মাত্র ৬% মার্জিন রেখে।
+  const FIT_PAD = 0.94;
+  function fitZoom(dry) {
+    const w = (dry ? dry.w : el.clientWidth) || 360;
+    const h = (dry ? dry.h : el.clientHeight) || 480;
+    const xSpan = ((BD.maxLng - BD.minLng) / 360) * TILE;            // zoom 0-এ প্রস্থ (px)
+    const ySpan = proj(BD.minLat, 0, 0).y - proj(BD.maxLat, 0, 0).y;   // zoom 0-এ উচ্চতা (px)
+    return Math.min(Math.log2((w * FIT_PAD) / Math.max(xSpan, 0.001)), Math.log2((h * FIT_PAD) / Math.max(ySpan, 0.001)));
   }
-  // সর্বনিম্ন জুম = পুরো দেশ ধরে যাওয়া জুম; ভগ্নাংশ জুমেও OSM টাইল কাজ করে (তাই floor করি না)
+  // সর্বনিম্ন জুম = পুরো দেশ ধরে যাওয়া জুম (এর চেয়ে ছোট করলে দেশের বাইরে চলে যেত)
   function minZoom() {
-    return Math.max(BD_FIT_MIN, Math.min(MAX_ZOOM - 4, fitZoom() - 0.05));
+    return Math.min(MAX_ZOOM - 4, fitZoom());
   }
 
   // শুরুতে পুরো বাংলাদেশ একসাথে
   const inBd = (lat, lng) => lat >= BD.minLat && lat <= BD.maxLat && lng >= BD.minLng && lng <= BD.maxLng;
   const startLat = parseFloat(el.dataset.userLat);
   const startLng = parseFloat(el.dataset.userLng);
-  zoom = Math.min(MAX_ZOOM, fitZoom() - 0.05);
+  zoom = Math.min(MAX_ZOOM, fitZoom());
   let center = clampCenter(
     Number.isFinite(startLat) && Number.isFinite(startLng) && inBd(startLat, startLng)
       ? { lat: startLat, lng: startLng }
@@ -177,8 +186,10 @@
   );
 
   function render() {
-    center = clampCenter(center);
+    // v25.2 — আগে zoom ঠিক, পরে center আটকাই (আগে উল্টো হতো, তাই প্রথম রেন্ডারে
+    // দেখা-অঞ্চল দেশের বাইরে চলে যেত এবং ফাঁকা জায়গা দেখা যেত)
     zoom = Math.max(minZoom(), Math.min(MAX_ZOOM, zoom));
+    center = clampCenter(center);
     const w = el.clientWidth;
     const h = el.clientHeight;
     const c = proj(center.lat, center.lng, zoom);
@@ -188,24 +199,28 @@
     canvas.innerHTML = '';
 
     // টাইল (ইন্টারনেট না থাকলে খালি থেকে যাবে — পিন তবু দেখা যাবে)
-    const max = Math.pow(2, zoom);
-    const x0 = Math.floor(originX / TILE);
-    const x1 = Math.floor((originX + w) / TILE);
-    const y0 = Math.floor(originY / TILE);
-    const y1 = Math.floor((originY + h) / TILE);
+    // v25.2 — জুম পূর্ণ সংখ্যায় নেমে আসে, টাইলের মাপ ভগ্নাংশ অনুপাতে স্কেল হয় (নিচে TS)
+    const tz = TILE_AT(zoom);
+    const TS = TILE_SCALE(zoom);
+    const max = Math.pow(2, tz);
+    const x0 = Math.floor(originX / TS);
+    const x1 = Math.floor((originX + w) / TS);
+    const y0 = Math.floor(originY / TS);
+    const y1 = Math.floor((originY + h) / TS);
 
     for (let x = x0; x <= x1; x++) {
       for (let y = y0; y <= y1; y++) {
         if (y < 0 || y >= max) continue;
         const tx = ((x % max) + max) % max;
         const img = document.createElement('img');
-        img.src = `https://tile.openstreetmap.org/${zoom}/${tx}/${y}.png`;
+        // অক্ষাংশ-ভিত্তিক ব্যবহার নয়: OSM—এর নিয়ম মানা হয়, নিজের সার্ভার হলে সেটিংসে বদলানো যাবে
+        img.src = `https://tile.openstreetmap.org/${tz}/${tx}/${y}.png`;
         img.alt = '';
         img.loading = 'lazy';
         img.className = 'absolute pointer-events-none';
-        img.style.width = img.style.height = TILE + 'px';
-        img.style.left = (x * TILE - originX) + 'px';
-        img.style.top = (y * TILE - originY) + 'px';
+        img.style.width = img.style.height = (TS + 1) + 'px';
+        img.style.left = (x * TS - originX) + 'px';
+        img.style.top = (y * TS - originY) + 'px';
         img.onerror = () => { img.style.display = 'none'; };
         canvas.appendChild(img);
       }

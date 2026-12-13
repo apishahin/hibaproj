@@ -18,8 +18,9 @@
     </div>
 
     <div class="flex items-center gap-1 sm:gap-2">
-      <?php echo $__env->make('partials.header-messages', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
-      <?php echo $__env->make('partials.locale-switcher', ['context' => 'member'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+      
+      <span class="hidden lg:inline-flex"><?php echo $__env->make('partials.header-messages', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?></span>
+      <span class="hidden lg:inline-flex"><?php echo $__env->make('partials.locale-switcher', ['context' => 'member'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?></span>
       <a href="<?php echo e(route('notifications.index')); ?>" aria-label="<?php echo e(__t('নোটিফিকেশন')); ?>" data-bell-count-wrap
          class="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-outline-variant text-on-surface-variant hover:bg-surface-container">
         <span class="material-symbols-outlined text-[22px]">notifications</span>
@@ -30,7 +31,7 @@
         <?php endif; ?>
       </a>
 
-      <?php echo $__env->make('partials.user-menu', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+      <span class="hidden lg:inline-flex"><?php echo $__env->make('partials.user-menu', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?></span>
     </div>
   </div>
 </header>

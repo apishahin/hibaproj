@@ -51,9 +51,11 @@
     <div class="flex items-center gap-1 sm:gap-2 shrink-0">
       <?php if(auth()->guard()->check()): ?>
         
-        <?php echo $__env->make('partials.header-messages', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+        
+        <span class="hidden lg:inline-flex"><?php echo $__env->make('partials.header-messages', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?></span>
       <?php endif; ?>
-      <?php echo $__env->make('partials.locale-switcher', ['context' => 'public'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+      
+      <span class="hidden lg:inline-flex"><?php echo $__env->make('partials.locale-switcher', ['context' => 'public'], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?></span>
       
       <?php if (! (request()->routeIs('home'))): ?>
         <a href="<?php echo e(route('listings.explore')); ?>" id="hiba-loc-btn"
@@ -65,7 +67,8 @@
       <?php endif; ?>
       <?php if(auth()->guard()->check()): ?>
         
-        <?php echo $__env->make('partials.user-menu', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+        
+        <span class="hidden lg:inline-flex"><?php echo $__env->make('partials.user-menu', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?></span>
       <?php else: ?>
         <a href="<?php echo e(route('login')); ?>" class="inline-flex items-center bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-3.5 sm:px-4 py-2 font-label text-label-md sm:text-label-lg transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
           
@@ -73,7 +76,7 @@
         </a>
       <?php endif; ?>
       <a href="<?php echo e(route('listings.create')); ?>" class="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-3 sm:px-4 py-2 font-label text-label-md sm:text-label-lg shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-        <span class="material-symbols-outlined text-[20px]">add_circle</span><span class="hidden xs:inline sm:inline"><?php echo e(__t('উপহার দিন')); ?></span>
+        <span class="material-symbols-outlined text-[20px]">add_circle</span><span class="hidden sm:inline"><?php echo e(__t('উপহার দিন')); ?></span>
       </a>
     </div>
   </div>

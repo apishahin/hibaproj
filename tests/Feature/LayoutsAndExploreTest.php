@@ -26,7 +26,9 @@ class LayoutsAndExploreTest extends TestCase
         $mp = array_column(HomeLayouts::sections('marketplace'), 'key');
         $impact = array_column(HomeLayouts::sections('impact'), 'key');
 
-        $this->assertSame([], array_values(array_intersect($mp, $impact)), 'মার্কেটপ্লেস ও ইমপ্যাক্টে কোনো সেকশন কমন থাকবে না');
+        // v25.2 — ক্যাটাগরি হিরোর নিচে সব লেআউটেই থাকে (ব্যবহারকারীর নির্দেশ: টগল বাদ, সবসময় দেখা যাবে)
+        $common = array_values(array_intersect($mp, $impact));
+        $this->assertSame(['categories'], $common, 'শুধু ক্যাটাগরি-তালিকাই সব লেআউটে কমন');
 
         // দেশটাই আলাদা: মার্কেটপ্লেস = ফিল্টার + গ্রিড, ইমপ্যাক্ট = গল্প + সংখ্যা
         $this->assertContains('filters', $mp);

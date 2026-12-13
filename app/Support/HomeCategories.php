@@ -2,19 +2,16 @@
 
 namespace App\Support;
 
-/** v25 — হোমপেজের ক্যাটাগরি সেকশন ডিফল্টে খোলা থাকবে কি না, তার এক জায়গার হিসাব। */
+/**
+ * v25 — হোমপেজের ক্যাটাগরি সেকশন সংক্রান্ত হিসাব।
+ * v25.2 — টগল বাদ: ক্যাটাগরিগুলো এখন সবসময় দেখা যায় (initialOpen সবসময় true)।
+ */
 class HomeCategories
 {
-    /** সেশন → সেটিংস → (ডিফল্ট true) */
+    /** v25.2 — আর কোনো টগল নেই, তাই সবসময় খোলা (পুরোনো সেশন-মান উপেক্ষা করা হয়) */
     public static function initialOpen(): bool
     {
-        $session = session('home.categories.open');
-
-        if ($session !== null) {
-            return (bool) $session;
-        }
-
-        return (bool) Settings::get('home.categories_expanded', true);
+        return true;
     }
 
     /** অ্যাডমিন স্ক্রিনে দেখানোর জন্য ছোট সারাংশ */

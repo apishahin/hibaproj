@@ -343,49 +343,25 @@ class SettingsController extends Controller
         ],
     ];
 
-    public function index(string $group = 'general')
+    public function index(Request $request, string $group = 'general')
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'sections') {
+            // v25.2 — প্রতিটি থিম (লেআউট) আলাদা সেটিংস পায়। ?layout= দিয়ে কোন থিম
+            // সম্পাদনা করা হবে তা বেছে নেওয়া যায়; না দিলে চালু থিমই।
+            $layout = (string) $request->query('layout', \App\Support\HomeLayouts::current());
+            if (! array_key_exists($layout, \App\Support\HomeLayouts::LAYOUTS)) {
+                $layout = \App\Support\HomeLayouts::current();
+            }
+
             return view('admin.settings-sections', [
                 'title' => __t('হোম সেকশন — হীবা'),
                 'activeNav' => 'admin.settings.group',
                 'group' => $group,
                 'groups' => self::GROUPS,
-                'sections' => (function () {
-                    // v25 — চালু লেআউটের সেকশনগুলো সবসময় তালিকায় দেখাবে (নতুন হলে ডিফল্ট মান নিয়ে)
-                    // v25 — নির্দিষ্ট লেআউটের সেটিং থাকলে সেটাই; নাহলে পুরোনো共通 তালিকা থেকে শুরু
-                    $layoutKey = 'home.sections.' . \App\Support\HomeLayouts::current();
-                    $own = Settings::get($layoutKey);
-                    $base = is_array($own) && $own !== [] ? $own : (Settings::get('home.sections') ?? Settings::DEFAULTS['home.sections']);
-                    $saved = collect($base)->keyBy('key');
-                    $layoutKeys = \App\Support\HomeLayouts::SECTIONS[\App\Support\HomeLayouts::current()] ?? [];
-                    $rows = [];
-                    foreach (\App\Support\HomeLayouts::SECTIONS as $keys) {
-                        foreach ($keys as $i => $k) {
-                            $rows[$k] = [
-                                'key' => $k,
-                                'label' => \App\Support\HomeLayouts::SECTION_LABELS[$k] ?? $k,
-                                'visible' => in_array($k, $layoutKeys, true),
-                                'order' => $i,
-                                'in_layout' => in_array($k, $layoutKeys, true),
-                            ];
-                        }
-                    }
-                    foreach ($saved as $k => $row) {
-                        if (! is_array($row) || ! isset($row['key'])) {
-                            continue;
-                        }
-                        if (isset($rows[$k])) {
-                            $rows[$k] = array_merge($rows[$k], array_intersect_key($row, array_flip(['visible', 'order', 'label', 'key'])));
-                        } else {
-                            $rows[$k] = $row + ['in_layout' => false];
-                        }
-                    }
-                    usort($rows, fn ($a, $b) => ($a['order'] ?? 99) <=> ($b['order'] ?? 99));
-                    return $rows;
-                })(),
+                'layout' => $layout,
+                'sections' => self::sectionsForLayout($layout),
             ]);
         }
 
@@ -434,59 +410,43 @@ class SettingsController extends Controller
     }
 
     /**
+     * v25.2 — একটি লেআউটের সেকশন-তালিকা (ক্রম ও দৃশ্যমানতাসহ)।
+     * আগে সব লেআউটের সেকশন একসাথে দেখানো হত, তাই কোনটা কোন থিমের বোঝা যেত না।
+     */
+    public static function sectionsForLayout(string $layout): array
+    {
+        $defaults = \App\Support\HomeLayouts::SECTIONS[$layout] ?? [];
+        $saved = \App\Support\Settings::get('home.sections.' . $layout);
+        $saved = is_array($saved) ? array_values(array_filter($saved, 'is_array')) : [];
+
+        $rows = [];
+        foreach ($defaults as $i => $key) {
+            $row = collect($saved)->firstWhere('key', $key);
+            $rows[$key] = [
+                'key' => $key,
+                'label' => __t(\App\Support\HomeLayouts::SECTION_LABELS[$key] ?? $key),
+                'visible' => $row['visible'] ?? true,
+                'order' => $row['order'] ?? $i,
+            ];
+        }
+
+        // v25.2 — পুরোনো (মিশ্র) সেটিংসে অন্য লেআউটের সেকশনও থাকতে পারে।
+        // তালিকায় শুধু এই লেআউটের নিজের সেকশনই দেখাই — নইলে অ্যাডমিন বিভ্রান্ত হন।
+
+        $rows = array_values($rows);
+        usort($rows, fn ($a, $b) => ($a['order'] ?? 99) <=> ($b['order'] ?? 99));
+
+        return $rows;
+    }
+
+    /**
      * v25 — পুরোনো “হোম সেকশন” ফর্মটি একসাথে সব লেআউটের সেকশন পাঠায়।
      * তাই চালু লেআউটের অংশ home.sections.<layout>-এ রাখি, আর অন্য লেআউটের
      * আগের সেটিংস (থাকলে) অপরিবর্তিত রাখি — এক লেআউটের সেভ অন্যটা নষ্ট করবে না।
      */
 
-    /**
-     * একটি লেআউটের জন্য কোন সেকশন-কী গ্রহণ করা হবে।
-     * v25 — পুরোনো সেটিংস/ফর্মে ক্লাসিক সেকশনও থাকতে পারে, তাই চালু লেআউটের তালিকা,
-     * ডিফল্ট তালিকা ও ব্যবহারকারীর পাঠানো কী — তিনটির মিলন নিই (কিছুই যেন হারিয়ে না যায়)।
-     */
-    private static function acceptedSectionKeys(string $layout): array
-    {
-        return array_values(array_unique(array_merge(
-            \App\Support\HomeLayouts::SECTIONS[$layout] ?? [],
-            \App\Support\HomeLayouts::SECTIONS['classic'] ?? [],
-            array_column(\App\Support\Settings::DEFAULTS['home.sections'] ?? [], 'key')
-        )));
-    }
-
-    private function saveHomeSections(Request $request, array $incoming, \Illuminate\Support\Collection $known): array
-    {
-        $current = \App\Support\HomeLayouts::current();
-        $activeKeys = self::acceptedSectionKeys($current);
-
-        $rows = [];
-        foreach ($incoming as $key => $row) {
-            if (! $known->has($key)) {
-                continue;
-            }
-            if ($activeKeys !== [] && ! in_array($key, $activeKeys, true)) {
-                continue;
-            }
-            $rows[] = [
-                'key' => $key,
-                'label' => $known[$key]['label'],
-                'visible' => ! empty($row['visible']),
-                'order' => (int) ($row['order'] ?? 99),
-            ];
-        }
-        usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
-
-        // চালু লেআউটের সেকশন শুধু নিজের কী-তেই
-        Settings::put('home.sections.' . $current, $rows, 'home');
-
-        // পুরোনো জায়গায় শুধু সেই সেকশনগুলোই রাখি যেগুলো অন্য লেআউটের (আগের মান অক্ষত)
-        $legacy = collect(Settings::get('home.sections') ?? [])
-            ->filter(fn ($r) => is_array($r) && isset($r['key']))
-            ->reject(fn ($r) => in_array($r['key'], $activeKeys, true))
-            ->values()->all();
-        Settings::put('home.sections', $legacy, 'home');
-
-        return $rows;
-    }
+    /** v25.1-এর পুরোনো হেল্পার (saveHomeSections / acceptedSectionKeys) v25.2-তে বাদ —
+     *  এখন প্রতি থিমের সেকশন আলাদা করে লেখা হয়, তাই “সব লেআউটের মিলন” দরকার নেই। */
 
     public function update(Request $request, string $group)
     {
@@ -509,30 +469,52 @@ class SettingsController extends Controller
         }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'sections') {
-            $incoming = $request->input('sections', []);
-            // v25 — বর্তমানে চালু লেআউটের ডিফল্ট তালিকাও গ্রহণ করি (civic/marketplace/impact-এর সেকশনগুলো
-            // DEFAULTS-এ ছিল না, তাই আগে ওগুলো সংরক্ষণ করতে গেলে হারিয়ে যেত)
-            $defaultKeys = collect(Settings::DEFAULTS['home.sections'])->keyBy('key');
-            foreach (\App\Support\HomeLayouts::SECTIONS as $keys) {
-                foreach ($keys as $k) {
-                    if (! $defaultKeys->has($k)) {
-                        $defaultKeys[$k] = ['key' => $k, 'label' => \App\Support\HomeLayouts::SECTION_LABELS[$k] ?? $k];
-                    }
-                }
+            // v25.2 — ফর্মটি এখন একটিমাত্র থিমের সেটিংস পাঠায় (`layout` হিডেন ফিল্ড)
+            $layout = (string) $request->input('layout', \App\Support\HomeLayouts::current());
+            if (! array_key_exists($layout, \App\Support\HomeLayouts::LAYOUTS)) {
+                $layout = \App\Support\HomeLayouts::current();
             }
-            $defaults = $defaultKeys;
-            $this->saveHomeSections($request, (array) $request->input('sections', []), $defaultKeys);
 
-            // v25 — ক্যাটাগরি সেকশনের ডিফল্ট অবস্থা, সংখ্যা ও সাজ
-            $catIn = (array) $request->input('settings', []);
-            Settings::put('home.categories_expanded', ! empty($catIn['home.categories_expanded']), 'home');
-            Settings::put('home.categories_count', max(4, min(30, (int) ($catIn['home.categories_count'] ?? 12))), 'home');
-            $style = (string) ($catIn['home.categories_style'] ?? 'grid');
-            Settings::put('home.categories_style', in_array($style, ['grid', 'chips', 'list'], true) ? $style : 'grid', 'home');
+            // ---- ১) সেকশনের ক্রম ও দৃশ্যমানতা (শুধু এই থিমের) ----
+            $rows = [];
+            foreach ((array) $request->input('sections', []) as $key => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $rows[] = [
+                    'key' => (string) $key,
+                    'label' => \App\Support\HomeLayouts::SECTION_LABELS[$key] ?? (string) $key,
+                    'visible' => ! empty($row['visible']),
+                    'order' => max(0, min(99, (int) ($row['order'] ?? 99))),
+                ];
+            }
+            usort($rows, fn ($a, $b) => $a['order'] <=> $b['order']);
+            \App\Support\Settings::put('home.sections.' . $layout, $rows, 'home');
 
-            AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'home']);
+            // ---- ২) ক্যাটাগরি + এই থিমের চেহারা ----
+            $in = (array) $request->input('settings', []);
+            $own = [
+                'home.categories_count' => max(4, min(30, (int) ($in['home.categories_count'] ?? 12))),
+                'home.categories_style' => in_array(($st = (string) ($in['home.categories_style'] ?? 'grid')), ['grid', 'chips', 'list'], true) ? $st : 'grid',
+                'home.categories_default' => (string) ($in['home.categories_default'] ?? ''),
+                'home.theme_preset' => (string) ($in['home.theme_preset'] ?? ''),
+                'home.bg_color' => (string) ($in['home.bg_color'] ?? ''),
+                'home.hero_title' => (string) ($in['home.hero_title'] ?? ''),
+                'home.recommended_note' => (string) ($in['home.recommended_note'] ?? ''),
+                'home.hero_image' => (string) ($in['home.hero_image'] ?? ''),
+            ];
+            // v25.1-এর পুরোনো ফ্ল্যাগ — আর ব্যবহার হয় না, তবে পুরোনো সেটিং নষ্ট না করি
+            if (array_key_exists('home.categories_expanded', $in)) {
+                \App\Support\Settings::put('home.categories_expanded', ! empty($in['home.categories_expanded']), 'home');
+            }
+            foreach ($own as $key => $value) {
+                \App\Support\Settings::put(\App\Support\HomeLayouts::keyFor($layout, $key), $value, 'home');
+            }
 
-            return redirect()->to(url('/admin/settings/home'))->with('status', __t('হোম সেকশনের ক্রম ও দৃশ্যমানতা সংরক্ষিত হয়েছে।'));
+            AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'home', 'layout' => $layout]);
+
+            return redirect()->to(url('/admin/settings/home?layout=' . $layout))
+                ->with('status', __t('সেটিংস সংরক্ষণ হয়েছে — সাইটে এখনই কার্যকর।'));
         }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'menu') {

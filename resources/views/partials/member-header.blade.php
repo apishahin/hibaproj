@@ -18,8 +18,9 @@
     </div>
 
     <div class="flex items-center gap-1 sm:gap-2">
-      @include('partials.header-messages')
-      @include('partials.locale-switcher', ['context' => 'member'])
+      {{-- v25.2 — মোবাইলে হেডারে বার্তা/ভাষা আইকন নেই; নিচের নেভ ও ড্রয়ারেই আছে --}}
+      <span class="hidden lg:inline-flex">@include('partials.header-messages')</span>
+      <span class="hidden lg:inline-flex">@include('partials.locale-switcher', ['context' => 'member'])</span>
       <a href="{{ route('notifications.index') }}" aria-label="{{ __t('নোটিফিকেশন') }}" data-bell-count-wrap
          class="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-outline-variant text-on-surface-variant hover:bg-surface-container">
         <span class="material-symbols-outlined text-[22px]">notifications</span>
@@ -30,7 +31,7 @@
         @endauth
       </a>
 
-      @include('partials.user-menu')
+      <span class="hidden lg:inline-flex">@include('partials.user-menu')</span>
     </div>
   </div>
 </header>

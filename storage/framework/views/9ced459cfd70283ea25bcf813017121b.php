@@ -87,7 +87,7 @@
     </div>
   </div>
 
-  <?php if (! $__env->hasRenderedOnce('e43dedf8-fc9a-4b17-8a1f-aa4865946feb')): $__env->markAsRenderedOnce('e43dedf8-fc9a-4b17-8a1f-aa4865946feb'); ?>
+  <?php if (! $__env->hasRenderedOnce('f9fb9954-b05d-47aa-ba6f-bd69da434dca')): $__env->markAsRenderedOnce('f9fb9954-b05d-47aa-ba6f-bd69da434dca'); ?>
   <script>
   (() => {
     // সার্ভিস ওয়ার্কার — শুধু HTTPS বা localhost-এ চলে

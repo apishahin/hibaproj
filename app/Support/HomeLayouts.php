@@ -43,13 +43,14 @@ class HomeLayouts
 
     /** প্রতিটি লেআউটে কোন কোন সেকশন থাকে */
     public const SECTIONS = [
-        'classic' => ['hero', 'campaign', 'categories', 'grid', 'hubs', 'how', 'impact', 'stories', 'cta'],
+        // v25.2 — ক্যাটাগরি হিরোর ঠিক নিচে, সব লেআউটেই; আর কোনো টগল নেই, সহজে চোখে পড়ে
+        'classic' => ['hero', 'categories', 'campaign', 'grid', 'hubs', 'how', 'impact', 'stories', 'cta'],
         // মার্কেটপ্লেস — শুধু শপিং-অভিজ্ঞতা: খোঁজা, ক্যাটাগরি রেল, sticky ফিল্টার, বড় গ্রিড
-        'marketplace' => ['search_hero', 'category_rail', 'filters', 'mp_trust', 'grid', 'mp_pager'],
+        'marketplace' => ['search_hero', 'categories', 'filters', 'mp_trust', 'grid', 'mp_pager'],
         // ইমপ্যাক্ট — শুধু গল্প ও সংখ্যা: বড় আবেদন, লাইভ কাউন্টার, ক্যাম্পেইন, গল্প, প্রভাব, হাব
-        'impact' => ['impact_hero', 'numbers', 'campaign', 'stories', 'impact', 'impact_hubs', 'cta'],
+        'impact' => ['impact_hero', 'categories', 'numbers', 'campaign', 'stories', 'impact', 'impact_hubs', 'cta'],
         // v25 — ক্যাটাগরি রেল যোগ: হোমপেজেই ক্যাটাগরি দেখা যায় (ডিফল্টে খোলা, অ্যাডমিন নিয়ন্ত্রণে)
-        'civic' => ['civic_hero', 'civic_counters', 'category_rail', 'campaign', 'civic_filters', 'civic_grid', 'civic_protocol', 'stories', 'civic_cta'],
+        'civic' => ['civic_hero', 'categories', 'civic_counters', 'campaign', 'civic_filters', 'civic_grid', 'civic_protocol', 'stories', 'civic_cta'],
     ];
 
     public const SECTION_LABELS = [
@@ -80,6 +81,53 @@ class HomeLayouts
         'cta' => 'শেষ আবেদন (CTA)',
     ];
 
+    /**
+     * v25.2 — প্রতি লেআউটের নিজের সেটিংস।
+     *
+     * প্রতিটি লেআউট আলাদা টেম্পলেট, তাই তার নিজস্ব রং/ছবি/লেখা/সেকশন-ক্রম থাকা দরকার।
+     * আগে সব লেআউট একই `home.*` সেটিংস ব্যবহার করত — এক লেআউটের রং বদলালে
+     * অন্যটাও বদলে যেত। এখন যেকোনো চাবির আগে `home.layouts.<layout>.` বসিয়ে
+     * আগে সেটিই খোঁজা হয়; না থাকলে পুরোনো共通 মানে ফিরে যায় (তাই পুরোনো সেটিং হারায় না)।
+     */
+    public const PER_LAYOUT_KEYS = [
+        'home.hero_title', 'home.hero_subtitle', 'home.hero_image', 'home.hero_overlay_alpha',
+        'home.bg_color', 'home.bg_image', 'home.bg_overlay', 'home.bg_overlay_alpha',
+        'home.cover_image', 'home.recommended_note',
+        'home.categories_count', 'home.categories_style',
+    ];
+
+    /** চাবিটির লেআউট-নির্দিষ্ট রূপ (যেমন home.layouts.civic.home.hero_title) */
+    public static function keyFor(string $layout, string $key): string
+    {
+        return 'home.layouts.' . $layout . '.' . $key;
+    }
+
+    /** লেআউট-নির্দিষ্ট মান, না থাকলে সাধারণ মান, না থাকলে ডিফল্ট */
+    public static function setting(string $key, mixed $default = null): mixed
+    {
+        return self::settingFor(self::current(), $key, $default);
+    }
+
+    /** নির্দিষ্ট লেআউটের মান (অ্যাডমিন অন্য থিম সম্পাদনা করার সময় লাগে) */
+    public static function settingFor(string $layout, string $key, mixed $default = null): mixed
+    {
+        $sentinel = '__hiba_absent__';
+        $own = Settings::get(self::keyFor($layout, $key), $sentinel);
+        if ($own !== $sentinel && $own !== null && $own !== '') {
+            return $own;
+        }
+
+        return Settings::get($key, $default);
+    }
+
+    /** অ্যাডমিন ফর্মে দেখানোর জন্য: এই লেআউটে সরাসরি সেট করা আছে কি না */
+    public static function hasOwn(string $layout, string $key): bool
+    {
+        $v = Settings::get(self::keyFor($layout, $key), '__hiba_absent__');
+
+        return $v !== '__hiba_absent__' && $v !== null && $v !== '';
+    }
+
     public static function current(): string
     {
         $key = (string) setting('home.layout', 'classic');
@@ -101,7 +149,7 @@ class HomeLayouts
             $row = collect($saved)->firstWhere('key', $key);
             $rows[] = [
                 'key' => $key,
-                'label' => self::SECTION_LABELS[$key] ?? $key,
+                'label' => __t(self::SECTION_LABELS[$key] ?? $key),
                 'visible' => $row['visible'] ?? true,
                 'order' => $row['order'] ?? $i,
             ];
@@ -172,10 +220,11 @@ class HomeLayouts
                 'civic' => true,
                 // হিরোর লেখা অ্যাডমিন-নিয়ন্ত্রিত (খালি রাখলে ডিফল্ট লেখা ফিরে আসে)
                 'civicTexts' => [
-                    'eyebrow' => (string) setting('home.civic.eyebrow', ''),
-                    'title' => (string) setting('home.civic.title', ''),
-                    'subtitle' => (string) setting('home.civic.subtitle', ''),
-                    'body' => (string) setting('home.civic.body', ''),
+                    // v25.2 — থিমভিত্তিক হিরো-লেখা আগে, না থাকলে সাধারণ মান
+                    'eyebrow' => (string) self::setting('home.civic.eyebrow', ''),
+                    'title' => (string) self::setting('home.civic.title', ''),
+                    'subtitle' => (string) self::setting('home.civic.subtitle', ''),
+                    'body' => (string) self::setting('home.civic.body', ''),
                     'cta_title' => (string) setting('home.civic.cta_title', ''),
                     'cta_body' => (string) setting('home.civic.cta_body', ''),
                 ],

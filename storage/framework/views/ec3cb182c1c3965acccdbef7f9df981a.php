@@ -31,12 +31,14 @@
     </a>
 
     
-    <div class="flex-1 flex justify-center items-center">
+    
+    <div class="flex-[1.35] flex justify-center items-center min-w-0">
       <a href="<?php echo e(route('listings.create')); ?>"
-         class="relative -top-4 inline-flex items-center gap-1 rounded-full bg-primary-container text-on-primary px-3.5 py-2 shadow-[0_6px_16px_rgba(13,114,92,0.3)] active:scale-95 transition-transform whitespace-nowrap"
+         class="relative -top-4 inline-flex items-center gap-1 rounded-full bg-primary-container text-on-primary px-3 py-2 shadow-[0_6px_16px_rgba(13,114,92,0.3)] active:scale-95 transition-transform whitespace-nowrap max-w-full"
          aria-label="<?php echo e(__t('উপহার দিন')); ?>">
-        <span class="material-symbols-outlined text-[22px]">add</span>
-        <span class="font-label text-label-lg pr-0.5"><?php echo e(__t('দিন')); ?></span>
+        <span class="material-symbols-outlined text-[20px]">add</span>
+        
+        <span class="font-label text-label-md pr-0.5"><?php echo e(__t('উপহার')); ?></span>
       </a>
     </div>
 

@@ -4,7 +4,7 @@
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <h2 class="font-headline text-title-lg text-on-surface"><?php echo e(__t('সদ্য যোগ হওয়া উপহার')); ?></h2>
-      <p class="font-body text-body-sm text-on-surface-variant"><?php echo e(\App\Support\Locale::text(settings('home.recommended_note'), 'আপনার এলাকার কাছাকাছি')); ?> · <?php echo e(\App\Support\Locale::number($feed->count())); ?><?php echo e(__t('টি দেখানো হচ্ছে')); ?></p>
+      <p class="font-body text-body-sm text-on-surface-variant"><?php echo e(\App\Support\Locale::text(\App\Support\HomeLayouts::setting('home.recommended_note', ''), 'আপনার এলাকার কাছাকাছি')); ?> · <?php echo e(\App\Support\Locale::number($feed->count())); ?><?php echo e(__t('টি দেখানো হচ্ছে')); ?></p>
     </div>
     <a href="<?php echo e(route('listings.explore')); ?>" class="font-label text-label-md text-primary inline-flex items-center gap-1">
       <?php echo e(__t('আরও দেখুন')); ?> <span class="material-symbols-outlined text-[16px]">arrow_forward</span>

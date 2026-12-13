@@ -105,7 +105,52 @@ class Theme
             $lines[] = 'section{padding-top:1.5rem !important;padding-bottom:1.5rem !important;}';
         }
 
-        return implode("\n", $lines);
+        // v25.2 — প্রতি থিমের (হোম লেআউটের) নিজস্ব রং/পটভূমি, শুধু হোমপেজে প্রয়োগ হয়
+        $lines[] = self::layoutCss();
+
+        return implode("\n", array_filter($lines, fn ($l) => $l !== ''));
+    }
+
+    /**
+     * v25.2 — চালু হোম লেআউটের নিজের রং (অ্যাডমিন → হোম সেকশন → “এই থিমের চেহারা”)।
+     * প্রতিটি থিম আলাদা রং রাখতে পারে; কোনো মান খালি থাকলে সাধারণ থিম সেটিংসই চলে।
+     * স্কোপ: শুধু হোমপেজ (body.home-page), তাই বাকি সাইট অপরিবর্তিত।
+     */
+    public static function layoutCss(): string
+    {
+        $layout = \App\Support\HomeLayouts::current();
+        $preset = (string) \App\Support\HomeLayouts::setting('home.theme_preset', '');
+        $primary = $preset !== '' && isset(self::PRESETS[$preset]) ? self::hex(self::PRESETS[$preset]['primary'], '') : '';
+        $secondary = $preset !== '' && isset(self::PRESETS[$preset]['secondary']) ? self::hex(self::PRESETS[$preset]['secondary'], '') : '';
+        $surface = $preset !== '' && isset(self::PRESETS[$preset]['surface']) ? self::hex(self::PRESETS[$preset]['surface'], '') : '';
+        $bg = self::hex((string) \App\Support\HomeLayouts::setting('home.bg_color', ''), '');
+        $bgImage = (string) \App\Support\HomeLayouts::setting('home.hero_image', '');
+
+        $decl = [];
+        if ($primary !== '') {
+            $decl[] = '--color-primary:' . $primary . ' !important;';
+            $decl[] = '--color-primary-hover:' . $primary . ' !important;';
+        }
+        if ($secondary !== '') {
+            $decl[] = '--color-secondary:' . $secondary . ' !important;';
+        }
+        if ($bg === '' && $surface !== '') {
+            $bg = $surface;
+        }
+
+        $out = '';
+        if ($decl !== []) {
+            $out .= 'body.home-page{' . implode('', $decl) . '}';
+        }
+        if ($bg !== '') {
+            $out .= 'body.home-page,body.home-page .home-canvas{background-color:' . $bg . ' !important;}';
+            $out .= 'body.home-page .bg-surface{background-color:' . $bg . ' !important;}';
+        }
+        if ($bgImage !== '' && preg_match('#^https?://#', $bgImage)) {
+            $out .= 'body.home-page .home-canvas{background-image:linear-gradient(rgba(255,255,255,.82),rgba(255,255,255,.9)),url(' . $bgImage . ');background-size:cover;background-position:center;}';
+        }
+
+        return $out;
     }
 
     public static function presetCss(string $key): ?array

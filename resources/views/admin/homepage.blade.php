@@ -2,6 +2,27 @@
 
 @section('content')
   <div class="space-y-6">
+    {{-- v25.2 — সংরক্ষণ আসলে কোথায় হচ্ছে তা স্পষ্ট করা (আগে বিভ্রান্তি ছিল) --}}
+    @php($activeLayout = \App\Support\HomeLayouts::current())
+    <div class="rounded-xl border border-primary bg-primary-fixed/40 px-5 py-4 space-y-2">
+      <p class="font-label text-label-lg text-on-surface inline-flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary">info</span>
+        {{ __t('সেকশনের ক্রম, লেখা ও রং এখন “হোম সেকশন” পাতায় থিম ধরে সংরক্ষণ হয়।') }}
+      </p>
+      <p class="font-body text-body-sm text-on-surface-variant">
+        {{ __t('এই পাতায় শুধু থিম চালু করা যায় ও লেখা সম্পাদনা করা যায়। প্রতিটি থিমের সেকশন-ক্রম, ক্যাটাগরি ও চেহারা আলাদাভাবে ঠিক করতে যান:') }}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        @foreach ($layouts as $k => $info)
+          <a href="{{ url('/admin/settings/home?layout=' . $k) }}"
+             class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 font-label text-label-md {{ $k === $activeLayout ? 'border-primary bg-primary text-on-primary' : 'border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container' }}">
+            <span class="material-symbols-outlined text-[16px]">{{ $info['icon'] }}</span>
+            {{ __t($info['label']) }}{{ $k === $activeLayout ? ' — ' . __t('চালু') : '' }}
+          </a>
+        @endforeach
+      </div>
+    </div>
+
     {{-- কোন লেআউট এখন চালু --}}
     <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -77,11 +98,18 @@
     {{-- প্রতিটি লেআউটের সেকশন --}}
     @foreach ($layouts as $key => $info)
       <section id="layout-{{ $key }}" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
-        <h3 class="font-headline text-title-sm text-on-surface flex items-center gap-2">
-          <span class="material-symbols-outlined text-primary">{{ $info['icon'] }}</span>
-          {{ $info['label'] }} — সেকশন
-          @if ($key === $active)<span class="text-primary font-label text-label-sm">{{ __t('(চালু)') }}</span>@endif
-        </h3>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-headline text-title-sm text-on-surface flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary">{{ $info['icon'] }}</span>
+            {{ $info['label'] }} — {{ __t('সেকশন') }}
+            @if ($key === $active)<span class="text-primary font-label text-label-sm">{{ __t('(চালু)') }}</span>@endif
+          </h3>
+          <a href="{{ url('/admin/settings/home?layout=' . $key) }}"
+             class="font-label text-label-sm text-primary inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">tune</span>
+            {{ __t('ক্যাটাগরি ও চেহারা') }}
+          </a>
+        </div>
         <form method="POST" action="{{ url('/admin/homepage/sections/' . $key) }}" class="space-y-2">
           @csrf
           @foreach ($info['sections'] as $i => $section)

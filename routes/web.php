@@ -42,12 +42,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/explore', [ListingController::class, 'explore'])->name('listings.explore');
 
-// v25 — হোমপেজের ক্যাটাগরি সেকশন খোলা/বন্ধ মনে রাখা (পাতা রিলোড ছাড়াই)
-Route::post('/home/categories-pref', function (\Illuminate\Http\Request $request) {
-    $open = $request->boolean('open');
-    $request->session()->put('home.categories.open', $open);
-    return response()->json(['ok' => true, 'open' => $open]);
-})->middleware('web')->name('home.categories.pref');
+// v25.2 — ক্যাটাগরি টগল বাদ দেওয়া হয়েছে, তাই পুরোনো প্রেফারেন্স রুটটি আর দরকার নেই।
+// পুরোনো ব্রাউজার/বুকমার্ক ভাঙবে না — চুপচাপ হোমপেজে ফেরত পাঠায়।
+Route::post('/home/categories-pref', fn () => response()->json(['ok' => true, 'removed' => true]))
+    ->middleware('web')->name('home.categories.pref');
 
 // পেমেন্ট গেটওয়ের ওয়েবহুক/কলব্যাক — লগইন ছাড়াই (গেটওয়ে নিজেই কল করে)
 /* v23 — UddoktaPay: বাতিল ফেরত ও IPN (ওয়েবহুক) */

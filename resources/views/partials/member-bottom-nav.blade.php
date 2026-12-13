@@ -3,7 +3,7 @@
     @foreach ([
       ['dashboard', 'dashboard', __t('হোম')],
       ['listings.explore', 'search', __t('খুঁজুন')],
-      ['listings.create', 'add_circle', __t('দিন')],
+      ['listings.create', 'add_circle', __t('উপহার')],
       ['handovers.index', 'handshake', __t('হস্তান্তর')],
     ] as [$r, $icon, $label])
       @php
