@@ -28,7 +28,7 @@
       ['admin.homepage', 'space_dashboard', __t('হোমপেজ')],
       ['admin.branding.editor', 'palette', __t('থিম ও ব্র্যান্ডিং')],
       ['admin.site-texts', 'edit_note', __t('সাইটের লেখা')],
-      ['admin.settings.group', 'tune', __t('সাইট সেটিংস')],
+      ['admin.settings.index', 'tune', __t('সাইট সেটিংস')],
       ['admin.api-access', 'api', __t('API অ্যাক্সেস')],
       ['admin.locations', 'pin_drop', __t('লোকেশন')],
       ['admin.hubs', 'location_on', __t('সেফ হাব')],
@@ -40,7 +40,7 @@
   ];
   $active = $active ?? '';
   $isActive = fn (string $route) => $active === $route
-      || ($route === 'admin.settings.group' && str_starts_with($active, 'admin.settings'))
+      || (in_array($route, ['admin.settings.index', 'admin.settings.group'], true) && str_starts_with($active, 'admin.settings'))
       || ($route === 'admin.review.queue' && str_starts_with($active, 'admin.review'))
       || ($route === 'admin.maintenance' && (str_starts_with($active, 'admin.maintenance') || str_starts_with($active, 'admin.storage')))
       || ($route === 'admin.hubs' && str_starts_with($active, 'admin.hubs'));

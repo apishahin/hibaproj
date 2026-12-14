@@ -12,6 +12,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // v25.9 — প্রোডাকশনে faker না থাকলেও Seeder/Factory চলবে
+        \App\Support\FakerShim::register();
         //
     }
 

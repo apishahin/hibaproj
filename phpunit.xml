@@ -19,6 +19,10 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- টেস্টগুলো বাংলা UI-এর প্রত্যাশা করে (ডিফল্ট ভাষা এখন en, তাই এখানে bn) -->
+        <env name="APP_LOCALE" value="bn"/>
+        <!-- ডিফল্ট ভাষা bn-এর অভিধান ফাঁকা (key-ই লেখা); fallback bn হলে trans('ui') খালি অ্যারে ফেরায় -->
+        <env name="APP_FALLBACK_LOCALE" value="en"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

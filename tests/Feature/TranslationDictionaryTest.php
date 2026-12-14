@@ -15,9 +15,15 @@ class TranslationDictionaryTest extends TestCase
 
     public function test_no_translation_leaks_a_backslash(): void
     {
+        // v25.9.2 — trans('ui') ব্যবহারকারীর .env-এর উপর নির্ভর করে; APP_FALLBACK_LOCALE=bn
+        // থাকলে বাংলা অভিধান (খালি) ফেরে ও foreach শূন্যে চলে — তাই সরাসরি ইংরেজি ফাইলপড়া
+        // হয়, যেটাইমূল উদ্দেশ্য (ব্যাকস্ল্যাশ-ভরা এন্ট্রি খোঁজা)।
+        $arr = include lang_path('en/ui.php');
+        $this->assertIsArray($arr);
+
         $bad = [];
 
-        foreach (trans('ui') as $key => $value) {
+        foreach ($arr as $key => $value) {
             if (str_contains($value, '\\') || str_contains($key, '\\')) {
                 $bad[$key] = $value;
             }

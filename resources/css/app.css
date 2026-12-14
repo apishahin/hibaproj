@@ -187,14 +187,79 @@
     min-width: 0;
   }
 
-  /* মোবাইলে টেবিল ভেতরেই স্ক্রল করবে (পুরো পেজ নয়) */
-  main table,
-  .admin-content table {
-    min-width: 36rem;
+  /* মোবাইলে টেবিল ভেতরেই স্ক্রল করবে (পুরো পেজ নয়)।
+     min-width জোর করে দিলে টেবিল পেজ চওড়া করে দিত; বরং সেলগুলো যতটুকু দরকার
+     ততটুকু জায়গা নেবে আর overflow-x-auto কনটেইনার ভেতরেই স্ক্রল হবে। */
+  main table td,
+  main table th {
+    white-space: nowrap;
   }
+}
+
+/* ---------- দূরত্বের ব্যাজ (v25.4) ---------- */
+/* ব্যাজ হয় পুরোটা দেখা যাবে, নাহয় পুরোপুরি লুকানো — ফাঁকা/আধা-দেখা কখনো নয় */
+[data-distance-lat].hidden {
+  display: none !important;
 }
 
 /* লম্বা রেফারেন্স কোড / URL ভেঙে যাবে, উপচে পড়বে না */
 body {
   overflow-wrap: anywhere;
+}
+
+/* ---------- শেল: প্রতিটি সেকশনের একটাই কনটেইনার ----------
+   আগে কিছু সেকশনে কনটেইনারই ছিল না, ফলে গ্রিড দুই পাশে কেটে যেত।
+   এখন প্রতিটি হোম-সেকশন .shell এর ভেতরে — konsistent মার্জিন, স্ক্রলবার-সহ। */
+.shell {
+  width: 100%;
+  max-width: 80rem;              /* 1280px */
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) { .shell { padding-inline: 1.5rem; } }
+@media (min-width: 1024px) { .shell { padding-inline: 2rem; } }
+
+/* বড় স্ক্রিনে কনটেইনার একটু চওড়া — ডিজাইন আরও “প্রফেশনাল” দেখায় */
+@media (min-width: 1536px) { .shell { max-width: 88rem; } }
+
+/* কার্ডের ছবি: স্থির অনুপাত, নিচে বাড়তি ফাঁকা জায়গা নেই */
+.gift-media { aspect-ratio: 4 / 3; overflow: hidden; }
+/* শুধু ছবি/প্লেসহোল্ডারই পুরো বাক্স নেবে — ব্যাজগুলো নয় (নাহলে ব্যাজ দৈত্যাকার বৃত্ত হয়ে যায়) */
+.gift-media > img,
+.gift-media > [role="img"] { width: 100%; height: 100%; object-fit: cover; }
+
+/* v22 — ক্লিকের সাথে সাথে উপরের পাতলা প্রগ্রেস-বার (সাদা পাতা ঝলকায় না) */
+#hiba-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0;
+  z-index: 90;
+  opacity: 0;
+  background: var(--hiba-primary, #005846);
+  box-shadow: 0 0 8px rgba(0, 88, 70, 0.35);
+  border-radius: 0 3px 3px 0;
+  pointer-events: none;
+}
+
+/* v22 — ধীর সংযোগে লিংক দেখতে পাওয়া মাত্র প্রিফেচ শুরু */
+@media (prefers-reduced-motion: reduce) {
+  #hiba-progress { transition: none !important; }
+}
+
+/* v22 — ছবি লোড হওয়ার সময় ফাঁকা জায়গা আটকাতে */
+img[loading="lazy"] { background-color: rgba(0, 0, 0, 0.03); }
+
+/* v25.2 — মোবাইলে চ্যাট ডক নিচের নেভের ঠিক উপরে (আগে নেভ ঢেকে দিত)।
+   Tailwind-এর random-value ক্লাস নিশ্চিতভাবে তৈরি না হলে এই নিয়মই ভরসা। */
+#hiba-chat-dock {
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 11rem);
+}
+@media (min-width: 640px) {
+  #hiba-chat-dock {
+    bottom: 1.5rem;
+    max-height: 80vh;
+  }
 }

@@ -280,7 +280,7 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::post('/site-texts/purge', [\App\Http\Controllers\Admin\TextController::class, 'purge'])->name('site-texts.purge');
 
     /* ---- সেটিংস (অ্যাডমিন) ---- */
-    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.group');
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 
     /* ---- উপহার পর্যালোচনা: যাচাই / সংশোধন / অনুমোদন (অ্যাডমিন + মোডারেটর) ---- */
     Route::get('/review', [ListingReviewController::class, 'queue'])->name('review.queue');
