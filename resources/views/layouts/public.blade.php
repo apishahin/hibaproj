@@ -38,6 +38,7 @@
   @endunless
 
   @include('partials.request-modal')
+  @include('partials.guest-auth')
   @include('partials.public-bottom-nav')
   @stack('scripts')
   @include('partials.chat-dock')

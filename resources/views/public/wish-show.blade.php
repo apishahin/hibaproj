@@ -54,7 +54,7 @@
     @else
       <div class="bg-surface-container-low border border-outline-variant rounded-xl p-6 flex flex-wrap items-center justify-between gap-3">
         <p class="font-body text-body-md text-on-surface">{{ __t('সহায়তার প্রস্তাব পাঠাতে লগইন করুন।') }}</p>
-        <a href="{{ route('login') }}" class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
+        <a href="{{ route('login') }}" data-guest-open="" class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
           <span class="material-symbols-outlined">login</span> {{ __t('প্রবেশ করুন') }}
         </a>
       </div>

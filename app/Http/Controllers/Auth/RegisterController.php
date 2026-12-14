@@ -42,6 +42,15 @@ class RegisterController extends Controller
 
         $result = $this->otp->issue($data['phone'], 'register', (string) setting('otp.channel', 'sms'));
 
+        // v25.8 — পপআপ থেকে কোড চাইলে JSON
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $result['message'],
+                'demo_code' => $result['code'] ?? null,
+            ]);
+        }
+
         return back()
             ->withInput()
             ->with('status', $result['message'])
@@ -91,6 +100,18 @@ class RegisterController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        // v25.8 — পপআপ/শীট থেকে নিবন্ধন হলে JSON ফেরত (পাতা বদলাবে না)
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'user' => ['name' => $user->name],
+                'redirect' => route('onboarding.show'),
+                'onboarded' => false,
+                'csrf' => csrf_token(),
+                'message' => __t('স্বাগতম! আপনার অ্যাকাউন্ট তৈরি হয়েছে।'),
+            ]);
+        }
 
         return redirect()->route('onboarding.show');
     }

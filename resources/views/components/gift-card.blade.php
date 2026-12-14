@@ -139,7 +139,11 @@
             </form>
           @endif
         @else
-          <a href="{{ route('login') }}"
+          {{-- v25.8 — অতিথি: লগইন পাতায় নয়, পপআপ খুলবে; লগইনের পরে এই কার্ডেই অনুরোধ চলবে --}}
+          <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
+             data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
+             data-guest-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}"
+             data-guest-area="{{ rawurlencode($distName) }}"
              class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover">
             <span class="material-symbols-outlined text-[15px] shrink-0">pan_tool_alt</span><span class="truncate">{{ __t('অনুরোধ') }}</span>
           </a>
@@ -163,7 +167,7 @@
           </button>
         </form>
       @else
-        <a href="{{ route('login') }}" title="{{ __t('দোয়া পাঠান') }}"
+        <a href="{{ route('login') }}" title="{{ __t('দোয়া পাঠান') }}" data-guest-open="thanks" data-guest-listing="{{ $listing->slug }}"
            class="shrink-0 inline-flex items-center justify-center rounded-lg border border-outline-variant w-9 sm:w-auto px-0 sm:px-2 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
           <span class="material-symbols-outlined text-[15px]">volunteer_activism</span>
         </a>

@@ -141,7 +141,11 @@
                 </span>
               @endif
             @else
-              <a href="{{ route('login') }}"
+              {{-- v25.8 — অতিথি: লগইন পাতায় নয়, পপআপ --}}
+              <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
+                 data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
+                 data-guest-giver="{{ rawurlencode(content_t($listing->donor->name ?? '', __t('প্রতিবেশী'))) }}"
+                 data-guest-area="{{ rawurlencode($listing->district->name_bn ?? '') }}"
                  class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md">
                 <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
               </a>
@@ -157,7 +161,8 @@
                 </button>
               </form>
             @else
-              <a href="{{ route('login') }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 font-label text-label-md text-on-surface-variant">
+              <a href="{{ route('login') }}" data-guest-open="thanks" data-guest-listing="{{ $listing->slug }}"
+                 class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 font-label text-label-md text-on-surface-variant">
                 <span class="material-symbols-outlined text-[18px]">volunteer_activism</span> {{ __t('দোয়া') }}
               </a>
             @endauth
@@ -177,7 +182,11 @@
               </a>
             @endif
           @else
-            <a href="{{ route('login') }}" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
+            <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
+               data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
+               data-guest-giver="{{ rawurlencode(content_t($listing->donor->name ?? '', __t('প্রতিবেশী'))) }}"
+               data-guest-area="{{ rawurlencode($listing->district->name_bn ?? '') }}"
+               class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
               <span class="material-symbols-outlined">login</span> {{ __t('যোগাযোগের অনুরোধ পাঠান') }}
             </a>
             <p class="font-body text-body-sm text-on-surface-variant text-center">{{ __t('যোগাযোগের অনুরোধ পাঠাতে লগইন প্রয়োজন — আপনার ফোন নম্বর গোপন থাকবে।') }}</p>

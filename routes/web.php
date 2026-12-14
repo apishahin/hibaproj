@@ -83,6 +83,8 @@ Route::post('/volunteer/apply', [VolunteerController::class, 'store'])->name('vo
 */
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
+    // v25.8 — গেস্ট পপআপ থেকে লগইন (JSON, পেজ রিলোড নয়)
+    Route::post('/login/quick', [\App\Http\Controllers\Auth\QuickLoginController::class, 'store'])->name('login.quick');
     Route::post('/login', [LoginController::class, 'store'])->name('login.store');
     Route::get('/login/otp', [OtpLoginController::class, 'show'])->name('otp.form');
     Route::post('/login/otp', [OtpLoginController::class, 'send'])->name('otp.send');
