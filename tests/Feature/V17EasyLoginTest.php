@@ -42,6 +42,29 @@ class V17EasyLoginTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_otp_send_and_verify_support_inline_json_flow(): void
+    {
+        $user = User::factory()->create([
+            'phone' => '01712121212',
+            'status' => 'active',
+            'onboarding_completed' => true,
+        ]);
+
+        $sent = $this->postJson('/login/otp', ['phone' => $user->phone])
+            ->assertOk()
+            ->assertJson(['ok' => true, 'phone' => $user->phone]);
+
+        $code = $sent->json('demo_code');
+        $this->assertNotEmpty($code, 'ডেমো মোডে AJAX response-এ পরীক্ষা করার OTP থাকবে');
+
+        $this->postJson('/login/otp/verify', ['phone' => $user->phone, 'code' => $code])
+            ->assertOk()
+            ->assertJson(['ok' => true, 'onboarded' => true])
+            ->assertJsonStructure(['user' => ['name'], 'redirect', 'csrf', 'message']);
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_existing_user_still_logs_in_with_otp(): void
     {
         $user = User::factory()->create(['phone' => '01711111111', 'status' => 'active']);
@@ -144,6 +167,18 @@ class V17EasyLoginTest extends TestCase
             ->assertSee('data-photo-input', false)
             ->assertSee('id="photo-preview"', false)
             ->assertSee('হোমপেজ');
+    }
+
+    public function test_member_bottom_nav_home_link_goes_to_public_home(): void
+    {
+        $user = User::factory()->create(['status' => 'active', 'onboarding_completed' => true]);
+        $html = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('class="relative z-40 bg-surface-container-lowest border-b border-outline-variant shadow-sm lg:sticky lg:top-0" data-component-id="member-header"', $html);
+        $this->assertSame(1, preg_match('/<nav[^>]+aria-label="সদস্য নেভিগেশন"[^>]*>(.*?)<\\/nav>/s', $html, $matches));
+        $this->assertStringContainsString('href="' . route('home') . '"', $matches[1]);
+        $this->assertStringNotContainsString('href="' . route('dashboard') . '"', $matches[1]);
+        $this->assertStringContainsString('data-mobile-user-menu-toggle', $matches[1]);
     }
 
     public function test_dashboard_has_link_back_to_home(): void

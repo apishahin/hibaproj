@@ -24,7 +24,6 @@
     $pwaImage = (string) setting('pwa.prompt_image');
     $pwaImageUrl = $pwaImage ? (str_starts_with($pwaImage, 'http') ? $pwaImage : \App\Support\Media::url($pwaImage)) : null;
     $pwaAccept = (string) setting('pwa.prompt_accept') ?: __t('এখনই বসান');
-    $pwaLater = (string) setting('pwa.prompt_later') ?: __t('পরে');
     $pwaSnooze = max(1, (int) setting('pwa.prompt_snooze_days', 14));
     $pwaDelay = max(0, (int) setting('pwa.prompt_delay', 3));
     $pwaPages = (string) setting('pwa.prompt_pages', 'all');
@@ -77,11 +76,6 @@
                   class="inline-flex items-center gap-1.5 bg-primary text-on-primary px-3 py-2 font-label text-label-md"
                   style="border-radius: {{ max(6, (int) ($pwaRadius / 2)) }}px;">
             <span class="material-symbols-outlined text-[16px]">install_mobile</span> {{ $pwaAccept }}
-          </button>
-          <button type="button" data-install-dismiss
-                  class="inline-flex items-center gap-1.5 border border-outline-variant px-3 py-2 font-label text-label-md opacity-80"
-                  style="border-radius: {{ max(6, (int) ($pwaRadius / 2)) }}px;">
-            {{ $pwaLater }}
           </button>
         </div>
       </div>

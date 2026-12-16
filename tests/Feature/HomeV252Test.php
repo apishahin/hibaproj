@@ -125,7 +125,7 @@ class HomeV252Test extends TestCase
 
     public function test_mobile_header_hides_profile_messages_and_language_icons(): void
     {
-        $html = $this->actingAs(User::factory()->create())->get('/')->assertOk()->getContent();
+        $html = $this->actingAs(User::factory()->create())->get('/?locale=en')->assertOk()->getContent();
 
         // আইকনগুলো ডেস্কটপের জন্যই — মোবাইলে নিচের নেভ/ড্রয়ারে থাকে
         $this->assertMatchesRegularExpression(
@@ -133,7 +133,9 @@ class HomeV252Test extends TestCase
             $html,
             'হেডারের বার্তা আইকন শুধু বড় পর্দায় দেখাবে'
         );
-        $this->assertStringContainsString('id="hiba-mobile-messages-btn"', $html, 'মোবাইল নেভে বার্তা বাটন থাকতে হবে');
+        $this->assertStringNotContainsString('id="hiba-mobile-messages-btn"', $html, 'ভাসমান চ্যাট বাটন থাকায় নিচের নেভে বার্তা অপশন দরকার নেই');
+        $this->assertStringContainsString('aria-label="Open chat"', $html, 'ভাসমান চ্যাট বাটন থাকতে হবে');
+        $this->assertStringContainsString('>Me</span>', $html, 'ইংরেজি account label যেন এক অক্ষরের দাগের মতো না দেখায়');
     }
 
     public function test_chat_dock_sits_above_mobile_bottom_nav(): void

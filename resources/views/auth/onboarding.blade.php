@@ -20,14 +20,7 @@
 
       <form method="POST" action="{{ route('onboarding.store') }}" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
         @csrf
-        <x-form.field name="division_id" label="{{ __t('বিভাগ') }}" type="select" required>
-          <option value="">{{ __t('নির্বাচন করুন') }}</option>
-          @foreach ($divisions as $d)<option value="{{ $d->id }}" @selected(old('division_id') == $d->id)>{{ place($d) }}</option>@endforeach
-        </x-form.field>
-        <x-form.field name="district_id" label="{{ __t('জেলা') }}" type="select" required>
-          <option value="">{{ __t('নির্বাচন করুন') }}</option>
-          @foreach (\App\Models\District::orderBy('name_bn')->get() as $d)<option value="{{ $d->id }}" @selected(old('district_id') == $d->id)>{{ place($d) }}</option>@endforeach
-        </x-form.field>
+        <x-location-cascade :value="auth()->user()" :required="true" />
 
         <fieldset class="space-y-2">
           <legend class="font-label text-label-md text-on-surface">{{ __t('আপনি কী করতে চান?') }} <span class="text-error">*</span></legend>

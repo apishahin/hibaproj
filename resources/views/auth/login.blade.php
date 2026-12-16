@@ -1,6 +1,15 @@
 @extends('layouts.public')
 
 @section('content')
+  @php
+    $configuredGoogle = setting_bool('auth.google') && filled(setting('auth.google_client_id'));
+    $otpOnly = setting_bool('auth.otp_only');
+    $googleOnly = setting_bool('auth.google_only') && $configuredGoogle;
+    $showPassword = setting_bool('auth.password', true) && ! $otpOnly && ! $googleOnly;
+    $showGoogle = $configuredGoogle;
+    $showOtp = setting_bool('auth.otp', true) && ! $googleOnly;
+  @endphp
+
   <div class="py-10">
     <div class="max-w-lg mx-auto px-4 sm:px-6 space-y-6">
       <div class="bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden">
@@ -16,8 +25,7 @@
           </div>
         </div>
 
-        <form method="POST" action="{{ route('login.store') }}" class="p-6 space-y-5">
-          @csrf
+        <div class="p-6 space-y-5">
           @if ($errors->any())
             <div class="bg-error-container/30 border border-error/40 rounded-xl p-4 flex gap-2" role="alert">
               <span class="material-symbols-outlined text-error text-[20px]">lock_clock</span>
@@ -27,64 +35,52 @@
             </div>
           @endif
 
-          @php
-            $showPassword = setting_bool('auth.password', true) && ! setting_bool('auth.otp_only');
-            $showOtp = setting_bool('auth.otp', true);
-            $showGoogle = setting_bool('auth.google') && filled(setting('auth.google_client_id'));
-            $googleOnly = setting_bool('auth.google_only');
-          @endphp
-
           @unless ($showPassword)
             <p class="font-body text-body-sm text-on-surface-variant rounded-xl bg-surface-container px-4 py-3">
-              {{ __t('পাসওয়ার্ড লগইন') }} {{ $googleOnly ? 'Google দিয়ে' : 'মোবাইল OTP দিয়ে' }} {{ __t('বন্ধ রাখা হয়েছে — নিচের অপশন ব্যবহার করুন।') }}
+              {{ __t('পাসওয়ার্ড লগইন বন্ধ রাখা হয়েছে — নিচের অপশন ব্যবহার করুন।') }}
             </p>
           @endunless
 
           @if ($showPassword)
-          <div class="space-y-1.5">
-            <label for="identifier" class="block font-label text-label-md text-on-surface">{{ __t('মোবাইল নম্বর বা ইমেইল') }}</label>
-            <input id="identifier" name="identifier" type="text" autocomplete="username" value="{{ old('identifier') }}"
-                   placeholder="017XXXXXXXX বা name@example.com"
-                   class="w-full rounded-xl border @error('identifier') border-error @else border-outline-variant @enderror bg-surface px-4 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20">
-          </div>
+            <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
+              @csrf
+              <div class="space-y-1.5">
+                <label for="identifier" class="block font-label text-label-md text-on-surface">{{ __t('মোবাইল নম্বর বা ইমেইল') }}</label>
+                <input id="identifier" name="identifier" type="text" autocomplete="username" value="{{ old('identifier') }}"
+                       placeholder="017XXXXXXXX বা name@example.com"
+                       class="w-full rounded-xl border @error('identifier') border-error @else border-outline-variant @enderror bg-surface px-4 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </div>
 
-          <div class="space-y-1.5">
-            <label for="password" class="block font-label text-label-md text-on-surface">{{ __t('পাসওয়ার্ড') }}</label>
-            <div class="relative">
-              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="{{ __t('আপনার পাসওয়ার্ড লিখুন') }}"
-                     class="w-full rounded-xl border @error('password') border-error @else border-outline-variant @enderror bg-surface pl-4 pr-11 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20">
-              <button type="button" data-toggle-pw="password" aria-label="{{ __t('পাসওয়ার্ড দেখুন বা লুকান') }}"
-                      class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container">
-                <span class="material-symbols-outlined">visibility</span>
-              </button>
-            </div>
-          </div>
+              <div class="space-y-1.5">
+                <label for="password" class="block font-label text-label-md text-on-surface">{{ __t('পাসওয়ার্ড') }}</label>
+                <div class="relative">
+                  <input id="password" name="password" type="password" autocomplete="current-password" placeholder="{{ __t('আপনার পাসওয়ার্ড লিখুন') }}"
+                         class="w-full rounded-xl border @error('password') border-error @else border-outline-variant @enderror bg-surface pl-4 pr-11 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20">
+                  <button type="button" data-toggle-pw="password" aria-label="{{ __t('পাসওয়ার্ড দেখুন বা লুকান') }}"
+                          class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                </div>
+              </div>
 
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <input id="remember" name="remember" type="checkbox" value="1" class="w-4 h-4 rounded border-outline text-primary focus:ring-primary">
-              <label for="remember" class="font-body text-body-sm text-on-surface">{{ __t('মনে রাখুন') }}</label>
-            </div>
-            <a href="{{ route('password.request') }}" class="font-label text-label-md text-primary hover:underline">{{ __t('পাসওয়ার্ড ভুলে গেছেন?') }}</a>
-          </div>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <input id="remember" name="remember" type="checkbox" value="1" class="w-4 h-4 rounded border-outline text-primary focus:ring-primary">
+                  <label for="remember" class="font-body text-body-sm text-on-surface">{{ __t('মনে রাখুন') }}</label>
+                </div>
+                <a href="{{ route('password.request') }}" class="font-label text-label-md text-primary hover:underline">{{ __t('পাসওয়ার্ড ভুলে গেছেন?') }}</a>
+              </div>
 
-          <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-3 font-label text-label-lg shadow-sm">{{ __t('লগইন করুন') }}</button>
+              <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-3 font-label text-label-lg shadow-sm">{{ __t('লগইন করুন') }}</button>
+            </form>
           @endif
 
-          @if ($showOtp || $showGoogle)
-          <div class="relative flex items-center py-1">
-            <div class="flex-grow border-t border-outline-variant"></div>
-            <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">{{ __t('অথবা') }}</span>
-            <div class="flex-grow border-t border-outline-variant"></div>
-          </div>
-          @endif
-
-          @if ($showOtp)
-            <a href="{{ route('otp.form') }}"
-               class="w-full inline-flex items-center justify-center gap-2 bg-secondary-container/40 hover:bg-secondary-container/70 border border-secondary/30 text-on-surface rounded-xl py-2.5 font-label text-label-lg">
-              <span class="material-symbols-outlined text-secondary">smartphone</span>
-              <span>{{ __t('মোবাইল নম্বর + OTP দিয়ে লগইন') }}</span>
-            </a>
+          @if ($showPassword && ($showGoogle || $showOtp))
+            <div class="relative flex items-center py-1">
+              <div class="flex-grow border-t border-outline-variant"></div>
+              <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">{{ __t('অথবা') }}</span>
+              <div class="flex-grow border-t border-outline-variant"></div>
+            </div>
           @endif
 
           @if ($showGoogle)
@@ -100,12 +96,54 @@
             </a>
           @endif
 
-          @if ($showOtp || $showGoogle)
-          <div class="relative flex items-center py-1">
-            <div class="flex-grow border-t border-outline-variant"></div>
-            <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">{{ __t('অথবা') }}</span>
-            <div class="flex-grow border-t border-outline-variant"></div>
-          </div>
+          @if ($showGoogle && $showOtp)
+            <div class="relative flex items-center py-1">
+              <div class="flex-grow border-t border-outline-variant"></div>
+              <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">{{ __t('অথবা') }}</span>
+              <div class="flex-grow border-t border-outline-variant"></div>
+            </div>
+          @endif
+
+          @if ($showOtp)
+            <div data-otp-flow class="space-y-3">
+              <form data-otp-send-form method="POST" action="{{ route('otp.send') }}" class="space-y-3">
+                @csrf
+                <div class="space-y-1.5">
+                  <label for="otpPhone" class="block font-label text-label-md text-on-surface">{{ __t('মোবাইল নম্বর দিয়ে OTP লগইন') }}</label>
+                  <input id="otpPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="{{ old('phone') }}"
+                         placeholder="01712345678" required
+                         class="w-full rounded-xl border @error('phone') border-error @else border-outline-variant @enderror bg-surface px-4 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20">
+                </div>
+                @error('phone')<p class="font-body text-body-sm text-error" role="alert">{{ $message }}</p>@enderror
+                <p data-otp-send-error class="hidden font-body text-body-sm text-error" role="alert"></p>
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-secondary-container/40 hover:bg-secondary-container/70 border border-secondary/30 text-on-surface rounded-xl py-2.5 font-label text-label-lg">
+                  <span class="material-symbols-outlined text-secondary">sms</span>
+                  <span>{{ __t('OTP কোড পাঠান') }}</span>
+                </button>
+              </form>
+
+              <form data-otp-verify-form method="POST" action="{{ route('otp.verify') }}" class="hidden space-y-3">
+                @csrf
+                <input type="hidden" name="phone">
+                <div data-otp-message class="hidden rounded-xl bg-primary-container/50 border border-primary/20 px-3 py-2 font-body text-body-sm text-on-surface" role="status"></div>
+                <div class="space-y-1.5">
+                  <label for="otpVerifyCode" class="block font-label text-label-md text-on-surface">{{ __t('মোবাইলে আসা OTP কোড') }}</label>
+                  <input id="otpVerifyCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required
+                         class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20">
+                </div>
+                <p data-otp-verify-error class="hidden font-body text-body-sm text-error" role="alert"></p>
+                <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-2.5 font-label text-label-lg">{{ __t('কোড যাচাই করে লগইন') }}</button>
+                <button type="button" data-otp-change-phone class="w-full font-label text-label-sm text-primary hover:underline">{{ __t('নম্বর পরিবর্তন বা আবার কোড পাঠান') }}</button>
+              </form>
+            </div>
+          @endif
+
+          @if ($showPassword || $showGoogle || $showOtp)
+            <div class="relative flex items-center py-1">
+              <div class="flex-grow border-t border-outline-variant"></div>
+              <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">{{ __t('অথবা') }}</span>
+              <div class="flex-grow border-t border-outline-variant"></div>
+            </div>
           @endif
 
           <a href="{{ route('listings.explore') }}" class="w-full inline-flex items-center justify-center gap-2 bg-surface-container hover:bg-surface-container-high border border-outline-variant text-on-surface rounded-xl py-2.5 font-label text-label-lg">
@@ -116,7 +154,7 @@
           <p class="font-body text-body-sm text-on-surface-variant text-center pt-1">
             {{ __t('ডেমো অ্যাকাউন্ট:') }} <span class="font-label text-on-surface">admin@hiba.test</span> / <span class="font-label text-on-surface">password</span>
           </p>
-        </form>
+        </div>
       </div>
     </div>
   </div>

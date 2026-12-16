@@ -6,6 +6,7 @@ use App\Models\District;
 use App\Models\Division;
 use App\Models\Upazila;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OnboardingController extends Controller
 {
@@ -26,8 +27,9 @@ class OnboardingController extends Controller
     {
         $data = $request->validate([
             'division_id' => ['required', 'exists:divisions,id'],
-            'district_id' => ['required', 'exists:districts,id'],
-            'upazila_id' => ['nullable', 'exists:upazilas,id'],
+            'district_id' => ['required', Rule::exists('districts', 'id')->where('division_id', $request->input('division_id'))],
+            'upazila_id' => ['nullable', Rule::exists('upazilas', 'id')->where('district_id', $request->input('district_id'))],
+            'union_id' => ['nullable', Rule::exists('unions', 'id')->where('upazila_id', $request->input('upazila_id'))],
             'preferred_intent' => ['required', 'in:give,receive,both'],
             'accept_charter' => ['accepted'],
         ], [
@@ -38,6 +40,7 @@ class OnboardingController extends Controller
             'division_id' => $data['division_id'],
             'district_id' => $data['district_id'],
             'upazila_id' => $data['upazila_id'] ?? null,
+            'union_id' => $data['union_id'] ?? null,
             'preferred_intent' => $data['preferred_intent'],
             'onboarding_completed' => true,
             'onboarding_completed_at' => now(),

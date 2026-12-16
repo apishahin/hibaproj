@@ -55,6 +55,67 @@ class GuestAuthSheetV258Test extends TestCase
         $this->actingAs($member)->get('/?locale=bn')->assertOk()->assertDontSee('data-guest-sheet', false);
     }
 
+    public function test_guest_popup_shows_google_then_direct_otp_phone_form(): void
+    {
+        Settings::put('auth.google', '1', 'auth');
+        Settings::put('auth.google_client_id', 'abc.apps.googleusercontent.com', 'auth');
+        Settings::put('auth.otp', '1', 'auth');
+        Settings::put('auth.otp_only', '1', 'auth');
+
+        $html = $this->get('/?locale=bn')->assertOk()->getContent();
+        $google = strpos($html, 'Google দিয়ে লগইন');
+        $otp = strpos($html, 'মোবাইল নম্বর দিয়ে OTP লগইন');
+
+        $this->assertNotFalse($google);
+        $this->assertNotFalse($otp);
+        $this->assertLessThan($otp, $google, 'পপআপে Google অপশন OTP ফর্মের আগে থাকবে');
+        $this->assertStringContainsString('data-guest-otp-form', $html);
+        $this->assertStringContainsString('data-otp-verify-form', $html);
+        $this->assertStringContainsString('bottom-[calc(4rem_+_env(safe-area-inset-bottom))]', $html);
+        $this->assertStringContainsString('class="relative z-40 bg-surface-container-lowest border-b border-outline-variant shadow-sm lg:sticky lg:top-0" data-component-id="public-header"', $html);
+        $this->assertStringNotContainsString('data-guest-tab="login"', $html);
+        $this->assertStringNotContainsString('data-guest-tab="register"', $html);
+    }
+
+    public function test_password_login_and_registration_enable_popup_tabs(): void
+    {
+        Settings::put('auth.password', '1', 'auth');
+        Settings::put('auth.allow_register', '1', 'auth');
+
+        $html = $this->get('/?locale=bn')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-guest-tab="login"', $html);
+        $this->assertStringContainsString('data-guest-tab="register"', $html);
+    }
+
+    public function test_authenticated_mobile_user_icon_opens_the_account_menu(): void
+    {
+        $member = User::factory()->create(['status' => 'active']);
+        $html = $this->actingAs($member)->get('/?locale=bn')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mobile-user-menu-toggle', $html);
+        $this->assertStringContainsString('data-mobile-user-menu', $html);
+        $this->assertStringContainsString(route('messages.index'), $html);
+        $this->assertStringContainsString(route('logout'), $html);
+        $this->assertStringNotContainsString('href="' . route('admin.dashboard') . '"', $html);
+    }
+
+    public function test_admin_panel_is_listed_once_for_admin_in_account_menus(): void
+    {
+        $admin = User::factory()->create(['status' => 'active']);
+        $admin->assignRole('super-admin');
+        $html = $this->actingAs($admin)->get('/?locale=bn')->assertOk()->getContent();
+
+        $dom = new \DOMDocument();
+        @$dom->loadHTML($html);
+        $xpath = new \DOMXPath($dom);
+        $menu = $xpath->query('//*[@id="hiba-mobile-user-menu"]')->item(0);
+        $this->assertNotNull($menu);
+        $links = $xpath->query('.//a[@href="' . route('admin.dashboard') . '"]', $menu);
+
+        $this->assertSame(1, $links->length, 'মোবাইল account menu-তে Admin panel link একবারই থাকবে');
+    }
+
     public function test_guest_request_button_opens_the_popup_instead_of_a_plain_login_link(): void
     {
         $gift = $this->publishedGift();
@@ -80,12 +141,14 @@ class GuestAuthSheetV258Test extends TestCase
         $this->assertStringContainsString('guest-sheet', $js);
     }
 
-    public function test_quick_login_returns_json_and_logs_the_user_in(): void
+    public function test_quick_login_returns_admin_selected_destination_and_logs_the_user_in(): void
     {
+        Settings::put('auth.after_login', 'home', 'auth');
         $member = User::factory()->create([
             'email' => 'member@example.test',
             'password' => bcrypt('password'),
             'status' => 'active',
+            'onboarding_completed' => true,
         ]);
 
         $res = $this->postJson(route('login.quick'), [
@@ -94,7 +157,7 @@ class GuestAuthSheetV258Test extends TestCase
         ]);
 
         $res->assertOk()
-            ->assertJson(['ok' => true])
+            ->assertJson(['ok' => true, 'redirect' => route('home'), 'onboarded' => true])
             ->assertJsonStructure(['ok', 'user', 'redirect', 'onboarded', 'csrf']);
 
         $this->assertAuthenticatedAs($member);

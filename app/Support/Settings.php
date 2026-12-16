@@ -100,7 +100,6 @@ class Settings
         'pwa.prompt_body_bn' => 'হোম স্ক্রিনে যোগ করলে দ্রুত খোলে — ইন্টারনেট দুর্বল হলেও কাজ করে।',
         'pwa.prompt_body_en' => 'Add it to your home screen for faster opening — it still works on a weak connection.',
         'pwa.prompt_accept' => '',
-        'pwa.prompt_later' => '',
         'pwa.prompt_snooze_days' => '14',
         'pwa.prompt_pages' => 'all',
         'pwa.prompt_delay' => '3',

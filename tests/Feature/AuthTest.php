@@ -105,4 +105,34 @@ class AuthTest extends TestCase
 
         $this->assertTrue($user->fresh()->onboarding_completed);
     }
+
+    public function test_onboarding_renders_four_level_location_cascade(): void
+    {
+        $user = User::factory()->create(['onboarding_completed' => false]);
+
+        $html = $this->actingAs($user)->get('/welcome')->assertOk()->getContent();
+        foreach (['name="division_id"', 'name="district_id"', 'name="upazila_id"', 'name="union_id"', 'আমার এলাকা শনাক্ত করুন'] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+    }
+
+    public function test_onboarding_persists_selected_upazila_and_union(): void
+    {
+        $district = \App\Models\District::whereHas('upazilas.unions')->firstOrFail();
+        $upazila = \App\Models\Upazila::where('district_id', $district->id)->whereHas('unions')->firstOrFail();
+        $union = \App\Models\Union::where('upazila_id', $upazila->id)->firstOrFail();
+        $user = User::factory()->create(['onboarding_completed' => false]);
+
+        $this->actingAs($user)->post('/welcome', [
+            'division_id' => $district->division_id,
+            'district_id' => $district->id,
+            'upazila_id' => $upazila->id,
+            'union_id' => $union->id,
+            'preferred_intent' => 'both',
+            'accept_charter' => '1',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertSame($upazila->id, $user->fresh()->upazila_id);
+        $this->assertSame($union->id, $user->fresh()->union_id);
+    }
 }

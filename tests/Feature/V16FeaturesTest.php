@@ -290,13 +290,15 @@ class V16FeaturesTest extends TestCase
             ->assertRedirect();
     }
 
-    public function test_otp_only_login_redirects_away_from_password_form(): void
+    public function test_otp_only_login_shows_phone_form_directly_on_login_page(): void
     {
         \App\Support\Settings::put('auth.otp_only', '1', 'auth');
 
-        $this->get('/login')->assertRedirect(route('otp.form'));
-
-        \App\Support\Settings::put('auth.otp_only', '0', 'auth');
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('name="phone"', false)
+            ->assertSee('OTP কোড পাঠান')
+            ->assertDontSee('id="password"', false);
     }
 
     public function test_login_page_hides_google_button_until_client_id_is_set(): void
@@ -308,6 +310,24 @@ class V16FeaturesTest extends TestCase
 
         \App\Support\Settings::put('auth.google_client_id', 'abc.apps.googleusercontent.com', 'auth');
         $this->get('/login')->assertOk()->assertSee('Google দিয়ে লগইন');
+    }
+
+    public function test_google_option_precedes_direct_otp_form_when_both_are_enabled(): void
+    {
+        \App\Support\Settings::put('auth.google', '1', 'auth');
+        \App\Support\Settings::put('auth.google_client_id', 'abc.apps.googleusercontent.com', 'auth');
+        \App\Support\Settings::put('auth.otp', '1', 'auth');
+        \App\Support\Settings::put('auth.otp_only', '0', 'auth');
+
+        $html = $this->get('/login')->assertOk()->getContent();
+        $google = strpos($html, 'Google দিয়ে লগইন');
+        $otp = strpos($html, 'মোবাইল নম্বর দিয়ে OTP লগইন');
+
+        $this->assertNotFalse($google);
+        $this->assertNotFalse($otp);
+        $this->assertLessThan($otp, $google, 'Google অপশনটি সরাসরি OTP ফর্মের আগে থাকবে');
+        $this->assertStringContainsString(route('otp.send'), $html);
+        $this->assertStringContainsString('data-otp-verify-form', $html);
     }
 
     public function test_google_login_is_disabled_when_admin_turns_it_off(): void

@@ -22,6 +22,24 @@ closeBtn?.addEventListener('click', () => setDrawer(false));
 backdrop?.addEventListener('click', () => setDrawer(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
 
+/* ---------- মোবাইল অ্যাকাউন্ট মেনু ---------- */
+const mobileUserMenu = document.querySelector('[data-mobile-user-menu]');
+const mobileUserMenuToggle = document.querySelector('[data-mobile-user-menu-toggle]');
+function setMobileUserMenu(open) {
+  if (!mobileUserMenu) return;
+  mobileUserMenu.classList.toggle('hidden', !open);
+  mobileUserMenu.setAttribute('aria-hidden', String(!open));
+  mobileUserMenuToggle?.setAttribute('aria-expanded', String(open));
+  document.documentElement.classList.toggle('overflow-hidden', open);
+}
+mobileUserMenuToggle?.addEventListener('click', () => setMobileUserMenu(true));
+mobileUserMenu?.addEventListener('click', (e) => {
+  if (e.target.closest('[data-mobile-user-menu-close]')) setMobileUserMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && mobileUserMenu && !mobileUserMenu.classList.contains('hidden')) setMobileUserMenu(false);
+});
+
 /* ---------- পাসওয়ার্ড দেখা/লুকানো ---------- */
 document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
   btn.addEventListener('click', () => {

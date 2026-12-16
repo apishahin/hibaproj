@@ -6,10 +6,10 @@
 --}}
 @guest
 @php
-  $qlPassword = setting_bool('auth.password', true) && ! setting_bool('auth.otp_only');
-  $qlOtp = setting_bool('auth.otp', true);
+  $qlPassword = setting_bool('auth.password', true) && ! setting_bool('auth.otp_only') && ! setting_bool('auth.google_only');
+  $qlOtp = setting_bool('auth.otp', true) && ! setting_bool('auth.google_only');
   $qlGoogle = setting_bool('auth.google') && filled(setting('auth.google_client_id'));
-  $qlRegister = setting_bool('auth.allow_register', true);
+  $qlRegister = $qlPassword && setting_bool('auth.allow_register', true);
 @endphp
 <div id="guestAuthSheet" class="fixed inset-0 z-[70] hidden" data-guest-sheet
      aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="guestAuthTitle">
@@ -17,7 +17,7 @@
   <div class="absolute inset-0 bg-inverse-surface/55 backdrop-blur-sm" data-guest-close></div>
 
   {{-- শীট — মোবাইলে নিচ থেকে, বড় স্ক্রিনে মাঝখানে --}}
-  <div class="absolute inset-x-0 bottom-0 sm:inset-0 sm:flex sm:items-center sm:justify-center">
+  <div class="absolute inset-x-0 bottom-[calc(4rem_+_env(safe-area-inset-bottom))] sm:top-0 sm:bottom-16 sm:flex sm:items-center sm:justify-center lg:inset-0">
     <div data-guest-panel tabindex="-1"
          class="relative w-full sm:max-w-md bg-surface-container-lowest rounded-t-3xl sm:rounded-2xl shadow-2xl
                 max-h-[88dvh] sm:max-h-[90dvh] overflow-y-auto overscroll-contain
@@ -38,15 +38,15 @@
         <p data-guest-reason class="font-body text-body-sm text-on-surface-variant">{{ __t('লগইন করলেই কাজটা সাথে সাথে হয়ে যাবে — পাতায় ফিরে আসতে হবে না।') }}</p>
       </div>
 
-      {{-- লগইন / নিবন্ধন ট্যাব --}}
-      <div class="grid grid-cols-2 gap-1.5 bg-surface-container p-1 rounded-xl" role="tablist">
-        <button type="button" data-guest-tab="login" role="tab" aria-selected="true"
-                class="rounded-lg py-2 font-label text-label-lg bg-surface-container-lowest text-on-surface shadow-sm">{{ __t('লগইন') }}</button>
-        @if ($qlRegister)
+      {{-- পাসওয়ার্ড লগইন ও নিবন্ধন দুটোই চালু থাকলেই ট্যাব দেখাই --}}
+      @if ($qlRegister)
+        <div data-guest-auth-tabs class="grid grid-cols-2 gap-1.5 bg-surface-container p-1 rounded-xl" role="tablist">
+          <button type="button" data-guest-tab="login" role="tab" aria-selected="true"
+                  class="rounded-lg py-2 font-label text-label-lg bg-surface-container-lowest text-on-surface shadow-sm">{{ __t('লগইন') }}</button>
           <button type="button" data-guest-tab="register" role="tab" aria-selected="false"
                   class="rounded-lg py-2 font-label text-label-lg text-on-surface-variant hover:text-on-surface">{{ __t('নিবন্ধন') }}</button>
-        @endif
-      </div>
+        </div>
+      @endif
 
       <form data-guest-form method="POST" action="{{ route('login.quick') }}" class="space-y-3">
         @csrf
@@ -131,16 +131,8 @@
       @endif
 
 
-      @if ($qlOtp)
-        <a href="{{ route('otp.form') }}" data-guest-otp
-           class="w-full inline-flex items-center justify-center gap-2 bg-secondary-container/40 hover:bg-secondary-container/70 border border-secondary/30 text-on-surface rounded-xl py-2.5 font-label text-label-lg">
-          <span class="material-symbols-outlined text-secondary">smartphone</span>
-          <span>{{ __t('মোবাইল নম্বর + OTP দিয়ে লগইন') }}</span>
-        </a>
-      @endif
-
       @if ($qlGoogle)
-        <a href="{{ route('auth.google') }}"
+        <a href="{{ route('auth.google') }}" data-guest-alt
            class="w-full inline-flex items-center justify-center gap-2 bg-surface-container-lowest hover:bg-surface-container border border-outline-variant text-on-surface rounded-xl py-2.5 font-label text-label-lg">
           <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.5-.2-2.2H12v4.2h6.5c-.1 1.1-.8 2.7-2.4 3.8l3.5 2.7c2.2-2 3.9-5 3.9-8.5"/>
@@ -152,14 +144,48 @@
         </a>
       @endif
 
-      <div class="flex items-center gap-2 pt-1">
-        <a href="{{ route('listings.explore') }}" data-guest-close
-           class="grow inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-3 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
-          <span class="material-symbols-outlined text-[16px]">explore</span>{{ __t('আগে দেখে নিন') }}
-        </a>
-        <button type="button" data-guest-close
-                class="shrink-0 rounded-xl px-3 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">{{ __t('পরে') }}</button>
-      </div>
+      @if ($qlGoogle && $qlOtp)
+        <div class="relative flex items-center py-1" data-guest-alt>
+          <div class="flex-grow border-t border-outline-variant"></div>
+          <span class="shrink mx-3 font-label text-label-sm text-on-surface-variant">{{ __t('অথবা') }}</span>
+          <div class="flex-grow border-t border-outline-variant"></div>
+        </div>
+      @endif
+
+      @if ($qlOtp)
+        <div data-otp-flow class="space-y-2.5">
+          <form data-guest-otp-form data-otp-send-form method="POST" action="{{ route('otp.send') }}" class="space-y-2.5">
+            @csrf
+            <div class="space-y-1.5">
+              <label for="guestOtpPhone" class="block font-label text-label-md text-on-surface">{{ __t('মোবাইল নম্বর দিয়ে OTP লগইন') }}</label>
+              <input id="guestOtpPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel"
+                     placeholder="01712345678" required
+                     class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md text-on-surface">
+            </div>
+            <p data-otp-send-error class="hidden font-body text-body-sm text-error" role="alert"></p>
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-2 bg-secondary-container/40 hover:bg-secondary-container/70 border border-secondary/30 text-on-surface rounded-xl py-2.5 font-label text-label-lg">
+              <span class="material-symbols-outlined text-secondary">sms</span>
+              <span>{{ __t('OTP কোড পাঠান') }}</span>
+            </button>
+          </form>
+
+          <form data-otp-verify-form method="POST" action="{{ route('otp.verify') }}" class="hidden space-y-2.5">
+            @csrf
+            <input type="hidden" name="phone">
+            <div data-otp-message class="hidden rounded-xl bg-primary-container/50 border border-primary/20 px-3 py-2 font-body text-body-sm text-on-surface" role="status"></div>
+            <div class="space-y-1.5">
+              <label for="guestOtpCode" class="block font-label text-label-md text-on-surface">{{ __t('মোবাইলে আসা OTP কোড') }}</label>
+              <input id="guestOtpCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required
+                     class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md text-on-surface">
+            </div>
+            <p data-otp-verify-error class="hidden font-body text-body-sm text-error" role="alert"></p>
+            <button type="submit" class="w-full bg-primary hover:bg-primary-hover text-on-primary rounded-xl py-2.5 font-label text-label-lg">{{ __t('কোড যাচাই করে লগইন') }}</button>
+            <button type="button" data-otp-change-phone class="w-full font-label text-label-sm text-primary hover:underline">{{ __t('নম্বর পরিবর্তন বা আবার কোড পাঠান') }}</button>
+          </form>
+        </div>
+      @endif
+
+
     </div>
   </div>
 </div>

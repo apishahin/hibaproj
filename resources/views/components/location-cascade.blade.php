@@ -42,7 +42,7 @@
   <div class="grid grid-cols-2 gap-2 sm:gap-3">
     <label class="block">
       <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t('বিভাগ') }}</span>
-      <select name="division_id" x-model="divisionId" @change="loadDistricts()"
+      <select name="division_id" x-model="divisionId" @change="loadDistricts()" @if ($required) required @endif
               class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
         <option value="">{{ __t('বিভাগ') }}</option>
         {{-- v25.3 — অপশন সব x-for থেকে আসে (আগে ব্লেড-লুপেও হতো → ডুপ্লিকেট ও খালি অপশন) --}}
@@ -52,7 +52,7 @@
 
     <label class="block">
       <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t('জেলা') }}</span>
-      <select name="district_id" x-model="districtId" @change="loadUpazilas()"
+      <select name="district_id" x-model="districtId" @change="loadUpazilas()" @if ($required) required @endif
               class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
         <option value="">{{ __t('জেলা') }}</option>
         <template x-for="d in districtList" :key="d.id"><option :value="String(d.id)" x-text="pick(d)"></option></template>
@@ -113,18 +113,17 @@
         // ১) সাথে সাথে ব্লেড থেকে আসা মান দেখাই (নেটওয়ার্কের অপেক্ষা নেই)
         this.prefill();
 
-        // ২) পুরো ট্রি একবারেই (ব্রাউজার ক্যাশে, ৬ ঘণ্টা) — পরে সবকিছু মেমোরি থেকে
-        const g = await this.geo();
-        this.divisions = g.divisions || [];
-        this.syncLists(true);
-
-        // ৩) পূর্বে সংরক্ষিত lat/lng (দূরত্বের জন্য)
-        fetch('{{ url('/location/current') }}', { headers: { Accept: 'application/json' } })
+        // ২) বর্তমান লোকেশন ও পূর্ণ ক্যাসকেড সমান্তরালে—একটি রিকোয়েস্টের জন্য অন্যটি অপেক্ষা করে না।
+        const currentPromise = fetch('{{ url('/location/current') }}', { headers: { Accept: 'application/json' } })
           .then(r => r.ok ? r.json() : {}).then(d => {
             const l = d.location || {};
             if (l.lat && l.lng) { this.lat = l.lat; this.lng = l.lng; }
             if (l.division_id && !this.divisionId) { this.applyLocation(l, true); }
           }).catch(() => {});
+        const g = await this.geo();
+        this.divisions = g.divisions || [];
+        this.syncLists(true);
+        await currentPromise;
       },
 
       /** ব্লেডের মান বসিয়ে তালিকাগুলো তৈরি (প্রথম রেন্ডারেই সঠিক নাম) */

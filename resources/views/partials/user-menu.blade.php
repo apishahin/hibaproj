@@ -3,7 +3,15 @@
   @php
     $menu = collect(settings('usermenu.items') ?? [])
         ->filter(function ($i) {
-            if (! ($i['visible'] ?? true) || ! \Illuminate\Support\Facades\Route::has($i['route'] ?? '')) {
+            $routeName = $i['route'] ?? '';
+            if (! ($i['visible'] ?? true) || ! \Illuminate\Support\Facades\Route::has($routeName)) {
+                return false;
+            }
+            // Message ও Admin dashboard link নিচে fixed/role-check করা হয়, তাই তালিকায় আবার দেখাই না।
+            if (in_array($routeName, ['messages.index', 'admin.dashboard'], true)) {
+                return false;
+            }
+            if (str_starts_with($routeName, 'admin.') && ! auth()->user()->hasAnyRole(['super-admin', 'moderator'])) {
                 return false;
             }
 

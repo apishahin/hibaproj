@@ -9,7 +9,6 @@
   $onHome = $route === 'home';
   $onExplore = in_array($route, ['listings.explore', 'listings.show', 'listings.show.slug'], true);
   $onHandovers = in_array($route, ['handovers.index', 'handovers.show', 'saved.index', 'notifications.index'], true);
-  $onMessages = in_array($route, ['messages.index', 'handovers.show'], true);
   $onMe = in_array($route, ['dashboard', 'settings.profile'], true);
 
   $cell = 'flex flex-col items-center justify-center gap-0.5 flex-1 h-full transition-colors';
@@ -29,11 +28,18 @@
       <span class="font-label text-label-sm">{{ __t('হোম') }}</span>
     </a>
 
-    <a href="{{ route('listings.explore') }}" data-prefetch class="{{ $cell }} {{ $onExplore ? $active : $idle }}"
-       @if ($onExplore) aria-current="page" @endif>
-      <span class="material-symbols-outlined text-[24px]">explore</span>
-      <span class="font-label text-label-sm">{{ __t('খুঁজুন') }}</span>
-    </a>
+    @auth
+      <a href="{{ route('stories.index') }}" class="{{ $cell }} {{ $route === 'stories.index' ? $active : $idle }}">
+        <span class="material-symbols-outlined text-[24px]">volunteer_activism</span>
+        <span class="font-label text-label-sm">{{ __t('গল্প') }}</span>
+      </a>
+    @else
+      <a href="{{ route('listings.explore') }}" data-prefetch class="{{ $cell }} {{ $onExplore ? $active : $idle }}"
+         @if ($onExplore) aria-current="page" @endif>
+        <span class="material-symbols-outlined text-[24px]">explore</span>
+        <span class="font-label text-label-sm">{{ __t('খুঁজুন') }}</span>
+      </a>
+    @endauth
 
     {{-- মাঝের উঁচু বাটন --}}
     {{-- v25.2 — মাঝের সেল একটু চওড়া, যাতে “উপহার” লেখাটা বাটনের ভেতরেই থাকে --}}
@@ -48,24 +54,16 @@
     </div>
 
     @auth
-      {{-- v25 — মোবাইলেও বার্তা আইকনে চাপ দিলে চ্যাট ডক খোলে (পাতা বদলায় না); পুরো পাতা চাইলে ডকের ভেতরে লিংক --}}
-      <button type="button" id="hiba-mobile-messages-btn" data-chat-toggle
-              class="{{ $cell }} {{ $onMessages ? $active : $idle }} relative"
-              data-messages-button data-unread-url="{{ route('messages.unread') }}"
-              onclick="window.dispatchEvent(new CustomEvent('hiba-open-chat'))"
-              aria-label="{{ __t('বার্তা') }}" aria-controls="hiba-chat-dock">
-        <span class="relative inline-flex">
-          <span class="material-symbols-outlined text-[24px]">forum</span>
-          <span data-messages-count class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-0.5 rounded-full bg-error text-on-error font-label text-[10px] leading-[16px] text-center"></span>
-        </span>
-        <span class="font-label text-label-sm">{{ __t('বার্তা') }}</span>
-      </button>
-
-      <a href="{{ route('dashboard') }}" class="{{ $cell }} {{ $onMe ? $active : $idle }}"
-         @if ($onMe) aria-current="page" @endif>
-        <span class="material-symbols-outlined text-[24px]">person</span>
-        <span class="font-label text-label-sm">{{ __t('আমি') }}</span>
+      <a href="{{ route('handovers.index') }}" class="{{ $cell }} {{ $onHandovers ? $active : $idle }}">
+        <span class="material-symbols-outlined text-[24px]">handshake</span>
+        <span class="font-label text-label-sm">{{ __t('হস্তান্তর') }}</span>
       </a>
+
+      <button type="button" class="{{ $cell }} {{ $onMe ? $active : $idle }} no-underline" style="text-decoration:none"
+              data-mobile-user-menu-toggle aria-expanded="false" aria-controls="hiba-mobile-user-menu">
+        <span class="material-symbols-outlined text-[24px]">person</span>
+        <span class="font-label text-label-sm">{{ app()->getLocale() === 'en' ? 'Me' : __t('আমি') }}</span>
+      </button>
     @else
       <a href="{{ route('stories.index') }}" class="{{ $cell }} {{ $route === 'stories.index' ? $active : $idle }}">
         <span class="material-symbols-outlined text-[24px]">volunteer_activism</span>
@@ -80,3 +78,5 @@
     @endauth
   </div>
 </nav>
+
+@include('partials.mobile-user-menu')

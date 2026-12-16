@@ -20,6 +20,7 @@
   let pendingEl = null;
   let replaying = false; // লগইনের পরে আসল কাজ চালানোর সময়
   let pendingListing = null; // কোন কার্ডে চাপ পড়েছিল
+  let guestOtpSent = false; // পপআপ বন্ধ/খুললেও OTP verification ধাপ ধরে রাখি
 
   const reasons = {
     login: 'লগইন করলেই এই কাজটা করে নিতে পারবেন — পাতায় ফিরে আসতে হবে না।',
@@ -52,13 +53,16 @@
     }
 
     setTab('login');
+    restoreGuestOtpStep();
     sheet.classList.remove('hidden');
     sheet.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('overflow-hidden');
 
     // মোবাইলে শীট পুরো দেখা যায়, iOS-এ কীবোর্ড এলে ইনপুট উপরে টেনে আনে
     setTimeout(() => {
-      const first = sheet.querySelector('input:not([type=checkbox])');
+      const first = guestOtpSent
+        ? sheet.querySelector('[data-otp-verify-form] [name="code"]')
+        : sheet.querySelector('input:not([type=checkbox])');
       if (first && window.matchMedia('(min-width: 640px)').matches) first.focus({ preventScroll: true });
       panel?.scrollTo?.({ top: 0 });
     }, 60);
@@ -90,7 +94,6 @@
   const regForm = sheet.querySelector('[data-guest-register-form]');
   const tabs = sheet.querySelectorAll('[data-guest-tab]');
   // নিবন্ধন/OTP/Google-এর জন্য যেগুলো লগইন ফর্মের বাইরে
-  const otpLink = sheet.querySelector('[data-guest-otp]');
 
   function setTab(which) {
     tabs.forEach((t) => {
@@ -104,16 +107,29 @@
     const isReg = which === 'register';
     if (loginForm) loginForm.classList.toggle('hidden', isReg);
     if (regForm) regForm.classList.toggle('hidden', !isReg);
-    sheet.querySelectorAll('[data-guest-otp], [data-guest-alt]').forEach((el) => {
-      // inline-flex আর hidden একসাথে থাকলে ব্রাউজার inline-flex দেখায় — তাই দুটোই বদলাই
+    sheet.querySelectorAll('[data-guest-otp], [data-guest-otp-form], [data-guest-alt]').forEach((el) => {
+      // inline-flex আর hidden একসাথে থাকলে ব্রাউজার inline-flex দেখায় — তাই লিংকের display class-ও বদলাই
       el.classList.toggle('hidden', isReg);
-      el.classList.toggle('inline-flex', !isReg);
+      if (el.matches('[data-guest-otp], [data-guest-alt]') && el.classList.contains('inline-flex')) {
+        el.classList.toggle('inline-flex', !isReg);
+      }
     });
     const head = sheet.querySelector('#guestAuthTitle');
     if (head) head.textContent = isReg ? 'নতুন অ্যাকাউন্ট খুলুন' : 'চালিয়ে যেতে লগইন করুন';
     if (reason) reason.classList.toggle('hidden', isReg);
     if (errBox && isReg) { errBox.classList.add('hidden'); errBox.textContent = ''; }
     panel?.scrollTo?.({ top: 0 });
+  }
+
+  function restoreGuestOtpStep() {
+    if (!guestOtpSent) return;
+    const sendForm = sheet.querySelector('[data-guest-otp-form]');
+    const verifyForm = sendForm?.parentElement?.querySelector('[data-otp-verify-form]');
+    sendForm?.classList.add('hidden');
+    verifyForm?.classList.remove('hidden');
+    sheet.querySelector('[data-guest-auth-tabs]')?.classList.add('hidden');
+    sheet.querySelector('[data-guest-form]')?.classList.add('hidden');
+    sheet.querySelectorAll('[data-guest-alt]').forEach((el) => el.classList.add('hidden'));
   }
 
   tabs.forEach((t) => t.addEventListener('click', () => setTab(t.dataset.guestTab)));
@@ -238,6 +254,149 @@
     });
   });
 
+  /* ---------- OTP পাঠানো ও একই কার্ডে যাচাই ---------- */
+  function syncCsrf(token) {
+    if (!token || typeof token !== 'string') return;
+    document.querySelectorAll('input[name="_token"]').forEach((el) => { el.value = token; });
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta) meta.setAttribute('content', token);
+  }
+
+  function otpErrorText(data, fallback) {
+    return data?.message || (data?.errors ? Object.values(data.errors).flat()[0] : '') || fallback;
+  }
+
+  document.querySelectorAll('[data-otp-send-form]').forEach((sendForm) => {
+    const verifyForm = sendForm.parentElement?.querySelector('[data-otp-verify-form]');
+    const sendError = sendForm.querySelector('[data-otp-send-error]');
+    const verifyError = verifyForm?.querySelector('[data-otp-verify-error]');
+    const message = verifyForm?.querySelector('[data-otp-message]');
+
+    sendForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const button = sendForm.querySelector('button[type="submit"]');
+      if (!verifyForm || button?.dataset.busy === '1') return;
+      if (sendError) { sendError.classList.add('hidden'); sendError.textContent = ''; }
+      if (button) { button.dataset.busy = '1'; button.disabled = true; }
+      const label = button?.textContent || '';
+      if (button) button.textContent = 'কোড পাঠানো হচ্ছে…';
+
+      try {
+        const response = await fetch(sendForm.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+          body: new FormData(sendForm),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) {
+          if (sendError) {
+            sendError.textContent = otpErrorText(data, 'OTP পাঠানো যায়নি — নম্বরটি দেখে আবার চেষ্টা করুন।');
+            sendError.classList.remove('hidden');
+          }
+          return;
+        }
+
+        syncCsrf(data.csrf);
+        verifyForm.querySelector('[name="phone"]').value = data.phone || sendForm.querySelector('[name="phone"]')?.value || '';
+        const code = verifyForm.querySelector('[name="code"]');
+        if (code) code.value = '';
+        if (verifyError) { verifyError.classList.add('hidden'); verifyError.textContent = ''; }
+        if (message) {
+          message.textContent = (data.message || 'কোড পাঠানো হয়েছে।') + (data.demo_code ? ` ডেমো OTP: ${data.demo_code}` : '');
+          message.classList.remove('hidden');
+        }
+        sendForm.classList.add('hidden');
+        verifyForm.classList.remove('hidden');
+        const sheetRoot = sendForm.closest('[data-guest-sheet]');
+        if (sheetRoot) guestOtpSent = true;
+        sheetRoot?.querySelector('[data-guest-auth-tabs]')?.classList.add('hidden');
+        sheetRoot?.querySelector('[data-guest-form]')?.classList.add('hidden');
+        sheetRoot?.querySelectorAll('[data-guest-alt]').forEach((el) => el.classList.add('hidden'));
+        code?.focus({ preventScroll: true });
+      } catch (err) {
+        if (sendError) { sendError.textContent = 'নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।'; sendError.classList.remove('hidden'); }
+      } finally {
+        if (button) { button.dataset.busy = ''; button.disabled = false; button.textContent = label; }
+      }
+    });
+
+    verifyForm?.querySelector('[data-otp-change-phone]')?.addEventListener('click', () => {
+      verifyForm.classList.add('hidden');
+      sendForm.classList.remove('hidden');
+      const sheetRoot = sendForm.closest('[data-guest-sheet]');
+      if (sheetRoot) guestOtpSent = false;
+      sheetRoot?.querySelector('[data-guest-auth-tabs]')?.classList.remove('hidden');
+      sheetRoot?.querySelector('[data-guest-form]')?.classList.remove('hidden');
+      sheetRoot?.querySelectorAll('[data-guest-alt]').forEach((el) => el.classList.remove('hidden'));
+      if (sendError) { sendError.classList.add('hidden'); sendError.textContent = ''; }
+      sendForm.querySelector('[name="phone"]')?.focus({ preventScroll: true });
+    });
+
+    verifyForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const button = verifyForm.querySelector('button[type="submit"]');
+      if (button?.dataset.busy === '1') return;
+      if (verifyError) { verifyError.classList.add('hidden'); verifyError.textContent = ''; }
+      if (button) { button.dataset.busy = '1'; button.disabled = true; }
+      const label = button?.textContent || '';
+      if (button) button.textContent = 'যাচাই হচ্ছে…';
+
+      try {
+        const response = await fetch(verifyForm.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+          body: new FormData(verifyForm),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) {
+          if (verifyError) {
+            verifyError.textContent = otpErrorText(data, 'কোডটি সঠিক নয় অথবা মেয়াদ শেষ হয়েছে।');
+            verifyError.classList.remove('hidden');
+          }
+          return;
+        }
+
+        syncCsrf(data.csrf);
+        const sheetRoot = sendForm.closest('[data-guest-sheet]');
+        if (!sheetRoot) {
+          window.location.href = data.redirect || '/';
+          return;
+        }
+
+        const ctx = {
+          action: pendingAction,
+          el: pendingEl,
+          listing: pendingListing,
+          user: data.user,
+          replay: pendingListing && pendingAction ? { listing: pendingListing, action: pendingAction } : null,
+        };
+        guestOtpSent = false;
+        close();
+        replaying = true;
+        try {
+          await window.HibaLoggedIn?.(ctx);
+          document.dispatchEvent(new CustomEvent('hiba:loggedin', { detail: ctx }));
+        } finally {
+          setTimeout(() => { replaying = false; }, 600);
+        }
+
+        if (data.onboarded === false) {
+          window.location.href = data.redirect;
+          return;
+        }
+        if (ctx.action === 'login' || !ctx.action) {
+          window.location.href = data.redirect || window.location.href;
+          return;
+        }
+        if (typeof window.hibaToast === 'function') window.hibaToast(data.message || 'OTP যাচাই সফল — স্বাগতম!');
+      } catch (err) {
+        if (verifyError) { verifyError.textContent = 'নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।'; verifyError.classList.remove('hidden'); }
+      } finally {
+        if (button) { button.dataset.busy = ''; button.disabled = false; button.textContent = label; }
+      }
+    });
+  });
+
   /* ---------- লগইন জমা ---------- */
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -297,6 +456,11 @@
       // অনবোর্ডিং বাকি থাকলে অ্যাডমিন-বাছাই পাতা; নাহলে পেজেই থেকে কাজ চালিয়ে যাই
       if (data.onboarded === false) {
         window.location.href = data.redirect;
+        return;
+      }
+      // সাধারণ login-এ অ্যাডমিনের বাছাই করা destination-এ যাই; card-action হলে page-এ থেকেই সেটি চালাই।
+      if (ctx.action === 'login' || !ctx.action) {
+        window.location.href = data.redirect || window.location.href;
         return;
       }
       if (typeof window.hibaToast === 'function') window.hibaToast(data.message || 'স্বাগতম!');

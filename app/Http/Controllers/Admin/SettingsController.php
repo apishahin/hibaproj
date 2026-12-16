@@ -140,9 +140,8 @@ class SettingsController extends Controller
                 'pwa.prompt_body_bn' => ['label' => 'বর্ণনা — বাংলা', 'type' => 'textarea'],
                 'pwa.prompt_body_en' => ['label' => 'বর্ণনা — English', 'type' => 'textarea'],
                 'pwa.prompt_accept' => ['label' => '“বসান” বাটনের লেখা (খালি = এখনই বসান)', 'type' => 'text'],
-                'pwa.prompt_later' => ['label' => '“পরে” বাটনের লেখা (খালি = পরে)', 'type' => 'text'],
                 'pwa.prompt_delay' => ['label' => 'কত সেকেন্ড পর দেখাবে', 'type' => 'number'],
-                'pwa.prompt_snooze_days' => ['label' => '“পরে” বললে কত দিন আর দেখাবে না', 'type' => 'number'],
+                'pwa.prompt_snooze_days' => ['label' => 'বন্ধ করলে কত দিন আর দেখাবে না', 'type' => 'number'],
             ],
         ],
         'storage' => [

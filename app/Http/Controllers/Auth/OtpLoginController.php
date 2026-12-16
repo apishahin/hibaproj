@@ -52,6 +52,15 @@ class OtpLoginController extends Controller
 
         $result = $this->otp->issue($key, 'login', $channel === 'both' ? 'sms' : $channel);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'phone' => $key,
+                'message' => $result['message'],
+                'demo_code' => setting_bool('otp.demo_mode', true) ? $result['code'] : null,
+            ]);
+        }
+
         return redirect()->route('otp.verify.form', ['phone' => $key])
             ->with('status', $result['message'])
             ->with('otp_demo_code', $result['code']);
@@ -119,10 +128,23 @@ class OtpLoginController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        return redirect()->intended(\App\Support\LoginRedirect::afterLogin($user, session('url.intended')))
-            ->with('status', $isNew
-                ? __t('স্বাগতম! OTP যাচাই হয়েছে — এটি এখনই আপনার অ্যাকাউন্ট। চাইলে পরে ড্যাশবোর্ড থেকে পাসওয়ার্ড সেট করে নিতে পারবেন।')
-                : __t('OTP যাচাই সফল — স্বাগতম!'));
+        $message = $isNew
+            ? __t('স্বাগতম! OTP যাচাই হয়েছে — এটি এখনই আপনার অ্যাকাউন্ট। চাইলে পরে ড্যাশবোর্ড থেকে পাসওয়ার্ড সেট করে নিতে পারবেন।')
+            : __t('OTP যাচাই সফল — স্বাগতম!');
+        $destination = \App\Support\LoginRedirect::afterLogin($user, session('url.intended'));
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'user' => ['name' => $user->name],
+                'redirect' => $destination,
+                'onboarded' => (bool) $user->onboarding_completed,
+                'csrf' => csrf_token(),
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()->intended($destination)->with('status', $message);
     }
 
     /** v17 — লগইন করা অবস্থায় ফোন যাচাই (Google লগইনের পরে বাধ্যতামূলক OTP হলে) */

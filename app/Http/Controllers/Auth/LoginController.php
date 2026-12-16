@@ -13,14 +13,13 @@ class LoginController extends Controller
 {
     public function show()
     {
-        // v16 — অ্যাডমিন চাইলে শুধু OTP বা শুধু Google লগইন
-        if (setting_bool('auth.otp_only') && setting_bool('auth.otp', true)) {
-            return redirect()->route('otp.form');
-        }
-        if (! setting_bool('auth.password', true) && setting_bool('auth.google')) {
+        $googleAvailable = setting_bool('auth.google') && filled(setting('auth.google_client_id'));
+        if ($googleAvailable && ! setting_bool('auth.otp_only') && (setting_bool('auth.google_only') || (! setting_bool('auth.password', true) && ! setting_bool('auth.otp', true)))) {
             return redirect()->route('auth.google');
         }
 
+        // OTP হলে ফোন ফিল্ড সরাসরি login পাতায় আসে; Google ও OTP একসাথে চালু থাকলে
+        // একই পাতায় Google আগে এবং OTP ফর্ম পরে দেখানো হয়।
         return view('auth.login', ['title' => __t('প্রবেশ করুন — হীবা')]);
     }
 
