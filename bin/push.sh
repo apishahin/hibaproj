@@ -76,7 +76,7 @@ if git push origin "HEAD:$BRANCH" 2>&1 | tail -6; then
   echo "   রিপো: https://github.com/apishahin/hibaproj"
   echo ""
   echo "এখন সার্ভারে আপডেট করতে:"
-  echo "   ssh … cd ~/domains/aabaz.com/hibaproj && bash bin/deploy.sh"
+  echo "   cd ~/hiba.aabaz.com && bash bin/deploy.sh"
 else
   echo ""
   echo "⚠️  পুশ হয়নি। সম্ভাব্য কারণ ও সমাধান:"

@@ -25,16 +25,30 @@ for ext in pdo_sqlite mbstring openssl fileinfo tokenizer curl zip xml gd; do
 done
 
 # ---------- ডকুমেন্ট-রুট ----------
-# চারপাশে খুঁজি: ../public_html, ../<ডোমেইন>, বা HIBA_DOCROOT
+# Explicit path wins, then existing .env; fresh installs safely use this repo's public/.
+env_docroot="$(grep -m1 '^HIBA_DOCROOT=' .env 2>/dev/null | cut -d= -f2- | tr -d '\r' || true)"
+env_docroot="${env_docroot%\"}"
+env_docroot="${env_docroot#\"}"
+env_docroot="${env_docroot%\'}"
+env_docroot="${env_docroot#\'}"
 if [ -n "${HIBA_DOCROOT:-}" ]; then
   DOCROOT="$HIBA_DOCROOT"
-elif [ -d "$APP_DIR/../public_html" ]; then
-  DOCROOT="$(cd "$APP_DIR/.." && pwd)/public_html"
-elif [ -d "$APP_DIR/../../public_html" ]; then
-  # cPanel: domains/<ডোমেইন>/hibaproj + domains/<ডোমেইন>/public_html
-  DOCROOT="$(cd "$APP_DIR/../.." && pwd)/public_html"
+elif [ -n "$env_docroot" ]; then
+  DOCROOT="$env_docroot"
 else
-  DOCROOT="$APP_DIR/public_html"
+  DOCROOT="$APP_DIR/public"
+fi
+mkdir -p "$DOCROOT"
+DOCROOT="$(cd "$DOCROOT" && pwd -P)"
+APP_PUBLIC="$(cd "$APP_DIR/public" && pwd -P)"
+APP_REAL="$(cd "$APP_DIR" && pwd -P)"
+[ "$DOCROOT" != "$APP_REAL" ] || { echo "❌ Document Root Laravel project root হতে পারবে না; public/ দিন"; exit 1; }
+SHARED_ROOT="$(cd "$HOME" && pwd -P)/public_html"
+ALLOW_SHARED="${HIBA_ALLOW_SHARED_DOCROOT:-$(grep -m1 '^HIBA_ALLOW_SHARED_DOCROOT=' .env 2>/dev/null | cut -d= -f2- | tr -d '\r\"' || true)}"
+if [ "$DOCROOT" = "$SHARED_ROOT" ] && [ "$ALLOW_SHARED" != "true" ]; then
+  echo "❌ HIBA_DOCROOT account-এর shared public_html। অন্য ডোমেইন অক্ষত রাখতে থামানো হলো।"
+  echo "   .env-এ HIBA_DOCROOT=$APP_PUBLIC দিন, অথবা ইচ্ছাকৃত shared root হলে HIBA_ALLOW_SHARED_DOCROOT=true দিন।"
+  exit 1
 fi
 echo "✓ ওয়েব ফোল্ডার: $DOCROOT"
 
@@ -61,7 +75,15 @@ else
   esac
 fi
 
-SITE_URL="$(grep -E '^APP_URL=' .env | cut -d= -f2- | tr -d '"')"
+if grep -q '^HIBA_DOCROOT=' .env; then
+  if [ -z "$(grep -m1 '^HIBA_DOCROOT=' .env | cut -d= -f2- | tr -d '\r\"')" ]; then
+    sed -i "s|^HIBA_DOCROOT=.*|HIBA_DOCROOT=$DOCROOT|" .env
+  fi
+else
+  printf "HIBA_DOCROOT=%s\n" "$DOCROOT" >> .env
+fi
+
+SITE_URL="$(grep -E '^APP_URL=' .env | cut -d= -f2- | tr -d '"\r')"
 
 # ---------- Composer ----------
 if [ ! -f vendor/autoload.php ]; then
@@ -110,29 +132,33 @@ php artisan permission:cache-reset 2>/dev/null || true
 chmod -R u+rwX,go+rX storage bootstrap/cache 2>/dev/null || true
 
 # ---------- ওয়েব ফোল্ডারে পাবলিক ফাইল ----------
-mkdir -p "$DOCROOT"
-cp -a public/build/. "$DOCROOT/build/" 2>/dev/null || { mkdir -p "$DOCROOT/build"; cp -a public/build/. "$DOCROOT/build/"; }
-for f in sw.js manifest.webmanifest favicon.ico robots.txt .htaccess; do
-  [ -f "public/$f" ] && cp -f "public/$f" "$DOCROOT/$f" || true
-done
-for d in fonts icons; do
-  [ -d "public/$d" ] && mkdir -p "$DOCROOT/$d" && cp -a "public/$d/." "$DOCROOT/$d/" || true
-done
-
-# index.php — অ্যাপের দিকে রাস্তা দেখায় (আগে থেকে থাকলে হাত দিই না)
-if [ ! -f "$DOCROOT/index.php" ]; then
-  {
-    echo '<?php'
-    echo 'define("LARAVEL_START", microtime(true));'
-    echo "define('HIBA_BASE', '$APP_DIR');"
-    echo 'if (file_exists($m = HIBA_BASE."/storage/framework/maintenance.php")) { require $m; }'
-    echo 'require HIBA_BASE."/vendor/autoload.php";'
-    echo '$app = require_once HIBA_BASE."/bootstrap/app.php";'
-    echo '$app->handleRequest(\Illuminate\Http\Request::capture());'
-  } > "$DOCROOT/index.php"
-  echo "✓ $DOCROOT/index.php লেখা হয়েছে"
+APP_PUBLIC="$(cd "$APP_DIR/public" && pwd -P)"
+DOCROOT="$(cd "$DOCROOT" && pwd -P)"
+if [ "$DOCROOT" = "$APP_PUBLIC" ]; then
+  echo "✓ Document Root অ্যাপের নিজস্ব public/ — কপি/ওভাররাইট বা wrapper তৈরি করা হলো না"
 else
-  echo "✓ index.php আগেই আছে — হাত দেওয়া হয়নি"
+  mkdir -p "$DOCROOT/build"
+  cp -a public/build/. "$DOCROOT/build/"
+  for f in sw.js manifest.webmanifest favicon.ico robots.txt .htaccess; do
+    [ -f "public/$f" ] && cp -f "public/$f" "$DOCROOT/$f" || true
+  done
+  for d in fonts icons; do
+    [ -d "public/$d" ] && mkdir -p "$DOCROOT/$d" && cp -a "public/$d/." "$DOCROOT/$d/" || true
+  done
+  if [ ! -f "$DOCROOT/index.php" ]; then
+    {
+      echo '<?php'
+      echo 'define("LARAVEL_START", microtime(true));'
+      echo "define('HIBA_BASE', '$APP_DIR');"
+      echo 'if (file_exists($m = HIBA_BASE."/storage/framework/maintenance.php")) { require $m; }'
+      echo 'require HIBA_BASE."/vendor/autoload.php";'
+      echo '$app = require_once HIBA_BASE."/bootstrap/app.php";'
+      echo '$app->handleRequest(\Illuminate\Http\Request::capture());'
+    } > "$DOCROOT/index.php"
+    echo "✓ $DOCROOT/index.php লেখা হয়েছে"
+  else
+    echo "✓ $DOCROOT/index.php আগে থেকেই আছে — হাত দেওয়া হয়নি"
+  fi
 fi
 
 # ---------- যাচাই ----------
@@ -146,5 +172,10 @@ fi
 echo ""
 echo "✅ প্রথম সেটআপ শেষ!"
 echo ""
-echo "   লগইন:  admin@hiba.test  /  secret123   ← এখনই বদলে নিন"
+if [ "$SEED_MODE" = "none" ]; then
+  echo "   লগইন:  উপরে দেখানো ইমেইল ও পাসওয়ার্ড (hiba:setup যা বানিয়েছে)"
+else
+  echo "   লগইন:  admin@hiba.test  /  password   ← ডেমো, এখনই বদলে নিন"
+fi
+echo "   ✓ APP_KEY ইনস্টলেশনের সময় তৈরি হয়েছে — এটি পরে বদলাবেন না"
 echo "   এখন থেকে আপডেট:   bash bin/deploy.sh"

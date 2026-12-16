@@ -76,7 +76,7 @@ return new class extends Migration
             if (DB::table('platform_settings')->where('key', $key)->doesntExist()) {
                 DB::table('platform_settings')->insert([
                     'key' => $key,
-                    'value' => $value,
+                    'value' => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                     'group' => 'payment',
                     'created_at' => now(),
                     'updated_at' => now(),

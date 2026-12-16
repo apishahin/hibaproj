@@ -34,9 +34,14 @@ Thumbs.db
 /composer.phar
 # এক-ফাইল ইনস্টলার ~৪ MB; Releases-এ রাখাই ভালো, রিপোতে নয়
 /hiba_update_v*.php
+# এক-বারের লোকাল ইনস্টলার স্ক্রিপ্ট (প্যাকেজ/কমিটে দরকার নেই)
+/apply_v*_*.sh
 
 # ---- v25.9.1: রিপো নিরাপদ ও হালকা রাখতে (v25.5-এর নিয়মের ধারাবাহিকতা) ----
 .env.backup*
 /backups
 *.sqlite
 /database/database.sqlite
+
+# Automated deployment backups (database dumps and commit records)
+/.backups/
