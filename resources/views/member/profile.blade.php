@@ -27,7 +27,7 @@
                aria-valuenow="{{ $completion['pct'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ __t('প্রোফাইল সম্পূর্ণতা') }}">
             <div class="h-full bg-primary rounded-full transition-all" style="width: {{ $completion['pct'] }}%"></div>
           </div>
-          <span class="font-label text-label-sm text-on-surface-variant">{{ \App\Support\Locale::number($completion['pct']) }}{{ __t('% সম্পূর্ণ') }}</span>
+          <span class="whitespace-nowrap font-label text-[11px] sm:text-label-sm text-on-surface-variant">{{ \App\Support\Locale::number($completion['pct']) }}{{ __t('% সম্পূর্ণ') }}</span>
         </div>
       </div>
       <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-3.5 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
@@ -46,7 +46,7 @@
                     :class="step === {{ $i }} ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container'">
               <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold"
                     :class="step === {{ $i }} ? 'bg-on-primary/20' : 'bg-surface-container-high'">{{ \App\Support\Locale::number($i + 1) }}</span>
-              <span class="hidden sm:inline">{{ $s['label'] }}</span>
+              <span class="text-[10px] leading-tight sm:text-label-sm">{{ $s['label'] }}</span>
             </button>
           </li>
         @endforeach

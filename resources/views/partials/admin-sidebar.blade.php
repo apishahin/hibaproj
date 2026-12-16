@@ -39,13 +39,29 @@
     ],
   ];
   $active = $active ?? '';
+  $mobileNav = $mobileNav ?? false;
   $isActive = fn (string $route) => $active === $route
       || (in_array($route, ['admin.settings.index', 'admin.settings.group'], true) && str_starts_with($active, 'admin.settings'))
       || ($route === 'admin.review.queue' && str_starts_with($active, 'admin.review'))
       || ($route === 'admin.maintenance' && (str_starts_with($active, 'admin.maintenance') || str_starts_with($active, 'admin.storage')))
       || ($route === 'admin.hubs' && str_starts_with($active, 'admin.hubs'));
 @endphp
-<aside class="hidden lg:flex flex-col gap-4 self-start sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
+@if ($mobileNav)
+  <div id="admin-mobile-nav" class="hidden fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="admin-mobile-nav-title" aria-hidden="true">
+    <button type="button" data-admin-nav-close class="absolute inset-0 bg-inverse-surface/50 backdrop-blur-sm" aria-label="{{ __t('মেনু বন্ধ করুন') }}"></button>
+    <aside class="relative z-10 flex h-full w-[min(20rem,88vw)] flex-col gap-4 overflow-y-auto bg-surface-container-lowest p-4 shadow-2xl" aria-label="{{ __t('অ্যাডমিন নেভিগেশন') }}">
+      <div class="flex items-center justify-between gap-3 border-b border-outline-variant pb-3">
+        <div>
+          <p id="admin-mobile-nav-title" class="font-headline text-title-md text-on-surface">{{ __t('অ্যাডমিন মেনু') }}</p>
+          <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সব প্রশাসনিক অপশন') }}</p>
+        </div>
+        <button type="button" data-admin-nav-close aria-label="{{ __t('মেনু বন্ধ করুন') }}" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant text-on-surface-variant">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+@else
+  <aside class="hidden lg:flex flex-col gap-4 self-start sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1" aria-label="{{ __t('অ্যাডমিন নেভিগেশন') }}">
+@endif
   @foreach ($groups as $groupLabel => $items)
     <div class="space-y-1">
       <p class="px-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wide">{{ __t($groupLabel) }}</p>
@@ -59,4 +75,24 @@
       @endforeach
     </div>
   @endforeach
+  @if ($mobileNav)
+    <div class="mt-auto border-t border-outline-variant pt-3 space-y-1">
+      @if (\App\Support\Locale::switcherVisible('admin'))
+        <div class="px-2 pb-2">
+          <p class="font-body text-[12px] text-on-surface-variant mb-1">{{ __t('ভাষা') }}</p>
+          <div class="flex flex-wrap gap-2">
+            @foreach (\App\Support\Locale::available() as $code)
+              <a href="{{ locale_switch_url($code) }}" data-locale-switch data-locale-code="{{ $code }}" class="rounded-lg border px-3 py-1.5 font-label text-label-sm {{ app()->getLocale() === $code ? 'border-primary text-primary' : 'border-outline-variant text-on-surface-variant' }}">{{ \App\Support\Locale::SUPPORTED[$code]['native'] ?? $code }}</a>
+            @endforeach
+          </div>
+        </div>
+      @endif
+      <a href="{{ route('home') }}" class="flex items-center gap-2 rounded-lg px-3 py-2.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container">
+        <span class="material-symbols-outlined">public</span>{{ __t('সাইটে ফিরুন') }}
+      </a>
+    </div>
+  @endif
 </aside>
+@if ($mobileNav)
+  </div>
+@endif

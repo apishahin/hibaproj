@@ -14,6 +14,7 @@
 </head>
 <body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col">
   @include('partials.admin-header', ['heading' => $heading ?? 'প্রশাসনিক প্যানেল', 'subheading' => $subheading ?? 'হীবা কন্ট্রোল সেন্টার'])
+  @include('partials.admin-sidebar', ['active' => $activeNav ?? '', 'mobileNav' => true])
   <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid lg:grid-cols-[220px_1fr] gap-6">
     @include('partials.admin-sidebar', ['active' => $activeNav ?? ''])
     <main class="min-w-0">

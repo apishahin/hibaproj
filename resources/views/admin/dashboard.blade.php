@@ -42,8 +42,8 @@
           <a href="{{ route('admin.moderation') }}" class="font-label text-label-md text-primary">{{ __t('সব দেখুন →') }}</a>
         </div>
         @forelse ($queue as $listing)
-          <div class="flex items-center justify-between gap-2 py-2 border-b border-outline-variant/60 last:border-0">
-            <div class="min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-2 border-b border-outline-variant/60 last:border-0">
+            <div class="min-w-0 flex-1">
               <p class="font-label text-label-lg text-on-surface truncate">{{ content_t($listing->title) }}</p>
               <p class="font-body text-body-sm text-on-surface-variant">{{ $listing->donor->name }} • {{ $listing->created_at->locale(app()->getLocale())->diffForHumans() }}</p>
             </div>
@@ -68,8 +68,8 @@
         <a href="{{ route('admin.audit-logs') }}" class="font-label text-label-md text-primary">{{ __t('পূর্ণ লেজার →') }}</a>
       </div>
       @foreach ($recentAudit as $log)
-        <div class="flex items-center justify-between gap-2 py-1.5 border-b border-outline-variant/60 last:border-0 font-body text-body-sm">
-          <span class="font-label text-label-md text-on-surface">{{ $log->action }}</span>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 border-b border-outline-variant/60 last:border-0 font-body text-body-sm">
+          <span class="font-label text-label-md text-on-surface break-all">{{ $log->action }}</span>
           <span class="text-on-surface-variant">{{ $log->actor->name ?? 'সিস্টেম' }}</span>
           <span class="text-on-surface-variant tabular-nums">{{ $log->created_at->isoFormat('D MMM, HH:mm') }}</span>
         </div>

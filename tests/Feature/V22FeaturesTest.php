@@ -117,6 +117,10 @@ class V22FeaturesTest extends TestCase
         foreach (['id="step-0"', 'id="step-1"', 'id="step-2"', 'id="step-3"'] as $marker) {
             $this->assertStringContainsString($marker, $html);
         }
+        $this->assertStringContainsString('grid grid-cols-5', $html, 'নিচের সদস্য নেভবার পাঁচটি কলামে থাকবে');
+        $manifest = json_decode((string) file_get_contents(public_path('build/manifest.json')), true);
+        $css = file_get_contents(public_path('build/'.($manifest['resources/css/app.css']['file'] ?? '')));
+        $this->assertStringContainsString('grid-template-columns:repeat(5,minmax(0,1fr))', $css, 'build CSS-এ ৫-কলামের utility থাকতে হবে');
 
         $this->actingAs($user)->get(route('settings.profile', ['step' => 2]))->assertOk()->assertSee('x-data="{ step: 2 }"', false);
         // সীমার বাইরে গেলে প্রথম ধাপে ফেরে, এরর দেয় না

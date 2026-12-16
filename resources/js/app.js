@@ -22,6 +22,24 @@ closeBtn?.addEventListener('click', () => setDrawer(false));
 backdrop?.addEventListener('click', () => setDrawer(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
 
+/* ---------- মোবাইল অ্যাডমিন নেভিগেশন ---------- */
+const adminNav = document.getElementById('admin-mobile-nav');
+const adminNavOpen = document.querySelector('[data-admin-nav-open]');
+function setAdminNav(open) {
+  if (!adminNav) return;
+  adminNav.classList.toggle('hidden', !open);
+  adminNav.setAttribute('aria-hidden', String(!open));
+  adminNavOpen?.setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('overflow-hidden', open);
+}
+adminNavOpen?.addEventListener('click', () => setAdminNav(true));
+adminNav?.addEventListener('click', (e) => {
+  if (e.target.closest('[data-admin-nav-close]')) setAdminNav(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && adminNav && !adminNav.classList.contains('hidden')) setAdminNav(false);
+});
+
 /* ---------- মোবাইল অ্যাকাউন্ট মেনু ---------- */
 const mobileUserMenu = document.querySelector('[data-mobile-user-menu]');
 const mobileUserMenuToggle = document.querySelector('[data-mobile-user-menu-toggle]');

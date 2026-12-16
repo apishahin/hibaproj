@@ -45,6 +45,17 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'listing.approved', 'target_id' => $listing->id]);
     }
 
+    public function test_mobile_admin_navigation_exposes_admin_sections(): void
+    {
+        $html = $this->actingAs($this->admin())->get('/admin')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-admin-nav-open', $html);
+        $this->assertStringContainsString('id="admin-mobile-nav"', $html);
+        $this->assertStringContainsString(route('admin.users'), $html);
+        $this->assertStringContainsString(route('admin.settings.system'), $html);
+        $this->assertStringContainsString(route('admin.audit-logs'), $html);
+    }
+
     public function test_admin_dashboard_and_settings_pages_render(): void
     {
         $admin = $this->admin();
