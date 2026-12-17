@@ -6,6 +6,7 @@ use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\CmsPage;
 use App\Models\Listing;
+use App\Models\Handover;
 use App\Models\SafeHub;
 use App\Models\Story;
 use App\Models\User;
@@ -18,8 +19,8 @@ class HomeController extends Controller
     {
         // সংখ্যাগুলো আসল ডেটাবেসের — প্রচারমূলক "+১৪৮০" বাদ (v15)
         $stats = [
-            'gifts' => Listing::whereIn('status', ['approved', 'reserved', 'handed_over', 'completed'])->count(),
-            'members' => User::count(),
+            'handovers' => Handover::where('status', 'completed')->count(),
+            'members' => User::active()->count(),
             'hubs' => SafeHub::active()->count(),
             'handovers' => \App\Models\Handover::where('status', 'completed')->count(),
         ];

@@ -15,7 +15,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
         ]);
-        $middleware->web(append: [\App\Http\Middleware\SetLocale::class]);
+        $middleware->web(append: [
+            \App\Http\Middleware\SecurityHeaders::class,
+            \App\Http\Middleware\SetLocale::class,
+            \App\Http\Middleware\DetectLocation::class,
+            \App\Http\Middleware\RejectProductionDemoAccounts::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -7,8 +7,8 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
           @foreach ([
-            [number_format($stats['gifts']), __t('উপহার হস্তান্তর')],
-            [number_format($stats['members']), __t('প্রতিবেশী উপকৃত')],
+            [number_format($stats['handovers']), __t('উপহার হস্তান্তর')],
+            [number_format($stats['members']), __t('সক্রিয় সদস্য')],
             [$stats['hubs'], __t('সেফ হাব')],
           ] as $stat)
             <div class="bg-primary-container rounded-xl p-5 space-y-1">

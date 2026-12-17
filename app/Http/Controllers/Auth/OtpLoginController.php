@@ -20,7 +20,7 @@ class OtpLoginController extends Controller
     {
         return view('auth.otp-login', [
             'title' => __t('OTP দিয়ে প্রবেশ — হীবা'),
-            'demoMode' => setting_bool('otp.demo_mode', true),
+            'demoMode' => \App\Support\DemoOtp::enabled(),
         ]);
     }
 
@@ -31,6 +31,9 @@ class OtpLoginController extends Controller
         ]);
 
         $identifier = trim($data['phone']);
+        if (\App\Support\DemoAccounts::isBlockedIdentifier($identifier)) {
+            throw ValidationException::withMessages(['phone' => __t('এই ডেমো অ্যাকাউন্টটি লাইভ সাইটে ব্যবহার করা যায় না।')]);
+        }
         $isEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false;
 
         if (! $isEmail && ! preg_match('/^(\+?88)?01[3-9]\d{8}$/', $identifier)) {
@@ -57,7 +60,7 @@ class OtpLoginController extends Controller
                 'ok' => true,
                 'phone' => $key,
                 'message' => $result['message'],
-                'demo_code' => setting_bool('otp.demo_mode', true) ? $result['code'] : null,
+                'demo_code' => \App\Support\DemoOtp::enabled() ? $result['code'] : null,
             ]);
         }
 
@@ -82,6 +85,9 @@ class OtpLoginController extends Controller
         ]);
 
         $identifier = trim($data['phone']);
+        if (\App\Support\DemoAccounts::isBlockedIdentifier($identifier)) {
+            throw ValidationException::withMessages(['code' => __t('এই ডেমো অ্যাকাউন্টটি লাইভ সাইটে ব্যবহার করা যায় না।')]);
+        }
         $isEmail = filter_var($identifier, FILTER_VALIDATE_EMAIL) !== false;
         $key = $isEmail ? $identifier : $this->normalize($identifier);
 
@@ -154,7 +160,7 @@ class OtpLoginController extends Controller
 
         return view('auth.otp-login', [
             'title' => __t('মোবাইল যাচাই — হীবা'),
-            'demoMode' => setting_bool('otp.demo_mode', true),
+            'demoMode' => \App\Support\DemoOtp::enabled(),
             'linking' => true,
         ]);
     }

@@ -179,6 +179,7 @@ class AdminExtrasTest extends TestCase
     public function test_member_can_create_and_revoke_api_token(): void
     {
         $member = $this->member();
+        $member->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('password')])->save();
 
         $this->actingAs($member)->get(route('api.tokens.index'))->assertOk();
 

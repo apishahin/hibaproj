@@ -10,6 +10,12 @@ class DemoNotificationSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            $this->command?->warn('DemoNotificationSeeder skipped in production.');
+
+            return;
+        }
+
         $member = User::where('email', 'member@hiba.test')->first();
 
         if (! $member || $member->notifications()->exists()) {

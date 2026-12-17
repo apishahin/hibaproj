@@ -10,7 +10,7 @@
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       @foreach ([
         ['redeem', __t('উপহার হস্তান্তর'), number_format($metrics['handovers'])],
-        ['group', __t('নিবন্ধিত সদস্য'), number_format($metrics['members'])],
+        ['group', __t('সক্রিয় সদস্য'), number_format($metrics['members'])],
         ['storefront', __t('সেফ হাব'), number_format($metrics['hubs'])],
         ['payments', __t('মোট তহবিল (৳)'), number_format((float) $metrics['raised'])],
       ] as [$icon, $label, $value])

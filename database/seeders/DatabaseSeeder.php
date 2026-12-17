@@ -14,8 +14,13 @@ class DatabaseSeeder extends Seeder
             GeoFullSeeder::class,
             CategorySeeder::class,
             HubSeeder::class,
-            DemoSeeder::class,
-            DemoNotificationSeeder::class,
         ]);
+
+        if (! app()->environment('production')) {
+            $this->call([
+                DemoSeeder::class,
+                DemoNotificationSeeder::class,
+            ]);
+        }
     }
 }

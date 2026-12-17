@@ -22,6 +22,12 @@
         <h2 class="font-headline text-title-md text-on-surface">{{ __t($groups[$group]['label']) }}</h2>
       </div>
 
+      @if ($group === 'otp' && app()->environment('production'))
+        <div class="rounded-xl border border-error/30 bg-error/5 p-4 font-body text-body-sm text-on-surface" role="alert">
+          {{ __t('নিরাপত্তার জন্য লাইভ সাইটে ডেমো OTP বাধ্যতামূলকভাবে বন্ধ। কোড শুধু কনফিগার করা SMS/ইমেইল চ্যানেলে যাবে; স্ক্রিন বা API-তে প্রকাশ হবে না।') }}
+        </div>
+      @endif
+
       @if ($group === 'notify')
         <div class="rounded-xl border border-primary/30 bg-primary-fixed/40 p-4 font-body text-body-sm text-on-surface space-y-1">
           <p class="font-label text-label-lg inline-flex items-center gap-1.5">

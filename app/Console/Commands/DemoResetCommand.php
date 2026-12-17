@@ -10,20 +10,24 @@ use Illuminate\Console\Command;
  */
 class DemoResetCommand extends Command
 {
-    protected $signature = 'hiba:reset-demo {--fresh : টেবিলগুলো ড্রপ করে নতুন করে বানাবে}';
+    protected $signature = 'hiba:reset-demo';
 
     protected $description = 'হীবার বাংলা ডেমো ডেটা পুনরায় তৈরি করে';
 
     public function handle(): int
     {
-        if ($this->option('fresh')) {
-            $this->call('migrate:fresh', ['--seed' => true, '--force' => true]);
-        } else {
-            $this->call('db:seed', ['--force' => true]);
+        if (app()->environment('production')) {
+            $this->components->error(__t('নিরাপত্তার জন্য লাইভ সাইটে ডেমো রিসেট নিষিদ্ধ।'));
+
+            return self::FAILURE;
         }
 
+        // Deliberately avoid schema resets. This command only runs the demo seeders locally.
+        $this->call('db:seed', ['--class' => \Database\Seeders\DemoSeeder::class, '--force' => true]);
+        $this->call('db:seed', ['--class' => \Database\Seeders\DemoNotificationSeeder::class, '--force' => true]);
+
         $this->newLine();
-        $this->components->info(__t('ডেমো ডেটা প্রস্তুত। লগইন: admin@hiba.test / password'));
+        $this->components->info(__t('ডেমো ডেটা প্রস্তুত হয়েছে; কোনো default password দেওয়া হয়নি।'));
 
         return self::SUCCESS;
     }

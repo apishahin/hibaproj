@@ -1,41 +1,16 @@
-Hiba Login, Mobile Navigation, Onboarding Location and PWA Update
+Hiba Live Audit — Local Remediation Bundle
 
-Laravel project root-এ overlay করার source ও matching test files। ZIP-এ কোনো live deploy বা database operation নেই।
+Overlay this archive at the Laravel project root after making a backup.
 
-এই আপডেটে:
-- OTP-only /login direct phone form দেখায়; matching regression test আছে।
-- OTP পাঠানো/verify একই card/modal-এ; login success admin-selected destination-এ যায়।
-- Mobile public/member header দেখা যায় কিন্তু sticky নয়; desktop sticky থাকে। Admin header mobile-এ non-sticky।
-- Member mobile bottom nav-এ Home, Stories, Gift, Messages, Handover, Account; account icon-এর underline বন্ধ। Guest nav-এর existing Search/Stories/Login flow রাখা হয়েছে।
-- OTP login sheet-এর “আগে দেখে নিন” এবং “পরে” footer সরানো হয়েছে।
-- /welcome form-এ বিভাগ → জেলা → উপজেলা → ইউনিয়ন/এলাকা cascade ও location detect control; stored location ও tree একসাথে লোড হয়, parent-child validation আছে, upazila/union user profile-এ সংরক্ষিত হয়।
-- PWA install card থেকে Later button ও তার admin text option সরানো হয়েছে; close icon দিয়ে prompt dismiss করা যায়।
-- সংশ্লিষ্ট Feature tests অন্তর্ভুক্ত। সম্পূর্ণ suite: 359 passed (6069 assertions)।
+Included remediation:
+- Public login no longer prints demo admin credentials.
+- Production password/quick/OTP/Google login rejects seeded demo identities; existing demo-account web sessions are logged out and invalidated.
+- Production seeders skip all demo users/content. Seeded demo users have randomized password hashes.
+- Production OTP demo mode is forced off, OTP codes are not returned/rendered, and SMS content is not written to logs when provider setup is missing.
+- Demo reset is blocked in production; destructive fresh-schema option removed. This bundle does not require migrations or database operations.
+- Browser security headers, consistent homepage/impact counters, responsive mobile profile nav and admin drawer.
+- Previous login/onboarding/PWA/navigation work and current production build assets.
 
-Windows লোকাল overlay-এর আগে backup নিন। ZIP-এ .env, database বা migrations নেই। পুরোনো fingerprinted public/build asset delete করার দরকার নেই।
+Verification: Vite build succeeded; full test suite 369 passed (6117 assertions); git diff --check clean.
 
-অন্তর্ভুক্ত নতুন/আপডেট source:
-- app/Http/Controllers/Admin/SettingsController.php
-- app/Http/Controllers/Auth/LoginController.php
-- app/Http/Controllers/Auth/OtpLoginController.php
-- app/Http/Controllers/OnboardingController.php
-- app/Support/Settings.php
-- resources/views/auth/login.blade.php
-- resources/views/auth/onboarding.blade.php
-- resources/views/components/location-cascade.blade.php
-- resources/views/partials/guest-auth.blade.php
-- resources/views/partials/public-header.blade.php
-- resources/views/partials/member-header.blade.php
-- resources/views/partials/admin-header.blade.php
-- resources/views/partials/public-bottom-nav.blade.php
-- resources/views/partials/member-bottom-nav.blade.php
-- resources/views/partials/mobile-user-menu.blade.php
-- resources/views/partials/user-menu.blade.php
-- resources/views/partials/pwa-install.blade.php
-- resources/js/guest-auth.js
-- resources/js/app.js
-- tests/Feature/AuthTest.php
-- tests/Feature/V16FeaturesTest.php
-- tests/Feature/GuestAuthSheetV258Test.php
-- tests/Feature/V17EasyLoginTest.php
-- public/build/manifest.json এবং আগের bundle assets
+NOT deployed. No .env, DB credentials or database are included or modified. An operator must still rotate/disable the exposed production demo account and revoke its existing sessions/tokens using the approved server process. X-Powered-By must be removed at hosting/web-server level. CSP Report-Only, live sitemap/data/clock checks, authenticated workflows and real-device visual review remain. Do not run migration or seed commands during deployment.

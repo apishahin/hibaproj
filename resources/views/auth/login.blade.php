@@ -151,9 +151,6 @@
             <span>{{ __t('অতিথি হিসেবে দেখুন') }}</span>
           </a>
 
-          <p class="font-body text-body-sm text-on-surface-variant text-center pt-1">
-            {{ __t('ডেমো অ্যাকাউন্ট:') }} <span class="font-label text-on-surface">admin@hiba.test</span> / <span class="font-label text-on-surface">password</span>
-          </p>
         </div>
       </div>
     </div>

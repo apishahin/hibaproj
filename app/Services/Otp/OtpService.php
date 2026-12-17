@@ -36,7 +36,7 @@ class OtpService
 
         $sent = $this->deliver($identifier, $channel, $code, $purpose);
 
-        $demo = setting_bool('otp.demo_mode', true);
+        $demo = \App\Support\DemoOtp::enabled();
 
         return [
             'ok' => true,
@@ -52,7 +52,7 @@ class OtpService
     /** চ্যানেল অনুযায়ী SMS/ইমেইল পাঠায় (ব্যর্থ হলে false) */
     private function deliver(string $identifier, string $channel, string $code, string $purpose): bool
     {
-        if (setting_bool('otp.demo_mode', true)) {
+        if (\App\Support\DemoOtp::enabled()) {
             return false; // ডেমোতে কিছুই পাঠানো হয় না
         }
 

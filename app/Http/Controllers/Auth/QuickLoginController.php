@@ -26,6 +26,13 @@ class QuickLoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        if (\App\Support\DemoAccounts::isBlockedIdentifier($data['identifier'])) {
+            return response()->json([
+                'ok' => false,
+                'message' => __t('এই ডেমো অ্যাকাউন্টটি লাইভ সাইটে ব্যবহার করা যায় না।'),
+            ], 403);
+        }
+
         $key = 'quick-login:' . Str::lower($data['identifier']) . '|' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {

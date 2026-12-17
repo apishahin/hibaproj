@@ -13,14 +13,21 @@ class SmsSender
 {
     public function enabled(): bool
     {
-        return ! setting_bool('otp.demo_mode', true) && filled(settings('sms.api_key'));
+        return ! \App\Support\DemoOtp::enabled() && filled(settings('sms.api_key'));
     }
 
     /** @return bool সত্যি পাঠানো হয়েছে কি না */
     public function send(string $to, string $message): bool
     {
-        if (! $this->enabled()) {
+        if (\App\Support\DemoOtp::enabled()) {
             Log::info('[SMS demo] '.$to.': '.$message);
+
+            return false;
+        }
+
+        if (blank(settings('sms.api_key'))) {
+            // Never write an actual OTP or phone number to production logs.
+            Log::warning('[SMS] skipped: provider API key is not configured.');
 
             return false;
         }

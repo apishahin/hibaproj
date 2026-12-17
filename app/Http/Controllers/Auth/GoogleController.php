@@ -89,6 +89,10 @@ class GoogleController extends Controller
             return redirect()->route('login')->with('error', __t('Google অ্যাকাউন্টের যাচাইকৃত ইমেইল পাওয়া যায়নি।'));
         }
 
+        if (\App\Support\DemoAccounts::isBlockedIdentifier($email)) {
+            return redirect()->route('login')->with('error', __t('এই ডেমো অ্যাকাউন্টটি লাইভ সাইটে ব্যবহার করা যায় না।'));
+        }
+
         $user = User::where('email', $email)->first();
 
         if (! $user) {

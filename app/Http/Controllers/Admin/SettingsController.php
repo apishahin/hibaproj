@@ -416,7 +416,9 @@ class SettingsController extends Controller
             'group' => $group,
             'groups' => self::GROUPS,
             'values' => collect(self::GROUPS[$group]['fields'])->mapWithKeys(
-                fn ($f, $key) => [$key => Settings::get($key)]
+                fn ($f, $key) => [$key => $key === 'otp.demo_mode' && app()->environment('production')
+                    ? false
+                    : Settings::get($key)]
             )->all(),
         ]);
     }
@@ -614,6 +616,11 @@ class SettingsController extends Controller
                 'password' => filled($input) ? (string) $input : Settings::get($key),
                 default => (string) ($input ?? ''),
             };
+
+            // Production-এর OTP demo mode সবসময় বন্ধ; submitted settings দিয়ে চালু করা যাবে না.
+            if ($key === 'otp.demo_mode' && app()->environment('production')) {
+                $value = false;
+            }
 
             // v25 — অ্যাপ-ব্যানারের সাংখ্যিক সীমা (ভাঙা লেআউট ঠেকাতে)
             if (in_array($key, ['pwa.prompt_size', 'pwa.prompt_radius', 'pwa.prompt_delay', 'pwa.prompt_snooze_days'], true)) {

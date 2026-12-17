@@ -23,12 +23,19 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        // Never create predictable demo users, including a super-admin, in production.
+        if (app()->environment('production')) {
+            $this->command?->warn('DemoSeeder skipped: demo accounts and content are disabled in production.');
+
+            return;
+        }
+
         $hubs = SafeHub::all();
         $categories = Category::all();
 
         /* ---------- ব্যবহারকারী ---------- */
         $superAdmin = User::updateOrCreate(['email' => 'admin@hiba.test'], [
-            'name' => 'হিবা প্রশাসক', 'phone' => '01700000001', 'password' => Hash::make('password'),
+            'name' => 'হিবা প্রশাসক', 'phone' => '01700000001', 'password' => Hash::make(\Illuminate\Support\Str::random(48)),
             'division_id' => 1, 'district_id' => 1, 'onboarding_completed' => true,
             'onboarding_completed_at' => now(), 'is_verified' => true, 'trust_tier' => 'trusted',
             'preferred_intent' => 'both', 'show_phone' => false,
@@ -36,7 +43,7 @@ class DemoSeeder extends Seeder
         $superAdmin->syncRoles(['super-admin']);
 
         $mediator = User::updateOrCreate(['email' => 'mediator@hiba.test'], [
-            'name' => 'নাসরিন আক্তার', 'phone' => '01700000002', 'password' => Hash::make('password'),
+            'name' => 'নাসরিন আক্তার', 'phone' => '01700000002', 'password' => Hash::make(\Illuminate\Support\Str::random(48)),
             'division_id' => 1, 'district_id' => 1, 'onboarding_completed' => true,
             'onboarding_completed_at' => now(), 'is_verified' => true, 'trust_tier' => 'verified',
             'hub_verified_at' => now(),
@@ -44,14 +51,14 @@ class DemoSeeder extends Seeder
         $mediator->syncRoles(['mediator']);
 
         $moderator = User::updateOrCreate(['email' => 'moderator@hiba.test'], [
-            'name' => 'রাফিদ হাসান', 'phone' => '01700000003', 'password' => Hash::make('password'),
+            'name' => 'রাফিদ হাসান', 'phone' => '01700000003', 'password' => Hash::make(\Illuminate\Support\Str::random(48)),
             'division_id' => 1, 'district_id' => 1, 'onboarding_completed' => true,
             'onboarding_completed_at' => now(), 'is_verified' => true, 'trust_tier' => 'trusted',
         ]);
         $moderator->syncRoles(['moderator']);
 
         $member = User::updateOrCreate(['email' => 'member@hiba.test'], [
-            'name' => 'সাদিয়া রহমান', 'phone' => '01700000004', 'password' => Hash::make('password'),
+            'name' => 'সাদিয়া রহমান', 'phone' => '01700000004', 'password' => Hash::make(\Illuminate\Support\Str::random(48)),
             'division_id' => 1, 'district_id' => 1, 'onboarding_completed' => true,
             'onboarding_completed_at' => now(), 'trust_tier' => 'verified', 'karma_points' => 42,
         ]);

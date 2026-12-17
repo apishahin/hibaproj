@@ -32,6 +32,12 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        if (\App\Support\DemoAccounts::isBlockedIdentifier($credentials['identifier'])) {
+            throw ValidationException::withMessages([
+                'identifier' => __t('এই ডেমো অ্যাকাউন্টটি লাইভ সাইটে ব্যবহার করা যায় না।'),
+            ]);
+        }
+
         $key = 'login:'.Str::lower($credentials['identifier']).'|'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
