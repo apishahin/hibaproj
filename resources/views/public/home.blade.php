@@ -42,6 +42,7 @@
           @case('hero')      @include('public.home-sections.hero') @break
           @case('campaign')  @include('public.home-sections.campaign') @break
           @case('featured')  @include('public.home-sections.featured') @break
+          @case('wishes')    @include('public.home-sections.wishes') @break
           @case('hubs')      @include('public.home-sections.hubs') @break
           @case('how')       @include('public.home-sections.how') @break
           @case('impact')    @include('public.home-sections.impact') @break

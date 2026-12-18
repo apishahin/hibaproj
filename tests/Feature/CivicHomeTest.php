@@ -31,7 +31,7 @@ class CivicHomeTest extends TestCase
         // (টগল-কলাপ্স বাদ দেওয়া হয়েছে, তাই আলাদা category_rail আর নেই)
         $this->assertSame([
             'civic_hero', 'categories', 'civic_counters', 'campaign', 'civic_filters',
-            'civic_grid', 'civic_protocol', 'stories', 'civic_cta',
+            'civic_grid', 'wishes', 'civic_protocol', 'stories', 'civic_cta',
         ], $keys);
     }
 

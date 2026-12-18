@@ -55,6 +55,9 @@ class Settings
         'home.show_impact_strip' => '1',
         'home.show_categories' => '1',
         'home.recommended_note' => 'আপনার এলাকার কাছাকাছি',
+        'home.listings_count' => 12,
+        'home.wishes_count' => 3,
+        'home.wishes_location' => 'home',
         // ---- হোম পটভূমি ও কভার (v16) ----
         'home.bg_color' => '',
         'home.bg_image' => '',
@@ -258,9 +261,14 @@ class Settings
         'ad.cta_url' => '/p/sponsor',
 
         'listings.auto_approve' => false,
+        'wishes.auto_approve' => false,
+        'wishes.review_note_required' => true,
         'listings.require_photo' => false,
         'listings.max_active_per_user' => 20,
         'listings.review_note_required' => true,
+        'requests.require_published_gift' => true,
+        'requests.min_approved_gifts' => 1,
+        'requests.max_active_per_user' => 0,
 
         // হোমপেজ সেকশন (ক্রম + দৃশ্যমানতা)
         'home.sections' => [

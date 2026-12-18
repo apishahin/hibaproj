@@ -20,20 +20,24 @@ class ListingReviewController extends Controller
     /** মডারেশন কিউ — পেন্ডিং, সংশোধন চাওয়া, সাম্প্রতিক সিদ্ধান্ত */
     public function queue(Request $request)
     {
-        $tab = $request->query('tab', 'pending');
+        $tab = in_array($request->query('tab'), ['pending', 'changes', 'approved', 'rejected', 'all'], true)
+            ? $request->query('tab') : 'pending';
+        $search = trim((string) $request->query('q', ''));
 
         $query = Listing::with(['donor', 'category', 'district', 'hub'])
-            ->when($tab === 'pending', fn ($q) => $q->where('status', 'pending'))
-            ->when($tab === 'changes', fn ($q) => $q->where('status', 'changes_requested'))
-            ->when ($tab === 'approved', fn ($q) => $q->where('status', 'approved'))
-            ->when ($tab === 'rejected', fn ($q) => $q->where('status', 'rejected'))
-            ->when ($tab === 'all', fn ($q) => $q)
+            ->when($tab !== 'all', fn ($q) => $q->where('status', $tab === 'changes' ? 'changes_requested' : $tab))
+            ->when($search !== '', fn ($q) => $q->where(function ($where) use ($search) {
+                $where->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%')
+                    ->orWhereHas('donor', fn ($donor) => $donor->where('name', 'like', '%'.$search.'%'));
+            }))
             ->latest();
 
         return view('admin.review-queue', [
             'title' => __t('মডারেশন কিউ — হীবা'),
             'activeNav' => 'admin.review.queue',
             'tab' => $tab,
+            'search' => $search,
             'listings' => $query->paginate(15)->withQueryString(),
             'counts' => [
                 'pending' => Listing::where('status', 'pending')->count(),
@@ -115,6 +119,8 @@ class ListingReviewController extends Controller
     /** অ্যাডমিন নিজেই লিস্টিং সংশোধন করবেন */
     public function update(Request $request, Listing $listing)
     {
+        abort_unless($request->user()->can('listings.edit'), 403);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'description' => ['required', 'string', 'max:4000'],
@@ -142,6 +148,13 @@ class ListingReviewController extends Controller
         }
 
         return back()->with('status', __t('উপহারের তথ্য সংরক্ষিত হয়েছে।'));
+    }
+
+    public function destroy(Request $request, Listing $listing)
+    {
+        AuditLog::record('listing.deleted', $request->user()->id, Listing::class, $listing->id);
+        $listing->delete();
+        return redirect()->route('admin.review.queue')->with('status', __t('উপহার তালিকাটি মুছে ফেলা হয়েছে।'));
     }
 
     public function toggleFeatured(Request $request, Listing $listing)

@@ -16,7 +16,7 @@ class HandoverController extends Controller
         $user = $request->user();
         $role = $request->query('role', 'all');
 
-        $query = Handover::with(['listing', 'hub', 'donor', 'recipient', 'mediator'])
+        $query = Handover::with(['listing', 'wish', 'hub', 'donor', 'recipient', 'mediator'])
             ->when($role === 'donor', fn ($q) => $q->where('donor_id', $user->id))
             ->when($role === 'recipient', fn ($q) => $q->where('recipient_id', $user->id))
             ->when($role === 'all', fn ($q) => $q->where(fn ($w) => $w->where('donor_id', $user->id)->orWhere('recipient_id', $user->id)));
@@ -39,7 +39,7 @@ class HandoverController extends Controller
             'title' => __t('হস্তান্তর ').$handover->reference_code.__t(' — হীবা'),
             'heading' => __t('হস্তান্তর বিস্তারিত'),
             'subheading' => __t('রেফারেন্স ').$handover->reference_code,
-            'handover' => $handover->load(['listing', 'hub', 'donor', 'recipient', 'mediator', 'messages.sender']),
+            'handover' => $handover->load(['listing', 'wish', 'hub', 'donor', 'recipient', 'mediator', 'messages.sender']),
         ]);
     }
 
@@ -236,7 +236,7 @@ class HandoverController extends Controller
     public function chatIndex(Request $request)
     {
         $user = $request->user();
-        $threads = Handover::with(['listing', 'donor', 'recipient', 'messages' => fn ($q) => $q->latest()->limit(1)])
+        $threads = Handover::with(['listing', 'wish', 'donor', 'recipient', 'messages' => fn ($q) => $q->latest()->limit(1)])
             ->where(fn ($q) => $q->where('donor_id', $user->id)->orWhere('recipient_id', $user->id)->orWhere('mediator_id', $user->id))
             ->latest('updated_at')->paginate(10);
 

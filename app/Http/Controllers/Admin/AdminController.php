@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\VolunteerApplication;
 use App\Notifications\HibaNotice;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
@@ -64,15 +65,41 @@ class AdminController extends Controller
         ]);
     }
 
-    public function moderation()
+    public function moderation(Request $request)
     {
+        $tab = in_array($request->query('tab'), ['open', 'investigating', 'resolved', 'dismissed', 'all'], true)
+            ? $request->query('tab') : 'open';
+        $search = trim((string) $request->query('q', ''));
+        $reports = AbuseReport::with(['reporter', 'reportable', 'resolver'])
+            ->when($tab !== 'all', fn ($q) => $q->where('status', $tab))
+            ->when($search !== '', fn ($q) => $q->where(function ($where) use ($search) {
+                $where->where('description', 'like', '%'.$search.'%')
+                    ->orWhereHas('reporter', fn ($reporter) => $reporter->where('name', 'like', '%'.$search.'%'));
+            }))
+            ->latest()->paginate(12)->withQueryString();
+
         return view('admin.moderation', [
-            'title' => __t('মডারেশন কিউ — হীবা'),
-            'activeNav' => 'admin.moderation',
-            'pending' => Listing::where('status', 'pending')->with(['donor', 'category', 'district'])->latest()->paginate(10, ['*'], 'pending_page'),
-            'reports' => AbuseReport::whereIn('status', ['open', 'investigating'])->with('reporter')->latest()->take(8)->get(),
-            'stories' => Story::where('status', 'pending')->latest()->take(5)->get(),
+            'title' => __t('রিপোর্ট ও নিরাপত্তা — হীবা'),
+            'activeNav' => 'admin.moderation', 'tab' => $tab, 'search' => $search, 'reports' => $reports,
+            'counts' => collect(['open', 'investigating', 'resolved', 'dismissed'])->mapWithKeys(fn ($status) => [$status => AbuseReport::where('status', $status)->count()]),
         ]);
+    }
+
+    public function updateReport(Request $request, AbuseReport $report)
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:investigating,resolved,dismissed,open'],
+            'resolution_note' => ['nullable', 'string', 'max:1500'],
+        ]);
+        $resolved = in_array($data['status'], ['resolved', 'dismissed'], true);
+        $report->update([
+            'status' => $data['status'],
+            'resolution_note' => $data['resolution_note'] ?? null,
+            'resolved_by' => $resolved ? $request->user()->id : null,
+            'resolved_at' => $resolved ? now() : null,
+        ]);
+        AuditLog::record('report.'.$data['status'], $request->user()->id, AbuseReport::class, $report->id, ['note' => $data['resolution_note'] ?? null]);
+        return back()->with('status', __t('রিপোর্টের অবস্থা সংরক্ষণ করা হয়েছে।'));
     }
 
     public function approveListing(Request $request, Listing $listing)
@@ -301,7 +328,8 @@ class AdminController extends Controller
         return view('admin.categories', [
             'title' => __t('ক্যাটাগরি ও ফুটার — হীবা'),
             'activeNav' => 'admin.categories',
-            'categories' => Category::orderBy('sort_order')->withCount('listings')->get(),
+            'categories' => Category::when(request('q'), fn ($q) => $q->where(fn ($matches) => $matches->where('name_bn', 'like', '%'.trim(request('q')).'%')->orWhere('name_en', 'like', '%'.trim(request('q')).'%')))->orderBy('sort_order')->withCount(['listings', 'wishes', 'stories'])->get(),
+            'search' => trim((string) request('q', '')),
             'footer' => \App\Models\PlatformSetting::where('group', 'footer')->get(),
         ]);
     }
@@ -312,13 +340,45 @@ class AdminController extends Controller
             'name_bn' => ['required', 'string', 'max:60'],
             'name_en' => ['required', 'string', 'max:60'],
             'slug' => ['required', 'string', 'max:60', 'unique:categories,slug'],
-            'sort_order' => ['nullable', 'integer', 'min:0', 'max:99'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'icon' => ['nullable', 'string', 'max:60'],
         ]);
 
         Category::create($data + ['sort_order' => $data['sort_order'] ?? 0, 'is_active' => true]);
         AuditLog::record('category.created', $request->user()->id);
 
         return back()->with('status', __t('নতুন ক্যাটাগরি যোগ হয়েছে।'));
+    }
+
+    public function updateCategory(Request $request, Category $category)
+    {
+        $data = $request->validate([
+            'name_bn' => ['required', 'string', 'max:60'],
+            'name_en' => ['required', 'string', 'max:60'],
+            'slug' => ['required', 'string', 'max:60', Rule::unique('categories', 'slug')->ignore($category->id)],
+            'icon' => ['nullable', 'string', 'max:60'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ]);
+        $category->update($data);
+        AuditLog::record('category.updated', $request->user()->id, Category::class, $category->id);
+        return back()->with('status', __t('ক্যাটাগরি হালনাগাদ হয়েছে।'));
+    }
+
+    public function toggleCategory(Request $request, Category $category)
+    {
+        $category->update(['is_active' => ! $category->is_active]);
+        AuditLog::record($category->is_active ? 'category.activated' : 'category.deactivated', $request->user()->id, Category::class, $category->id);
+        return back()->with('status', $category->is_active ? __t('ক্যাটাগরি চালু হয়েছে।') : __t('ক্যাটাগরি বন্ধ হয়েছে।'));
+    }
+
+    public function destroyCategory(Request $request, Category $category)
+    {
+        if ($category->listings()->exists() || $category->wishes()->exists() || $category->stories()->exists()) {
+            return back()->withErrors(['category' => __t('এই ক্যাটাগরির সাথে উপহার, চাওয়া বা গল্প যুক্ত আছে। আগে ক্যাটাগরিটি নিষ্ক্রিয় করুন; তথ্য অক্ষত থাকবে।')]);
+        }
+        AuditLog::record('category.deleted', $request->user()->id, Category::class, $category->id);
+        $category->delete();
+        return back()->with('status', __t('ক্যাটাগরি মুছে ফেলা হয়েছে।'));
     }
 
     public function locations()

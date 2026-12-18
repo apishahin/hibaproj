@@ -11,7 +11,7 @@
             <span class="material-symbols-outlined">handshake</span>
           </div>
           <div class="min-w-0 flex-1">
-            <p class="font-label text-label-lg text-on-surface truncate">{{ content_t($thread->listing->title ?? 'হস্তান্তর') }}</p>
+            <p class="font-label text-label-lg text-on-surface truncate">{{ content_t($thread->listing->title ?? $thread->wish->title ?? 'হস্তান্তর') }}</p>
             <p class="font-body text-body-sm text-on-surface-variant truncate">{{ $thread->messages->first()->body ?? 'কোনো বার্তা নেই' }}</p>
           </div>
           <span class="font-body text-body-sm text-on-surface-variant tabular-nums shrink-0">{{ $thread->updated_at->diffForHumans(null, true) }}</span>

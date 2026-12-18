@@ -21,15 +21,7 @@
       {{-- v25.2 — মোবাইলে হেডারে বার্তা/ভাষা আইকন নেই; নিচের নেভ ও ড্রয়ারেই আছে --}}
       <span class="hidden lg:inline-flex">@include('partials.header-messages')</span>
       <span class="hidden lg:inline-flex">@include('partials.locale-switcher', ['context' => 'member'])</span>
-      <a href="{{ route('notifications.index') }}" aria-label="{{ __t('নোটিফিকেশন') }}" data-bell-count-wrap
-         class="relative inline-flex items-center justify-center w-10 h-10 rounded-xl border border-outline-variant text-on-surface-variant hover:bg-surface-container">
-        <span class="material-symbols-outlined text-[22px]">notifications</span>
-        @auth
-          @php($unread = \App\Http\Controllers\MessageController::counts(auth()->user())['notifications'] ?? 0)
-          <span data-bell-count
-                class="{{ $unread ? '' : 'hidden' }} absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-tertiary text-on-tertiary font-label text-[11px] leading-[18px] text-center"></span>
-        @endauth
-      </a>
+      @include('partials.header-notifications')
 
       <span class="hidden lg:inline-flex">@include('partials.user-menu')</span>
     </div>

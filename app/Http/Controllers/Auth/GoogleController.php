@@ -128,9 +128,8 @@ class GoogleController extends Controller
                 ->with('status', __t('Google দিয়ে প্রবেশ হয়েছে — নিরাপত্তার জন্য একবার মোবাইল নম্বর যাচাই করে নিন।'));
         }
 
-        return redirect()->intended(
-            \App\Support\LoginRedirect::afterLogin($user, session('url.intended'))
-        )->with('status', __t('Google দিয়ে সফলভাবে প্রবেশ করেছেন — স্বাগতম!'));
+        return redirect(\App\Support\LoginRedirect::afterLogin($user, session('url.intended')))
+            ->with('status', __t('Google দিয়ে সফলভাবে প্রবেশ করেছেন — স্বাগতম!'));
     }
 
     private function clientId(): string

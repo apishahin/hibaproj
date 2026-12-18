@@ -9,6 +9,7 @@ use App\Models\Listing;
 use App\Models\Upazila;
 use App\Models\SafeHub;
 use App\Models\User;
+use App\Models\Wish;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -87,10 +88,19 @@ class ListingController extends Controller
             }
         }
 
+        $showWishes = setting_bool('features.wishlist', true)
+            && in_array((string) setting('home.wishes_location', 'home'), ['listings', 'both'], true);
+        $publicWishes = $showWishes
+            ? Wish::whereIn('status', ['open', 'matched'])->with(['district', 'requester'])->latest()
+                ->limit(max(1, min(12, (int) setting('home.wishes_count', 3))))->get()
+            : collect();
+
         return view('public.explore', [
             'title' => __t('উপহার খুঁজুন — হীবা'),
             'activeNav' => 'listings.explore',
             'listings' => $listings,
+            'showWishes' => $showWishes,
+            'homeWishes' => $publicWishes,
             'categories' => Category::active()->get(),
             'districts' => District::orderBy('name_bn')->get(),
             'filters' => $request->only(['q', 'category', 'district', 'condition', 'handover', 'sort', 'donor', 'upazila', 'union', 'within', 'p2p']),
@@ -155,6 +165,7 @@ class ListingController extends Controller
     public function edit(Listing $listing)
     {
         $this->authorizeOwner($listing);
+        $this->ensureEditable($listing);
 
         return view('member.listing-edit', [
             'title' => __t('উপহার সম্পাদনা — হীবা'),
@@ -172,29 +183,29 @@ class ListingController extends Controller
     public function update(Request $request, Listing $listing)
     {
         $this->authorizeOwner($listing);
+        $this->ensureEditable($listing);
 
         $wasChangesRequested = $listing->status === 'changes_requested';
         $payload = $this->withPhotos($this->normalizeIntents($this->validated($request), $request), $request, $listing);
 
-        // সংশোধন চাওয়া হলে আবার পর্যালোচনার অপেক্ষায় যাবে
-        if ($wasChangesRequested) {
-            $payload['status'] = setting_bool('listings.auto_approve') ? 'approved' : 'pending';
-            $payload['changes_requested_at'] = null;
-            if ($payload['status'] === 'approved') {
-                $payload['approved_at'] = now();
-            }
-        }
+        // সব এডিটও একই moderation policy মানে: moderation on হলে প্রকাশিত আইটেম পুনরায় pending হবে।
+        $autoApprove = setting_bool('listings.auto_approve');
+        $payload['status'] = $autoApprove ? 'approved' : 'pending';
+        $payload['approved_at'] = $autoApprove ? now() : null;
+        $payload['changes_requested_at'] = null;
+        $payload['review_note'] = null;
 
         $listing->update($this->fillCoords($payload, $listing));
 
-        return redirect()->route('listings.show', $listing)->with('status', $wasChangesRequested
-            ? __t('ধন্যবাদ — সংশোধন জমা হয়েছে, আবার পর্যালোচনায় যাবে।')
+        return redirect()->route('listings.show', $listing)->with('status', ! $autoApprove
+            ? __t('পরিবর্তন জমা হয়েছে। মডারেটর যাচাই না করা পর্যন্ত উপহারটি প্রকাশিত হবে না।')
             : __t('তালিকা হালনাগাদ হয়েছে।'));
     }
 
     public function destroy(Listing $listing)
     {
         $this->authorizeOwner($listing);
+        $this->ensureEditable($listing);
         $listing->update(['status' => 'withdrawn']);
         $listing->delete();
 
@@ -359,6 +370,12 @@ class ListingController extends Controller
 
     private function authorizeOwner(Listing $listing): void
     {
-        abort_unless(auth()->id() === $listing->donor_id || auth()->user()->isAdmin(), 403);
+        $user = auth()->user();
+        abort_unless($user && ($user->id === $listing->donor_id || $user->can('listings.edit')), 403);
+    }
+
+    private function ensureEditable(Listing $listing): void
+    {
+        abort_if(in_array($listing->status, ['reserved', 'handed_over'], true), 409, __t('হস্তান্তর চলমান বা সম্পন্ন — এই উপহার আর সম্পাদনা করা যাবে না।'));
     }
 }

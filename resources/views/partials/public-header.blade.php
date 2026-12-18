@@ -53,6 +53,11 @@
         {{-- v22 — বার্তা আইকন: অপঠিত বার্তার সংখ্যা সাথে সাথে দেখা যায় --}}
         {{-- v25.2 — মোবাইলে হেডারের এই আইকন আর দেখায় না; নিচের নেভেই “বার্তা” আছে। ডেস্কটপে অপরিবর্তিত --}}
         <span class="hidden lg:inline-flex">@include('partials.header-messages')</span>
+        <span class="hidden lg:inline-flex">@include('partials.header-notifications')</span>
+      @endauth
+      {{-- ছোট স্ক্রিনেও নোটিফিকেশন বেলটি ডান পাশে, উপহার দিন বাটনের ঠিক আগে দেখাই। --}}
+      @auth
+        <span class="inline-flex lg:hidden">@include('partials.header-notifications')</span>
       @endauth
       {{-- v25.2 — মোবাইলে ভাষা বদলানোর আইকন হেডারে থাকবে না (নিচের নেভ/মেনুতেই আছে) --}}
       <span class="hidden lg:inline-flex">@include('partials.locale-switcher', ['context' => 'public'])</span>

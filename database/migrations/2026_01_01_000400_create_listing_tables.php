@@ -51,7 +51,8 @@ return new class extends Migration
             $table->foreignId('division_id')->nullable()->constrained('divisions')->nullOnDelete();
             $table->foreignId('district_id')->nullable()->constrained('districts')->nullOnDelete();
             $table->foreignId('upazila_id')->nullable()->constrained('upazilas')->nullOnDelete();
-            $table->enum('status', ['open', 'matched', 'fulfilled', 'closed'])->default('open');
+            // Keep wish workflow states extensible across database drivers (pending/rejected moderation states).
+            $table->string('status')->default('open');
             $table->timestamps();
             $table->index(['status', 'urgency']);
         });

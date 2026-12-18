@@ -54,6 +54,9 @@ class AdminTest extends TestCase
         $this->assertStringContainsString(route('admin.users'), $html);
         $this->assertStringContainsString(route('admin.settings.system'), $html);
         $this->assertStringContainsString(route('admin.audit-logs'), $html);
+        $this->assertStringContainsString(route('admin.review.queue'), $html);
+        $this->assertStringContainsString('উপহার তালিকা', $html);
+        $this->assertStringContainsString('মডারেশন ও নিরাপত্তা', $html);
     }
 
     public function test_admin_dashboard_and_settings_pages_render(): void

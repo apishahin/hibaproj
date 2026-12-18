@@ -19,6 +19,11 @@
         <a href="{{ route('wishes.create') }}" class="inline-flex items-center gap-2 bg-primary-container text-on-primary-container rounded-xl px-5 py-2.5 font-label text-label-lg">
           <span class="material-symbols-outlined">edit_note</span> {{ __t('চাওয়া জানান') }}
         </a>
+        @if (setting_bool('features.stories', true))
+          <a href="{{ route('stories.create') }}" class="inline-flex items-center gap-2 bg-secondary-container text-on-secondary-container rounded-xl px-5 py-2.5 font-label text-label-lg">
+            <span class="material-symbols-outlined">volunteer_activism</span> {{ __t('কৃতজ্ঞতার গল্প লিখুন') }}
+          </a>
+        @endif
 
       </div>
     </section>
@@ -59,7 +64,7 @@
         <a href="{{ route('handovers.show', $handover) }}" class="block bg-surface-container-lowest border border-outline-variant rounded-xl p-5 hover:bg-surface-container transition-colors">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-1">
-              <p class="font-headline text-title-md text-on-surface">{{ content_t($handover->listing->title ?? 'উপহার') }}</p>
+              <p class="font-headline text-title-md text-on-surface">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</p>
               <p class="font-body text-body-sm text-on-surface-variant">
                 {{ place($handover->hub, 'সেফ হাব নির্ধারিত হয়নি') }} {{ __t('• রেফারেন্স') }} {{ $handover->reference_code }}
               </p>
@@ -115,10 +120,13 @@
         <x-section-heading title="{{ __t('আমার চাওয়া') }}" subtitle="My wishes" :link="route('wishes.index')" link-label="{{ __t('উইশলিস্ট') }}" />
         <div class="space-y-3">
           @foreach ($myWishes as $wish)
-            <a href="{{ route('wishes.show', $wish) }}" class="flex flex-wrap items-center justify-between gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
-              <span class="font-body text-body-md text-on-surface">{{ content_t($wish->title) }}</span>
-              <x-status-chip tone="neutral">{{ __t(\App\Models\Wish::STATUSES[$wish->status] ?? $wish->status) }}</x-status-chip>
-            </a>
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+              <a href="{{ route('wishes.show', $wish) }}" class="min-w-0 flex-1 font-body text-body-md text-on-surface hover:text-primary">{{ content_t($wish->title) }}</a>
+              <x-status-chip :tone="$wish->status === 'open' ? 'success' : ($wish->status === 'rejected' ? 'danger' : 'warning')">{{ __t(\App\Models\Wish::STATUSES[$wish->status] ?? $wish->status) }}</x-status-chip>
+              @if (in_array($wish->status, ['pending', 'open', 'rejected'], true))
+                <a href="{{ route('wishes.edit', $wish) }}" class="inline-flex items-center gap-1 rounded-lg border border-outline-variant px-3 py-2 font-label text-label-sm text-primary"><span class="material-symbols-outlined text-[16px]">edit</span>{{ __t('সম্পাদনা') }}</a>
+              @endif
+            </div>
           @endforeach
         </div>
       </section>

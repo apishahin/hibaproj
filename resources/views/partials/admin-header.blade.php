@@ -16,6 +16,7 @@
       </span>
       {{-- v22 — অ্যাডমিনও সহজে বার্তা দেখতে পারেন --}}
       @include('partials.header-messages')
+      @include('partials.header-notifications')
       <span class="hidden sm:inline-flex">@include('partials.locale-switcher', ['context' => 'admin'])</span>
       <a href="{{ route('home') }}" class="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container"><span class="material-symbols-outlined">public</span></a>
       <form method="POST" action="{{ route('logout') }}">

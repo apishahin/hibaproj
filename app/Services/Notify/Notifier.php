@@ -80,6 +80,9 @@ class Notifier
             }
         }
 
+        // নতুন খবর পৌঁছালেই header badge পরের render-এ পুরোনো cached count না দেখাক।
+        \Illuminate\Support\Facades\Cache::forget('hiba.msgcounts.'.$user->id);
+
         if ($smsAllowed) {
             self::sendSms($user, $notice);
         }

@@ -8,7 +8,6 @@ use App\Models\CmsPage;
 use App\Models\Listing;
 use App\Models\Handover;
 use App\Models\SafeHub;
-use App\Models\Story;
 use App\Models\User;
 use App\Models\Wish;
 use App\Support\HomeLayouts;
@@ -17,6 +16,8 @@ class HomeController extends Controller
 {
     public function index()
     {
+        $listingCount = max(1, min(30, (int) HomeLayouts::setting('home.listings_count', 12)));
+
         // সংখ্যাগুলো আসল ডেটাবেসের — প্রচারমূলক "+১৪৮০" বাদ (v15)
         $stats = [
             'handovers' => Handover::where('status', 'completed')->count(),
@@ -30,10 +31,8 @@ class HomeController extends Controller
             'activeNav' => 'home',
             'categories' => Category::active()->get(),
             'featured' => Listing::approved()->with(['category', 'district', 'preferredHub'])
-                ->latest('approved_at')->take(3)->get(),
-            'nearbyHubs' => SafeHub::active()->with('district')->take(2)->get(),
+                ->latest('approved_at')->take($listingCount)->get(),
             'campaign' => Campaign::where('status', 'active')->first(),
-            'stories' => Story::approved()->latest()->take(3)->get(),
             'openWishes' => Wish::where('status', 'open')->count(),
             'stats' => $stats,
             'cmsPages' => CmsPage::published()->where('show_in_menu', false)->orderBy('sort_order')->take(3)->get(),

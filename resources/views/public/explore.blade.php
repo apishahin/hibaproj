@@ -38,6 +38,10 @@
     </div>
   </div>
 
+  @if ($showWishes ?? false)
+    @include('public.home-sections.wishes')
+  @endif
+
   <div class="grid grid-cols-1 lg:grid-cols-[17rem_1fr] gap-5 items-start">
 
     {{-- ============ বাঁয়ের ফিল্টার প্যানেল ============ --}}

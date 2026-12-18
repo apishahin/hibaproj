@@ -95,11 +95,11 @@ class LoginRedirectTest extends TestCase
         $this->assertSame(url('/dashboard'), LoginRedirect::destination($this->member()));
     }
 
-    public function test_intended_url_still_wins(): void
+    public function test_admin_selected_destination_wins_over_intended_url(): void
     {
         Settings::fake(['auth.after_login' => 'explore']);
 
-        $this->assertSame(url('/saved'), LoginRedirect::afterLogin($this->member(), url('/saved')));
+        $this->assertSame(url('/explore'), LoginRedirect::afterLogin($this->member(), url('/saved')));
     }
 
     public function test_onboarding_comes_first(): void

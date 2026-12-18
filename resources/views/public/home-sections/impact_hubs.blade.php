@@ -15,7 +15,7 @@
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      @forelse (($hubs ?? collect())->take(3) as $hub)
+      @forelse (($hubs ?? collect()) as $hub)
         <a href="{{ route('hubs.show', $hub) }}"
            class="group relative overflow-hidden rounded-2xl border border-outline-variant/60 bg-gradient-to-br from-primary-container to-primary text-on-primary p-5 min-h-[11rem] flex flex-col justify-between shadow-sm hover:shadow-lg transition-shadow">
           <span class="material-symbols-outlined text-[34px] text-secondary-fixed">location_city</span>

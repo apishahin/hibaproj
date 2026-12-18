@@ -13,7 +13,7 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         $myListings = Listing::where('donor_id', $user->id)->with('category')->latest()->take(5)->get();
-        $activeHandovers = Handover::with(['listing', 'hub', 'recipient', 'donor'])
+        $activeHandovers = Handover::with(['listing', 'wish', 'hub', 'recipient', 'donor'])
             ->where(fn ($q) => $q->where('donor_id', $user->id)->orWhere('recipient_id', $user->id))
             ->whereNotIn('status', ['completed', 'cancelled'])
             ->latest()->take(4)->get();

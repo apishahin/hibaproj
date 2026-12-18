@@ -127,6 +127,7 @@ class V17EasyLoginTest extends TestCase
         $donor = User::factory()->create();
         $listing = Listing::factory()->create(['donor_id' => $donor->id, 'status' => 'approved', 'approved_at' => now()]);
         $receiver = User::factory()->create(['status' => 'active']);
+        Listing::factory()->create(['donor_id' => $receiver->id, 'status' => 'approved', 'approved_at' => now()]);
 
         $this->actingAs($receiver)->postJson(route('gifts.request', $listing), [
             'note' => 'আমি নিজে এসে নিয়ে যেতে চাই, সময় বলে দিলে চলে আসব।',

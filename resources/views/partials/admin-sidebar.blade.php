@@ -4,11 +4,8 @@
       ['admin.dashboard', 'dashboard', __t('ওভারভিউ')],
       ['admin.analytics', 'monitoring', __t('অ্যানালিটিক্স')],
     ],
-    __t('উপহার') => [
-      ['admin.review.queue', 'fact_check', __t('মডারেশন কিউ')],
-      ['admin.moderation', 'inventory_2', __t('পুরোনো মডারেশন')],
-      ['admin.categories', 'category', __t('ক্যাটাগরি')],
-    ],
+    __t('উপহার') => [],
+    __t('মডারেশন ও নিরাপত্তা') => [],
     __t('মানুষ') => [
       ['admin.users', 'group', __t('সদস্য')],
       ['admin.roles', 'badge', __t('ভূমিকা ও অনুমতি')],
@@ -38,11 +35,28 @@
       ['admin.maintenance.storage', 'photo_library', __t('ছবি ও স্টোরেজ')],
     ],
   ];
+  if (auth()->user()?->can('listings.approve')) {
+      $groups[__t('উপহার')][] = ['admin.review.queue', 'fact_check', __t('উপহার তালিকা')];
+      $groups[__t('উপহার')][] = ['admin.categories', 'category', __t('ক্যাটাগরি')];
+  }
+  if (auth()->user()?->can('reports.handle') || auth()->user()?->can('listings.approve')) {
+      $groups[__t('মডারেশন ও নিরাপত্তা')][] = ['admin.moderation', 'report', __t('রিপোর্ট ও নিরাপত্তা')];
+  }
+  if (auth()->user()?->can('stories.moderate')) {
+      $groups[__t('মডারেশন ও নিরাপত্তা')][] = ['admin.stories.review', 'auto_stories', __t('কৃতজ্ঞতার গল্প')];
+  }
+  if (auth()->user()?->can('wishes.moderate')) {
+      $groups[__t('মডারেশন ও নিরাপত্তা')][] = ['admin.wishes.review', 'volunteer_activism', __t('উইশলিস্ট মডারেশন')];
+  }
+  if (empty($groups[__t('উপহার')])) unset($groups[__t('উপহার')]);
+  if (empty($groups[__t('মডারেশন ও নিরাপত্তা')])) unset($groups[__t('মডারেশন ও নিরাপত্তা')]);
   $active = $active ?? '';
   $mobileNav = $mobileNav ?? false;
   $isActive = fn (string $route) => $active === $route
       || (in_array($route, ['admin.settings.index', 'admin.settings.group'], true) && str_starts_with($active, 'admin.settings'))
       || ($route === 'admin.review.queue' && str_starts_with($active, 'admin.review'))
+      || ($route === 'admin.wishes.review' && str_starts_with($active, 'admin.wishes'))
+      || ($route === 'admin.stories.review' && str_starts_with($active, 'admin.stories'))
       || ($route === 'admin.maintenance' && (str_starts_with($active, 'admin.maintenance') || str_starts_with($active, 'admin.storage')))
       || ($route === 'admin.hubs' && str_starts_with($active, 'admin.hubs'));
 @endphp

@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Wish;
+use App\Notifications\HibaNotice;
+use App\Services\Notify\Notifier;
+use Illuminate\Http\Request;
+
+class WishModerationController extends Controller
+{
+    public function index(Request $request)
+    {
+        $tab = in_array($request->query('tab'), ['pending', 'open', 'rejected', 'all'], true)
+            ? $request->query('tab')
+            : 'pending';
+
+        $search = trim((string) $request->query('q', ''));
+        $query = Wish::with(['requester', 'category', 'district'])
+            ->when($tab !== 'all', fn ($q) => $q->where('status', $tab))
+            ->when($search !== '', fn ($q) => $q->where(function ($where) use ($search) {
+                $where->where('title', 'like', '%'.$search.'%')
+                    ->orWhere('story', 'like', '%'.$search.'%')
+                    ->orWhereHas('requester', fn ($user) => $user->where('name', 'like', '%'.$search.'%'));
+            }))
+            ->latest();
+
+        return view('admin.wish-moderation', [
+            'title' => __t('উইশলিস্ট মডারেশন — হীবা'),
+            'activeNav' => 'admin.wishes.review',
+            'tab' => $tab,
+            'search' => $search,
+            'wishes' => $query->paginate(15)->withQueryString(),
+            'counts' => [
+                'pending' => Wish::where('status', 'pending')->count(),
+                'open' => Wish::where('status', 'open')->count(),
+                'rejected' => Wish::where('status', 'rejected')->count(),
+            ],
+        ]);
+    }
+
+    public function approve(Request $request, Wish $wish)
+    {
+        abort_unless(in_array($wish->status, ['pending', 'rejected'], true), 409);
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:1000']]);
+
+        $wish->update([
+            'status' => 'open',
+            'review_note' => $data['note'] ?? null,
+        ]);
+        AuditLog::record('wish.approved', $request->user()->id, Wish::class, $wish->id, ['note' => $data['note'] ?? null]);
+        $this->notify($wish, __t('আপনার চাওয়া প্রকাশিত হয়েছে'), $data['note'] ?? __t('আপনার উইশলিস্ট যাচাই করে প্রকাশ করা হয়েছে।'), 'check_circle');
+
+        return back()->with('status', __t('উইশলিস্ট অনুমোদন করে প্রকাশ করা হয়েছে।'));
+    }
+
+    public function reject(Request $request, Wish $wish)
+    {
+        // Pending request প্রত্যাখ্যানের পাশাপাশি live request-ও নিরাপত্তা কারণে নামানো যাবে;
+        // matched/fulfilled handover-এ মডারেশন status পরিবর্তন করা যাবে না।
+        abort_unless(in_array($wish->status, ['pending', 'open'], true), 409);
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:1000']]);
+
+        if (setting_bool('wishes.review_note_required', true) && blank($data['note'] ?? null)) {
+            return back()->withErrors(['note' => __t('প্রত্যাখ্যানের কারণ লিখুন — সদস্য এটি দেখতে পাবেন।')]);
+        }
+
+        $note = $data['note'] ?? __t('নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়');
+        $wish->update(['status' => 'rejected', 'review_note' => $note]);
+        AuditLog::record('wish.rejected', $request->user()->id, Wish::class, $wish->id, ['note' => $note]);
+        $this->notify($wish, __t('আপনার চাওয়া প্রকাশ করা যায়নি'), __t('কারণ: ') . $note, 'info');
+
+        return back()->with('status', __t('উইশলিস্ট প্রত্যাখ্যান করে সদস্যকে জানানো হয়েছে।'));
+    }
+
+    public function update(Request $request, Wish $wish)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:4', 'max:120'],
+            'story' => ['required', 'string', 'min:20', 'max:2000'],
+            'urgency' => ['required', 'in:normal,urgent,medical'],
+        ]);
+        $wish->update($data);
+        AuditLog::record('wish.moderator_edited', $request->user()->id, Wish::class, $wish->id);
+        return back()->with('status', __t('উইশলিস্ট সম্পাদনা সংরক্ষিত হয়েছে।'));
+    }
+
+    public function destroy(Request $request, Wish $wish)
+    {
+        AuditLog::record('wish.deleted', $request->user()->id, Wish::class, $wish->id);
+        $wish->delete();
+        return back()->with('status', __t('উইশলিস্ট মুছে ফেলা হয়েছে।'));
+    }
+
+    private function notify(Wish $wish, string $title, string $body, string $icon): void
+    {
+        Notifier::send(
+            $wish->requester,
+            new HibaNotice($title, $body, $icon, route('wishes.show', $wish), Notifier::TYPE_REQUEST),
+            Notifier::TYPE_REQUEST,
+        );
+    }
+}

@@ -6,6 +6,12 @@
         $active = \App\Support\HomeLayouts::current();
     $cur = $layout;                       // এখন সম্পাদনা করা হচ্ছে
     $catCount = (int) \App\Support\HomeLayouts::settingFor($cur, 'home.categories_count', 12);
+    $listingCount = (int) \App\Support\HomeLayouts::settingFor($cur, 'home.listings_count', 12);
+    $wishesCount = (int) setting('home.wishes_count', 3);
+    $defaultHubCount = in_array($cur, ['impact', 'civic'], true) ? 3 : 2;
+    $hubsCount = (int) \App\Support\HomeLayouts::settingFor($cur, 'home.hubs_count', $defaultHubCount);
+    $storiesCount = (int) \App\Support\HomeLayouts::settingFor($cur, 'home.stories_count', 3);
+    $wishesLocation = (string) setting('home.wishes_location', 'home');
     $catStyle = (string) \App\Support\HomeLayouts::settingFor($cur, 'home.categories_style', 'grid');
     $catDefault = (string) \App\Support\HomeLayouts::settingFor($cur, 'home.categories_default', '');
     $heroTitle = (string) \App\Support\HomeLayouts::settingFor($cur, 'home.hero_title', '');
@@ -151,6 +157,44 @@
                 <option value="{{ $cat->slug }}" @selected($catDefault === $cat->slug)>{{ place($cat) }}</option>
               @endforeach
             </select>
+          </label>
+        </div>
+      </div>
+
+      {{-- হোমে উপহার, উইশলিস্ট, সেফ হাব ও কৃতজ্ঞতার দেয়ালের পরিমাণ/অবস্থান --}}
+      <div class="pt-4 border-t border-outline-variant space-y-3">
+        <h3 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">inventory_2</span> {{ __t('হোমে দেখানোর সংখ্যা ও অবস্থান') }}
+        </h3>
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('উপহারে অনুমোদিত লিস্টিং, উইশলিস্টে প্রকাশিত খোলা/মিলে যাওয়া চাওয়া, সেফ হাবে সক্রিয় কেন্দ্র এবং কৃতজ্ঞতার দেয়ালে অনুমোদিত গল্প দেখা যায়। সেফ হাব ও গল্পের সংখ্যা নির্বাচিত হোম লেআউট অনুযায়ী আলাদা করে রাখা হয়।') }}</p>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <label class="space-y-1 rounded-xl bg-surface-container-low px-4 py-3">
+            <span class="block font-label text-label-md text-on-surface">{{ __t('হোমে কতটি উপহার দেখাবেন?') }}</span>
+            <input type="number" min="1" max="30" name="settings[home.listings_count]" value="{{ $listingCount }}"
+                   class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface">
+          </label>
+          <label class="space-y-1 rounded-xl bg-surface-container-low px-4 py-3">
+            <span class="block font-label text-label-md text-on-surface">{{ __t('উইশলিস্ট কোথায় দেখাবেন?') }}</span>
+            <select name="settings[home.wishes_location]" class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface">
+              @foreach (['off' => __t('কোথাও নয়'), 'home' => __t('শুধু হোমপেজে'), 'listings' => __t('শুধু উপহার লিস্টিং পেজে'), 'both' => __t('দুই জায়গাতেই')] as $value => $label)
+                <option value="{{ $value }}" @selected($wishesLocation === $value)>{{ $label }}</option>
+              @endforeach
+            </select>
+          </label>
+          <label class="space-y-1 rounded-xl bg-surface-container-low px-4 py-3">
+            <span class="block font-label text-label-md text-on-surface">{{ __t('কতটি চাওয়া দেখাবেন?') }}</span>
+            <input type="number" min="1" max="12" name="settings[home.wishes_count]" value="{{ $wishesCount }}"
+                   class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface">
+          </label>
+          <label class="space-y-1 rounded-xl bg-surface-container-low px-4 py-3">
+            <span class="block font-label text-label-md text-on-surface">{{ __t('হোমে কতটি সেফ হাব দেখাবেন?') }}</span>
+            <input type="number" min="1" max="12" name="settings[home.hubs_count]" value="{{ $hubsCount }}"
+                   class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface">
+          </label>
+          <label class="space-y-1 rounded-xl bg-surface-container-low px-4 py-3">
+            <span class="block font-label text-label-md text-on-surface">{{ __t('কৃতজ্ঞতার দেয়ালে কতটি গল্প দেখাবেন?') }}</span>
+            <input type="number" min="1" max="12" name="settings[home.stories_count]" value="{{ $storiesCount }}"
+                   class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md text-on-surface">
           </label>
         </div>
       </div>

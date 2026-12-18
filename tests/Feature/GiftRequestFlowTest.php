@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Handover;
+use App\Models\HandoverMessage;
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,6 +23,8 @@ class GiftRequestFlowTest extends TestCase
     {
         $donor = User::factory()->create(['is_verified' => true]);
         $asker = User::factory()->create(['onboarding_completed' => true]);
+        // নতুন নিয়মে অনুরোধকারীকে অন্তত একটি প্রকাশিত উপহার থাকতে হয়।
+        Listing::factory()->create(['donor_id' => $asker->id, 'status' => 'approved', 'approved_at' => now()]);
         $listing = Listing::create([
             'donor_id' => $donor->id,
             'category_id' => Category::factory()->create()->id,
@@ -51,6 +55,29 @@ class GiftRequestFlowTest extends TestCase
         ]);
         // সম্মতির আগে লিস্টিং এখনো খোলা থাকে
         $this->assertSame('approved', $listing->fresh()->status);
+    }
+
+    public function test_request_note_is_the_first_chat_message_and_parties_can_reply(): void
+    {
+        [$donor, $asker, $listing] = $this->gifts();
+        $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
+        $handover = Handover::firstOrFail();
+
+        $this->assertDatabaseHas('handover_messages', [
+            'handover_id' => $handover->id,
+            'sender_id' => $asker->id,
+            'body' => self::NOTE['note'],
+        ]);
+        $this->actingAs($donor)->get(route('handovers.show', $handover))->assertOk()->assertSee(self::NOTE['note']);
+
+        $reply = 'আপনার বার্তা পেয়েছি, সেফ হাবে দেখা হবে।';
+        $this->actingAs($donor)->post(route('handovers.message', $handover), ['body' => $reply])->assertRedirect();
+        $this->assertDatabaseHas('handover_messages', [
+            'handover_id' => $handover->id,
+            'sender_id' => $donor->id,
+            'body' => $reply,
+        ]);
+        $this->actingAs($asker)->get(route('handovers.show', $handover))->assertOk()->assertSee($reply);
     }
 
     public function test_ajax_request_returns_json_message(): void
@@ -190,6 +217,46 @@ class GiftRequestFlowTest extends TestCase
 
         $this->assertSame(1, Handover::count());
         $this->assertSame('pending_acceptance', $first->fresh()->status);
+    }
+
+    public function test_request_requires_the_admin_configured_number_of_published_gifts(): void
+    {
+        Settings::put('requests.require_published_gift', true, 'listings');
+        Settings::put('requests.min_approved_gifts', 2, 'listings');
+        $asker = User::factory()->create();
+        $donor = User::factory()->create();
+        $listing = Listing::factory()->create(['donor_id' => $donor->id, 'status' => 'approved', 'approved_at' => now()]);
+
+        $blocked = $this->actingAs($asker)->postJson(route('gifts.request', $listing), self::NOTE)
+            ->assertStatus(422)->assertJsonPath('requested', false);
+        $this->assertStringContainsString('২টি', $blocked->json('message'));
+        Listing::factory()->pending()->create(['donor_id' => $asker->id]);
+        $this->actingAs($asker)->postJson(route('gifts.request', $listing), self::NOTE)->assertStatus(422);
+        Listing::factory()->create(['donor_id' => $asker->id, 'status' => 'approved', 'approved_at' => now()]);
+        $this->actingAs($asker)->postJson(route('gifts.request', $listing), self::NOTE)->assertStatus(422);
+        Listing::factory()->create(['donor_id' => $asker->id, 'status' => 'approved', 'approved_at' => now()]);
+        $this->actingAs($asker)->postJson(route('gifts.request', $listing), self::NOTE)->assertOk()->assertJson(['requested' => true]);
+    }
+
+    public function test_admin_can_turn_off_contribution_gate_and_set_or_remove_active_request_limit(): void
+    {
+        Settings::put('requests.require_published_gift', false, 'listings');
+        Settings::put('requests.max_active_per_user', 1, 'listings');
+        $asker = User::factory()->create();
+        $donorOne = User::factory()->create();
+        $donorTwo = User::factory()->create();
+        $first = Listing::factory()->create(['donor_id' => $donorOne->id, 'status' => 'approved', 'approved_at' => now()]);
+        $second = Listing::factory()->create(['donor_id' => $donorTwo->id, 'status' => 'approved', 'approved_at' => now()]);
+
+        $this->actingAs($asker)->postJson(route('gifts.request', $first), self::NOTE)->assertOk();
+        $this->actingAs($asker)->postJson(route('gifts.request', $second), self::NOTE)->assertStatus(422)->assertJsonPath('requested', false);
+        $handover = Handover::where('recipient_id', $asker->id)->firstOrFail();
+        $this->actingAs($asker)->postJson(route('gifts.request.cancel', $handover))->assertOk();
+        $this->actingAs($asker)->postJson(route('gifts.request', $second), self::NOTE)->assertOk();
+
+        Settings::put('requests.max_active_per_user', 0, 'listings');
+        $third = Listing::factory()->create(['donor_id' => User::factory()->create()->id, 'status' => 'approved', 'approved_at' => now()]);
+        $this->actingAs($asker)->postJson(route('gifts.request', $third), self::NOTE)->assertOk();
     }
 
     public function test_guest_cannot_request(): void

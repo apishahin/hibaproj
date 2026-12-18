@@ -10,6 +10,9 @@
         {{ __t('আপনার পূর্ণ নাম, ফোন নম্বর ও সঠিক ঠিকানা সম্পূর্ণ গোপন থাকবে। সহায়তা করবেন শুধু যাচাইকৃত প্রতিবেশী, মধ্যস্থতাকারীর মাধ্যমে।') }}
       </p>
     </div>
+    @unless (setting_bool('wishes.auto_approve', false))
+      <div class="rounded-xl border border-outline-variant bg-surface-container-low px-4 py-3 font-body text-body-sm text-on-surface-variant">{{ __t('চাওয়া জমা দেওয়ার পর মডারেটর যাচাই করবেন; অনুমোদনের পর এটি সর্বজনীন উইশলিস্টে দেখা যাবে।') }}</div>
+    @endunless
 
     <form method="POST" action="{{ route('wishes.store') }}" enctype="multipart/form-data"
           class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">

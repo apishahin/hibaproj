@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Handover;
+use App\Models\HandoverMessage;
 use App\Models\Listing;
 use Illuminate\Http\Request;
 
@@ -57,6 +58,27 @@ class GiftRequestController extends Controller
             return $fail(__t('আপনি ইতিমধ্যেই এই উপহারের জন্য অনুরোধ পাঠিয়েছেন।'));
         }
 
+        // ন্যায্য অংশগ্রহণ: ন্যূনতম উপহার-অবদান অ্যাডমিন চালু/বন্ধ ও সীমা নির্ধারণ করেন।
+        if (setting_bool('requests.require_published_gift', true)) {
+            $requiredGifts = max(1, min(20, (int) setting('requests.min_approved_gifts', 1)));
+            $publishedGifts = Listing::where('donor_id', $user->id)->whereNotNull('approved_at')->count();
+            if ($publishedGifts < $requiredGifts) {
+                return $fail(__t('অনুরোধ পাঠাতে আগে অন্তত ').\App\Support\Locale::number($requiredGifts).__t('টি উপহার প্রকাশিত ও অনুমোদিত হতে হবে। এখন আপনার প্রকাশিত উপহার ').\App\Support\Locale::number($publishedGifts).__t('টি।'));
+            }
+        }
+
+        // ০ = সীমাহীন; নইলে একই সময়ে চলমান অনুরোধের সংখ্যা অ্যাডমিনের সীমার মধ্যে রাখি।
+        $maxActiveRequests = max(0, min(100, (int) setting('requests.max_active_per_user', 0)));
+        if ($maxActiveRequests > 0) {
+            $activeRequests = Handover::where('recipient_id', $user->id)
+                ->whereNotNull('listing_id')
+                ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])
+                ->count();
+            if ($activeRequests >= $maxActiveRequests) {
+                return $fail(__t('একসাথে সর্বোচ্চ ').\App\Support\Locale::number($maxActiveRequests).__t('টি সক্রিয় অনুরোধ রাখা যাবে। আগের অনুরোধ শেষ বা বাতিল করে আবার চেষ্টা করুন।'));
+            }
+        }
+
         // আগে প্রত্যাহার/বাতিল করা অনুরোধ থাকলে সেটিই আবার জাগিয়ে দিই (নতুন সারি নয়)
         $revivable = Handover::where('listing_id', $listing->id)
             ->where('recipient_id', $user->id)
@@ -94,6 +116,16 @@ class GiftRequestController extends Controller
         $handover = $revivable
             ? tap($revivable)->update($attrs)
             : Handover::create($attrs);
+
+        // অনুরোধের মূল বার্তাটিও একই thread-এ রাখি, যেন দাতা চ্যাটে পড়ে উত্তর দিতে পারেন।
+        HandoverMessage::create([
+            'handover_id' => $handover->id,
+            'sender_id' => $user->id,
+            'body' => $note,
+        ]);
+        foreach ([$handover->donor_id, $handover->recipient_id] as $userId) {
+            \Illuminate\Support\Facades\Cache::forget('hiba.msgcounts.' . $userId);
+        }
 
         // v19 — উপহারদাতাকে জানাই: কেউ তাঁর উপহার চেয়েছেন (ইন-অ্যাপ + ইমেইল/SMS)
         \App\Services\Notify\Notifier::send(
@@ -158,6 +190,26 @@ class GiftRequestController extends Controller
         abort_unless($handover->status === 'pending_acceptance', 403);
 
         $handover->update(['status' => 'cancelled']);
+
+        if ($handover->listing_id) {
+            $hasOtherCommitted = Handover::where('listing_id', $handover->listing_id)
+                ->whereKeyNot($handover->id)
+                ->whereIn('status', ['scheduled', 'at_hub'])
+                ->exists();
+            if (! $hasOtherCommitted && $handover->listing?->status === 'reserved') {
+                $handover->listing->update(['status' => 'approved']);
+            }
+        }
+
+        if ($handover->wish_id && $handover->wish?->status === 'matched') {
+            $hasOtherActiveOffer = Handover::where('wish_id', $handover->wish_id)
+                ->whereKeyNot($handover->id)
+                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
+                ->exists();
+            if (! $hasOtherActiveOffer) {
+                $handover->wish->update(['status' => 'open']);
+            }
+        }
 
         if ($request->expectsJson()) {
             return response()->json(['cancelled' => true, 'message' => __t('অনুরোধ প্রত্যাহার করা হয়েছে।')]);

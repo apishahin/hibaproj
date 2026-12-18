@@ -18,10 +18,12 @@ class Wish extends Model
     ];
 
     public const STATUSES = [
+        'pending' => 'পর্যালোচনার অপেক্ষায়',
         'open' => 'খোলা',
         'matched' => 'মিলে গেছে',
         'fulfilled' => 'পূরণ হয়েছে',
         'closed' => 'বন্ধ',
+        'rejected' => 'প্রত্যাখ্যাত',
     ];
 
     protected $guarded = ['id'];

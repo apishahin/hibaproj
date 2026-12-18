@@ -130,6 +130,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/wishes/create', [WishController::class, 'create'])->name('wishes.create');
     Route::post('/wishes', [WishController::class, 'store'])->name('wishes.store');
+    Route::get('/wishes/{wish}/edit', [WishController::class, 'edit'])->name('wishes.edit');
+    Route::put('/wishes/{wish}', [WishController::class, 'update'])->name('wishes.update');
     Route::get('/wishes/{wish}', [WishController::class, 'show'])->name('wishes.show');
     Route::get('/matches/{listing}', [WishController::class, 'match'])->name('matches.show');
     Route::post('/matches/{listing}', [WishController::class, 'acceptMatch'])->name('matches.accept');
@@ -158,6 +160,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/requests/{handover}/cancel', [\App\Http\Controllers\GiftRequestController::class, 'cancel'])->name('gifts.request.cancel');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [NotificationController::class, 'feed'])->name('notifications.feed');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
     Route::get('/settings/profile', [ProfileController::class, 'edit'])->name('settings.profile');
@@ -288,8 +292,10 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::post('/review/{listing}/approve', [ListingReviewController::class, 'approve'])->name('review.approve');
     Route::post('/review/{listing}/reject', [ListingReviewController::class, 'reject'])->name('review.reject');
     Route::post('/review/{listing}/changes', [ListingReviewController::class, 'requestChanges'])->name('review.changes');
-    Route::post('/review/{listing}', [ListingReviewController::class, 'update'])->name('review.update');
+    Route::post('/review/{listing}', [ListingReviewController::class, 'update'])->name('review.update')
+        ->middleware('permission:listings.edit');
     Route::post('/review/{listing}/featured', [ListingReviewController::class, 'toggleFeatured'])->name('review.featured');
+    Route::delete('/review/{listing}', [ListingReviewController::class, 'destroy'])->middleware('permission:listings.edit')->name('review.destroy');
 
     /* ---- পেজ (CMS) ---- */
     Route::get('/cms/pages', [AdminCmsPageController::class, 'index'])->name('cms.pages.index');
@@ -310,7 +316,6 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
 
     Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/analytics', [AdminController::class, 'analytics'])->name('analytics');
-    Route::get('/moderation', [AdminController::class, 'moderation'])->name('moderation');
     Route::post('/moderation/{listing}/approve', [AdminController::class, 'approveListing'])->name('moderation.approve');
     Route::post('/moderation/{listing}/reject', [AdminController::class, 'rejectListing'])->name('moderation.reject');
     Route::get('/users', [AdminController::class, 'users'])->name('users');
@@ -329,6 +334,9 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::get('/cms', [AdminController::class, 'cms'])->name('cms');
     Route::get('/categories', [AdminController::class, 'categories'])->name('categories');
     Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
+    Route::put('/categories/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
+    Route::post('/categories/{category}/toggle', [AdminController::class, 'toggleCategory'])->name('categories.toggle');
+    Route::delete('/categories/{category}', [AdminController::class, 'destroyCategory'])->name('categories.destroy');
     /* v21 — সেফ হাব ব্যবস্থাপনা (যোগ/সম্পাদনা/চালু-বন্ধ) */
     Route::get('/hubs', [\App\Http\Controllers\Admin\SafeHubAdminController::class, 'index'])->name('hubs');
     Route::get('/hubs/create', [\App\Http\Controllers\Admin\SafeHubAdminController::class, 'edit'])->name('hubs.create');
@@ -381,6 +389,21 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
         ->where('group', '[a-z_]+')->name('settings.update');
 });
 
+// উইশলিস্ট মডারেশন আলাদা permission-এ, যেন moderator-কে listing approval দিতে বাধ্য না হতে হয়।
+// Reports have their own permission so moderators can work them without listing approval access.
+Route::middleware(['auth', 'permission:reports.handle|listings.approve'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/moderation', [AdminController::class, 'moderation'])->name('moderation');
+    Route::put('/reports/{report}/status', [AdminController::class, 'updateReport'])->name('moderation.reports.update');
+});
+
+Route::middleware(['auth', 'permission:wishes.moderate'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/wishes/review', [\App\Http\Controllers\Admin\WishModerationController::class, 'index'])->name('wishes.review');
+    Route::post('/wishes/{wish}/approve', [\App\Http\Controllers\Admin\WishModerationController::class, 'approve'])->name('wishes.approve');
+    Route::post('/wishes/{wish}/reject', [\App\Http\Controllers\Admin\WishModerationController::class, 'reject'])->name('wishes.reject');
+    Route::put('/wishes/{wish}', [\App\Http\Controllers\Admin\WishModerationController::class, 'update'])->middleware('permission:wishes.edit')->name('wishes.update');
+    Route::delete('/wishes/{wish}', [\App\Http\Controllers\Admin\WishModerationController::class, 'destroy'])->name('wishes.destroy');
+});
+
 /*
 |--------------------------------------------------------------------------
 | API (Sanctum টোকেন) — অ্যাডমিন সেটিংসে চালু/বন্ধ
@@ -398,4 +421,10 @@ Route::middleware('auth')->prefix('settings/api-tokens')->name('api.tokens.')->g
     Route::get('/', [TokenController::class, 'index'])->name('index');
     Route::post('/', [TokenController::class, 'store'])->name('store');
     Route::post('/{token}/delete', [TokenController::class, 'destroy'])->name('destroy');
+});// কৃতজ্ঞতার গল্পের জন্য স্বতন্ত্র অনুমতি-নিয়ন্ত্রিত মডারেশন ডেস্ক.
+Route::middleware(['auth', 'permission:stories.moderate'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/stories/review', [\App\Http\Controllers\Admin\StoryModerationController::class, 'index'])->name('stories.review');
+    Route::put('/stories/{story}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'update'])->name('stories.update');
+    Route::post('/stories/{story}/{status}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'decide'])->whereIn('status', ['approved', 'rejected'])->name('stories.decide');
+    Route::delete('/stories/{story}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'destroy'])->name('stories.destroy');
 });

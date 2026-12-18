@@ -40,7 +40,7 @@
                     <input type="checkbox" name="permissions[]" value="{{ $perm }}"
                            @checked(in_array($perm, $rolePerms, true)) @disabled($role->name === 'super-admin')
                            class="w-4 h-4 rounded border-outline text-primary">
-                    <span>{{ $perm }}</span>
+                    <span>{{ ['listings.edit' => __t('অন্য সদস্যের উপহার/প্রোডাক্ট সম্পাদনা'), 'wishes.edit' => __t('অন্য সদস্যের উইশলিস্ট সম্পাদনা'), 'wishes.moderate' => __t('উইশলিস্ট অনুমোদন/প্রত্যাখ্যান')][$perm] ?? $perm }}</span>
                   </label>
                 @endif
               @endforeach

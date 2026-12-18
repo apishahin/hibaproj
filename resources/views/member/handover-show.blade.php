@@ -5,9 +5,15 @@
     <div class="space-y-5">
       <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h1 class="font-headline text-headline-sm text-on-surface">{{ content_t($handover->listing->title ?? 'উপহার') }}</h1>
+          <h1 class="font-headline text-headline-sm text-on-surface">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</h1>
           <x-status-chip :tone="$handover->status === 'completed' ? 'success' : 'warning'">{{ $handover->statusLabel() }}</x-status-chip>
         </div>
+        @if ($handover->wish)
+          <p class="font-body text-body-sm text-on-surface-variant">{{ __t('উইশলিস্টের চাওয়া') }}: <a href="{{ route('wishes.show', $handover->wish) }}" class="text-primary hover:underline">{{ content_t($handover->wish->title) }}</a></p>
+        @endif
+        @if ($handover->coordination_note)
+          <div class="rounded-xl border border-primary/20 bg-primary-fixed/40 p-3 font-body text-body-sm text-on-surface"><strong>{{ __t('প্রস্তাব/অনুরোধের বার্তা') }}:</strong> {{ content_t($handover->coordination_note) }}</div>
+        @endif
         <dl class="grid sm:grid-cols-2 gap-4 font-body text-body-sm">
           <div><dt class="text-on-surface-variant">{{ __t('রেফারেন্স') }}</dt><dd class="text-on-surface font-label tabular-nums">{{ $handover->reference_code }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('সেফ হাব') }}</dt><dd class="text-on-surface">{{ place($handover->hub, '—') }}</dd></div>
@@ -19,25 +25,27 @@
 
         @if ($handover->isOpen())
           <div class="flex flex-wrap gap-2 pt-2">
-            @if (auth()->id() === $handover->recipient_id && $handover->status === 'pending_acceptance')
+            @if ($handover->wish_id && auth()->id() === $handover->recipient_id && $handover->status === 'pending_acceptance')
               <form method="POST" action="{{ route('handovers.accept', $handover) }}">
                 @csrf
                 <button class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-                  <span class="material-symbols-outlined">check_circle</span> {{ __t('হস্তান্তর গ্রহণ করুন') }}
+                  <span class="material-symbols-outlined">check_circle</span> {{ __t('প্রস্তাব গ্রহণ করুন') }}
                 </button>
               </form>
             @endif
-            @if (auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance')
+            @if (! $handover->wish_id && $handover->listing_id && auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance')
               <form method="POST" action="{{ route('gifts.request.accept', $handover) }}">
                 @csrf
                 <button class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
                   <span class="material-symbols-outlined">volunteer_activism</span> {{ __t('অনুরোধ গ্রহণ করুন') }}
                 </button>
               </form>
+            @endif
+            @if ($handover->status === 'pending_acceptance' && in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true))
               <form method="POST" action="{{ route('gifts.request.cancel', $handover) }}">
                 @csrf
                 <button class="inline-flex items-center gap-2 border border-outline-variant text-on-surface-variant rounded-xl px-5 py-2.5 font-label text-label-lg hover:bg-surface-container">
-                  <span class="material-symbols-outlined">close</span> {{ __t('প্রত্যাখ্যান') }}
+                  <span class="material-symbols-outlined">close</span> {{ __t('প্রত্যাখ্যান / বাতিল') }}
                 </button>
               </form>
             @endif

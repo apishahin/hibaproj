@@ -4,6 +4,9 @@
     $menu = collect(settings('usermenu.items') ?? [])
         ->filter(function ($i) {
             $routeName = $i['route'] ?? '';
+            if (! setting_bool('features.api', true) && (str_starts_with($routeName, 'api.tokens.') || str_contains($routeName, 'api-token') || str_contains($routeName, 'api.tokens'))) {
+                return false;
+            }
             if (! ($i['visible'] ?? true) || ! \Illuminate\Support\Facades\Route::has($routeName)) {
                 return false;
             }

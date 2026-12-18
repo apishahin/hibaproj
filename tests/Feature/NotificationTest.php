@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Listing;
+use App\Models\Handover;
+use App\Models\HandoverMessage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -42,6 +44,88 @@ class NotificationTest extends TestCase
 
         $this->assertSame(1, $recipient->fresh()->notifications()->count());
         $this->assertSame(0, $donor->fresh()->notifications()->count());
+    }
+
+    public function test_public_site_header_exposes_notification_center_and_unread_count(): void
+    {
+        $member = User::factory()->create();
+        $member->notify(new \App\Notifications\HibaNotice(
+            'নতুন সহায়তার খবর',
+            'আপনার প্রস্তাবের উত্তর এসেছে।',
+            'volunteer_activism',
+            route('notifications.index'),
+            \App\Services\Notify\Notifier::TYPE_REQUEST,
+        ));
+
+        $html = $this->actingAs($member)->get(route('home'))->assertOk()->getContent();
+
+        $this->assertStringContainsString(route('notifications.index'), $html);
+        $this->assertStringContainsString('data-bell-count-wrap', $html);
+        $this->assertStringContainsString('data-has-count="1"', $html);
+        $this->assertStringContainsString('inline-flex lg:hidden', $html);
+        $this->assertStringContainsString('data-notification-root', $html);
+        $this->assertStringContainsString('নতুন সহায়তার খবর', $html, 'সাম্প্রতিক নোটিফিকেশন খোলার আগেই HTML-এ থাকে');
+        $this->assertStringNotContainsString('data-notification-status', $html, 'প্রাথমিক notification তালিকায় loading placeholder নেই');
+    }
+
+    public function test_header_chat_dock_shows_latest_message_immediately_without_waiting_for_feed(): void
+    {
+        $donor = User::factory()->create();
+        $recipient = User::factory()->create();
+        $handover = Handover::factory()->create(['donor_id' => $donor->id, 'recipient_id' => $recipient->id]);
+        HandoverMessage::create(['handover_id' => $handover->id, 'sender_id' => $recipient->id, 'body' => 'সেফ হাবে দেখা করার সময় ঠিক হয়েছে।']);
+
+        $this->actingAs($donor)->get(route('home'))->assertOk()
+            ->assertSee('data-chat-dock-open', false)
+            ->assertSee('সেফ হাবে দেখা করার সময় ঠিক হয়েছে।');
+    }
+
+    public function test_notification_center_renders_saved_in_app_notifications(): void
+    {
+        $member = User::factory()->create();
+        $member->notify(new \App\Notifications\HibaNotice(
+            'উপহার অনুমোদিত হয়েছে',
+            'আপনার বইটি এখন সবার জন্য দেখা যাচ্ছে।',
+            'verified',
+            route('listings.explore'),
+            \App\Services\Notify\Notifier::TYPE_LISTING,
+        ));
+
+        $this->actingAs($member)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('উপহার অনুমোদিত হয়েছে')
+            ->assertSee('আপনার বইটি এখন সবার জন্য দেখা যাচ্ছে।');
+    }
+
+    public function test_bell_feed_lists_only_the_signed_in_users_notifications_and_can_mark_one_read(): void
+    {
+        $member = User::factory()->create();
+        $outsider = User::factory()->create();
+        $member->notify(new \App\Notifications\HibaNotice(
+            'আপনার জন্য নতুন খবর',
+            'এখানে খবরের বিবরণ আছে।',
+            'notifications',
+            route('notifications.index'),
+            \App\Services\Notify\Notifier::TYPE_GENERAL,
+        ));
+        $outsider->notify(new \App\Notifications\HibaNotice(
+            'অন্য সদস্যের খবর', 'এটি অন্যের ব্যক্তিগত খবর।', 'notifications', route('home'),
+            \App\Services\Notify\Notifier::TYPE_GENERAL,
+        ));
+        $notification = $member->fresh()->notifications()->firstOrFail();
+        $otherNotification = $outsider->fresh()->notifications()->firstOrFail();
+
+        $this->actingAs($member)->getJson(route('notifications.feed'))
+            ->assertOk()
+            ->assertJsonPath('items.0.id', (string) $notification->id)
+            ->assertJsonPath('items.0.title', 'আপনার জন্য নতুন খবর')
+            ->assertJsonPath('items.0.read', false);
+
+        $this->actingAs($member)->postJson(route('notifications.read', $notification->id))
+            ->assertOk()->assertJson(['ok' => true]);
+        $this->assertNotNull($notification->fresh()->read_at);
+
+        $this->actingAs($member)->postJson(route('notifications.read', $otherNotification->id))->assertNotFound();
     }
 
     public function test_member_can_mark_all_notifications_read(): void

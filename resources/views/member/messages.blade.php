@@ -36,7 +36,7 @@
                 <div class="flex items-center justify-between gap-2">
                   <p class="font-label text-label-lg text-on-surface truncate">
                     {{ content_t($partner->name, 'সদস্য') }}
-                    <span class="font-body text-[12px] text-on-surface-variant">· {{ content_t($h->listing->title ?? 'উপহার') }}</span>
+                    <span class="font-body text-[12px] text-on-surface-variant">· {{ content_t($h->listing->title ?? $h->wish->title ?? 'উপহার') }}</span>
                   </p>
                   <span class="font-body text-[11px] text-on-surface-variant shrink-0">
                     {{ $last?->created_at?->locale(app()->getLocale())->diffForHumans(short: true) }}

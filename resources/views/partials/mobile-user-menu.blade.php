@@ -4,6 +4,7 @@
     $mobileMenuItems = collect(settings('usermenu.items') ?? [])
         ->filter(function ($item) {
             $routeName = $item['route'] ?? '';
+            if (! setting_bool('features.api', true) && (str_starts_with($routeName, 'api.tokens.') || str_contains($routeName, 'api-token') || str_contains($routeName, 'api.tokens'))) return false;
             if (! ($item['visible'] ?? true) || ! \Illuminate\Support\Facades\Route::has($routeName)) return false;
             // নিচে fixed links ও role-check করা Admin dashboard একবারই যোগ হবে।
             if (in_array($routeName, ['dashboard', 'messages.index', 'notifications.index', 'admin.dashboard'], true)) return false;
@@ -16,6 +17,7 @@
         ->values();
     $mobileIsAdmin = auth()->user()->hasAnyRole(['super-admin', 'moderator']);
     $mobileIsMediator = auth()->user()->hasRole('mediator');
+    $mobileNotificationCount = (int) (\App\Http\Controllers\MessageController::counts(auth()->user())['notifications'] ?? 0);
   @endphp
   <div id="hiba-mobile-user-menu" class="hidden fixed inset-0 z-[65]" data-mobile-user-menu aria-hidden="true">
     <div class="absolute inset-0 bg-inverse-surface/45 backdrop-blur-sm" data-mobile-user-menu-close></div>
@@ -38,7 +40,9 @@
             <span class="material-symbols-outlined text-on-surface-variant">forum</span>{{ __t('বার্তা') }}
           </a>
           <a href="{{ route('notifications.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-on-surface hover:bg-surface-container">
-            <span class="material-symbols-outlined text-on-surface-variant">notifications</span>{{ __t('নোটিফিকেশন') }}
+            <span class="material-symbols-outlined text-on-surface-variant">notifications</span>
+            <span class="flex-1">{{ __t('নোটিফিকেশন') }}</span>
+            <span data-bell-count class="{{ $mobileNotificationCount > 0 ? '' : 'hidden' }} min-w-[20px] h-5 px-1 rounded-full bg-tertiary text-on-tertiary font-label text-[11px] leading-5 text-center">{{ $mobileNotificationCount > 99 ? '৯৯+' : \App\Support\Locale::number($mobileNotificationCount) }}</span>
           </a>
           @foreach ($mobileMenuItems as $item)
             <a href="{{ route($item['route']) }}" class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-on-surface hover:bg-surface-container">

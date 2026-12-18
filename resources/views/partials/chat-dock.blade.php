@@ -199,7 +199,7 @@
         refreshListCount() {
           fetch('{{ route('messages.unread') }}', { headers: { Accept: 'application/json' } })
             .then((r) => (r.ok ? r.json() : {}))
-            .then((d) => { this.unread = Number(d.counts?.messages ?? this.unread) || 0; })
+            .then((d) => { this.unread = Number(d.messages ?? d.counts?.messages ?? this.unread) || 0; })
             .catch(() => {});
         },
       };

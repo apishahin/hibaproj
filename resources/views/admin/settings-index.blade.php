@@ -22,6 +22,14 @@
         <h2 class="font-headline text-title-md text-on-surface">{{ __t($groups[$group]['label']) }}</h2>
       </div>
 
+      @if ($group === 'listings')
+        <div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
+          <p class="font-label text-label-md">{{ __t('উপহার অনুরোধের যোগ্যতা') }}</p>
+          <p>{{ __t('শর্ত চালু থাকলে সদস্যকে প্রথমে নির্ধারিত সংখ্যক উপহার প্রকাশিত ও অনুমোদিত করাতে হবে। ০ সক্রিয় অনুরোধ-সীমা মানে একসাথে যত খুশি অনুরোধ করা যাবে।') }}</p>
+          <p>{{ __t('শর্ত বন্ধ করলে প্রকাশিত উপহারের ন্যূনতম নিয়ম উঠে যাবে; সর্বোচ্চ সক্রিয় অনুরোধের সীমা আলাদা সেটিং হিসেবে কার্যকর থাকবে।') }}</p>
+        </div>
+      @endif
+
       @if ($group === 'otp' && app()->environment('production'))
         <div class="rounded-xl border border-error/30 bg-error/5 p-4 font-body text-body-sm text-on-surface" role="alert">
           {{ __t('নিরাপত্তার জন্য লাইভ সাইটে ডেমো OTP বাধ্যতামূলকভাবে বন্ধ। কোড শুধু কনফিগার করা SMS/ইমেইল চ্যানেলে যাবে; স্ক্রিন বা API-তে প্রকাশ হবে না।') }}
@@ -99,6 +107,7 @@
             <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ __t($meta['label']) }}</label>
             <input id="{{ $field }}" name="{{ $field }}" type="{{ $meta['type'] === 'number' ? 'number' : ($meta['type'] === 'password' ? 'password' : 'text') }}"
                    value="{{ $meta['type'] === 'password' ? '' : $values[$key] }}"
+                   @if($meta['type'] === 'number') min="{{ $meta['min'] ?? 0 }}" max="{{ $meta['max'] ?? 999 }}" @endif
                    class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
             <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
           </div>

@@ -66,9 +66,7 @@ class LoginController extends Controller
         $request->session()->regenerate();
 
         // v25.6 — লগইনের পরে কোথায় যাবে সেটা অ্যাডমিন ঠিক করেন
-        return redirect()->intended(
-            \App\Support\LoginRedirect::afterLogin($request->user(), session('url.intended'))
-        );
+        return redirect(\App\Support\LoginRedirect::afterLogin($request->user(), session('url.intended')));
     }
 
     public function destroy(Request $request)

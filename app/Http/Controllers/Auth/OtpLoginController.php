@@ -150,7 +150,7 @@ class OtpLoginController extends Controller
             ]);
         }
 
-        return redirect()->intended($destination)->with('status', $message);
+        return redirect($destination)->with('status', $message);
     }
 
     /** v17 — লগইন করা অবস্থায় ফোন যাচাই (Google লগইনের পরে বাধ্যতামূলক OTP হলে) */

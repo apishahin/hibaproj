@@ -17,7 +17,7 @@ class RoleController extends Controller
     public const PERMISSION_GROUPS = [
         'উপহার' => ['listings.approve', 'listings.reject', 'listings.feature', 'listings.edit'],
         'হস্তান্তর' => ['handovers.mediate', 'handovers.verify'],
-        'কনটেন্ট' => ['wishes.moderate', 'stories.moderate', 'cms.manage'],
+        'কনটেন্ট' => ['wishes.moderate', 'wishes.edit', 'stories.moderate', 'cms.manage'],
         'তহবিল' => ['donations.view', 'donations.refund'],
         'ব্যবহারকারী' => ['volunteers.approve', 'users.suspend', 'users.manage', 'roles.manage'],
         'সিস্টেম' => ['settings.manage', 'audit.view', 'reports.handle'],

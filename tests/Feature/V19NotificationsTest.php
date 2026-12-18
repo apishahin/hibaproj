@@ -138,6 +138,7 @@ class V19NotificationsTest extends TestCase
     {
         $donor = User::factory()->create();
         $asker = User::factory()->create();
+        Listing::factory()->create(['donor_id' => $asker->id, 'status' => 'approved', 'approved_at' => now()]);
         $listing = Listing::factory()->create(['donor_id' => $donor->id, 'status' => 'approved', 'approved_at' => now()]);
 
         $this->actingAs($asker)->post(route('gifts.request', $listing), [

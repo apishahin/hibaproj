@@ -11,7 +11,7 @@
 
     <div class="flex flex-wrap gap-2">
       @foreach (['pending' => __t('অপেক্ষমাণ'), 'changes' => __t('সংশোধন চাওয়া'), 'approved' => __t('অনুমোদিত'), 'rejected' => __t('প্রত্যাখ্যাত'), 'all' => __t('সব')] as $key => $label)
-        <a href="{{ route('admin.review.queue', ['tab' => $key]) }}"
+        <a href="{{ route('admin.review.queue', ['tab' => $key, 'q' => $search ?: null]) }}"
            class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border
                   {{ $tab === $key ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container' }}">
           {{ $label }}
@@ -19,6 +19,15 @@
         </a>
       @endforeach
     </div>
+
+    <form method="GET" action="{{ route('admin.review.queue') }}" class="flex flex-col gap-2 sm:flex-row">
+      <input type="hidden" name="tab" value="{{ $tab }}">
+      <label class="sr-only" for="listing-review-search">{{ __t('উপহার খুঁজুন') }}</label>
+      <input id="listing-review-search" name="q" value="{{ $search }}" maxlength="100" placeholder="{{ __t('শিরোনাম, বিবরণ বা দাতার নামে খুঁজুন') }}" class="min-h-11 min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2">
+      <button class="min-h-11 rounded-xl bg-primary px-5 py-2 font-label text-label-md text-on-primary">{{ __t('খুঁজুন') }}</button>
+      @if($search)<a href="{{ route('admin.review.queue',['tab'=>$tab]) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-variant px-4 py-2">{{ __t('মুছুন') }}</a>@endif
+    </form>
+    <p class="font-body text-body-sm text-on-surface-variant">{{ $listings->total() }} {{ __t('টি উপহার') }}</p>
 
     <div class="space-y-3">
       @forelse ($listings as $listing)

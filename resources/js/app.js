@@ -698,15 +698,24 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
       b.setAttribute('aria-label', msgLabel(total));
     });
     // বেলের সংখ্যাও এখানেই ঠিক করে দিই (চ্যাটের নোটিফিকেশন বাদ দিয়ে)
-    const bell = document.querySelector('[data-bell-count]');
-    if (bell && typeof window.__hibaBell === 'number') {
+    document.querySelectorAll('[data-bell-count]').forEach((bell) => {
+      if (typeof window.__hibaBell !== 'number') return;
       if (window.__hibaBell > 0) {
         bell.textContent = window.__hibaBell > 99 ? (locale === 'en' ? '99+' : '৯৯+') : bn(window.__hibaBell);
         bell.classList.remove('hidden');
       } else {
         bell.classList.add('hidden');
       }
-    }
+    });
+    document.querySelectorAll('[data-bell-count-wrap]').forEach((bell) => {
+      if (typeof window.__hibaBell !== 'number') return;
+      const label = locale === 'en'
+        ? (window.__hibaBell > 0 ? `${window.__hibaBell} unread notifications` : 'Notifications')
+        : (window.__hibaBell > 0 ? bn(window.__hibaBell) + 'টি অপঠিত নোটিফিকেশন' : 'নোটিফিকেশন');
+      bell.dataset.hasCount = window.__hibaBell > 0 ? '1' : '0';
+      bell.setAttribute('aria-label', label);
+      bell.setAttribute('title', label);
+    });
   }
 
   async function refresh() {
@@ -723,6 +732,148 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
   refresh(); // সংখ্যা সার্ভার থেকেই আসে — প্রথমে অনুমান করে কিছু দেখাই না
   setInterval(refresh, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+})();
+
+/* ---------- নোটিফিকেশন বেল: পেজ না বদলে সব খবর দেখা ---------- */
+(() => {
+  const roots = [...document.querySelectorAll('[data-notification-root]')];
+  if (!roots.length) return;
+
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  const lang = document.documentElement.lang || 'bn';
+
+  function renderItem(item, root) {
+    const card = item.url ? document.createElement('a') : document.createElement('div');
+    card.className = `flex gap-3 rounded-xl px-3 py-3 text-left ${item.read ? 'hover:bg-surface-container' : 'border-l-4 border-primary bg-primary-fixed/20 hover:bg-primary-fixed/40'}`;
+    if (item.url) {
+      card.href = item.url;
+      card.dataset.notificationOpen = '1';
+      card.dataset.notificationId = item.id;
+    }
+
+    const icon = document.createElement('span');
+    icon.className = 'material-symbols-outlined mt-0.5 shrink-0 text-primary';
+    icon.textContent = item.icon || 'notifications';
+    card.append(icon);
+
+    const content = document.createElement('span');
+    content.className = 'min-w-0 flex-1';
+    const title = document.createElement('span');
+    title.className = 'block font-label text-label-md text-on-surface';
+    title.textContent = item.title || (lang === 'en' ? 'Notification' : 'নোটিফিকেশন');
+    content.append(title);
+    if (item.body) {
+      const body = document.createElement('span');
+      body.className = 'mt-0.5 line-clamp-2 block font-body text-body-sm text-on-surface-variant';
+      body.textContent = item.body;
+      content.append(body);
+    }
+    if (item.created_at) {
+      const time = document.createElement('span');
+      time.className = 'mt-1 block font-body text-[11px] text-on-surface-variant';
+      time.textContent = item.created_at;
+      content.append(time);
+    }
+    card.append(content);
+    if (!item.read) {
+      const dot = document.createElement('span');
+      dot.className = 'mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary';
+      dot.setAttribute('aria-label', lang === 'en' ? 'Unread' : 'অপঠিত');
+      card.append(dot);
+    }
+    return card;
+  }
+
+  async function loadPage(root, page, append) {
+    if (root.dataset.loading === '1') return;
+    const list = root.querySelector('[data-notification-items]');
+    const more = root.querySelector('[data-notification-more]');
+    root.dataset.loading = '1';
+    more.disabled = true;
+    // Header-এ সর্বশেষ নোটিফিকেশন আগে থেকেই server-rendered — নেটওয়ার্ক উত্তর না আসা পর্যন্ত সেটি সরাব না।
+
+    try {
+      const url = new URL(root.dataset.feedUrl, window.location.href);
+      url.searchParams.set('page', String(page));
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('feed request failed');
+      const data = await response.json();
+      if (!append) list.replaceChildren();
+      (data.items || []).forEach((item) => list.append(renderItem(item, root)));
+      if (!append && (!data.items || data.items.length === 0)) {
+        const empty = document.createElement('p');
+        empty.className = 'px-3 py-6 text-center font-body text-body-sm text-on-surface-variant';
+        empty.textContent = root.dataset.emptyText || 'এখনো কোনো নোটিফিকেশন নেই';
+        list.append(empty);
+      }
+      root.dataset.page = String(data.current_page || page);
+      root.dataset.loaded = '1';
+      more.hidden = !data.has_more;
+    } catch (error) {
+      if (!append && Number(root.dataset.initialCount || 0) === 0) {
+        const status = document.createElement('p');
+        status.className = 'px-3 py-6 text-center font-body text-body-sm text-on-surface-variant';
+        status.textContent = root.dataset.errorText || 'নোটিফিকেশন আনা যায়নি। আবার চেষ্টা করুন।';
+        list.replaceChildren(status);
+      }
+      root.dataset.loaded = '0';
+      more.hidden = true;
+    } finally {
+      root.dataset.loading = '0';
+      more.disabled = false;
+    }
+  }
+
+  function close(root) {
+    const panel = root.querySelector('[data-notification-panel]');
+    panel.hidden = true;
+    root.querySelector('[data-notification-toggle]').setAttribute('aria-expanded', 'false');
+  }
+
+  roots.forEach((root) => {
+    const toggle = root.querySelector('[data-notification-toggle]');
+    const panel = root.querySelector('[data-notification-panel]');
+    const more = root.querySelector('[data-notification-more]');
+
+    toggle.addEventListener('click', () => {
+      const opening = panel.hidden;
+      roots.forEach((other) => close(other));
+      if (!opening) return;
+      panel.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      if (root.dataset.loaded !== '1') loadPage(root, 1, false);
+    });
+
+    root.querySelector('[data-notification-close]').addEventListener('click', () => close(root));
+    more.addEventListener('click', () => loadPage(root, Number(root.dataset.page || 1) + 1, true));
+
+    root.querySelector('[data-notification-items]').addEventListener('click', async (event) => {
+      const link = event.target.closest('a[data-notification-open]');
+      if (!link) return;
+      event.preventDefault();
+      const destination = link.href;
+      const readUrl = root.dataset.readUrlTemplate.replace('__ID__', encodeURIComponent(link.dataset.notificationId));
+      try {
+        await fetch(readUrl, {
+          method: 'POST',
+          headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+      } catch (error) { /* গন্তব্যে যাওয়া থামাব না */ }
+      window.location.assign(destination);
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    roots.forEach((root) => {
+      if (!root.contains(event.target)) close(root);
+    });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') roots.forEach(close);
+  });
 })();
 
 /* ---------- ৪. চ্যাট খুললে “পড়া হয়েছে” ---------- */

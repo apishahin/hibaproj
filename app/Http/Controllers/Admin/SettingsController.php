@@ -292,10 +292,13 @@ class SettingsController extends Controller
             'label' => 'উপহারের নিয়ম',
             'icon' => 'inventory_2',
             'fields' => [
-                'listings.auto_approve' => ['label' => 'নতুন উপহার স্বয়ংক্রিয়ভাবে অনুমোদিত হবে', 'type' => 'bool'],
+                'listings.auto_approve' => ['label' => 'নতুন উপহার/প্রোডাক্ট স্বয়ংক্রিয়ভাবে অনুমোদিত হবে (বন্ধ = মডারেশন লাগবে)', 'type' => 'bool'],
                 'listings.require_photo' => ['label' => 'ছবি বাধ্যতামূলক', 'type' => 'bool'],
                 'listings.max_active_per_user' => ['label' => 'জনপ্রতি সর্বোচ্চ সক্রিয় উপহার', 'type' => 'number'],
                 'listings.review_note_required' => ['label' => 'প্রত্যাখ্যানে নোট বাধ্যতামূলক', 'type' => 'bool'],
+                'requests.require_published_gift' => ['label' => 'উপহার চাইতে আগে নিজের অনুমোদিত উপহার প্রকাশ করা বাধ্যতামূলক', 'type' => 'bool'],
+                'requests.min_approved_gifts' => ['label' => 'অনুরোধের আগে ন্যূনতম কতটি উপহার প্রকাশিত হতে হবে', 'type' => 'number', 'min' => 1, 'max' => 20],
+                'requests.max_active_per_user' => ['label' => 'একসাথে সক্রিয় উপহার-অনুরোধের সর্বোচ্চ সংখ্যা (০ = সীমাহীন)', 'type' => 'number', 'min' => 0, 'max' => 100],
                 'intent.safe_hub' => ['label' => 'অপশন: নিরাপদ হাব', 'type' => 'bool'],
                 'intent.public_landmark' => ['label' => 'অপশন: পাবলিক ল্যান্ডমার্ক', 'type' => 'bool'],
                 'intent.courier' => ['label' => 'অপশন: কুরিয়ার / ডেলিভারি', 'type' => 'bool'],
@@ -303,6 +306,14 @@ class SettingsController extends Controller
                 'intent.pickup' => ['label' => 'অপশন: গ্রহীতা এসে নেবে (ব্যক্তি-থেকে-ব্যক্তি)', 'type' => 'bool'],
                 'intent.order' => ['label' => 'ক্রম (আগে কোনটা দেখাবে — কমা দিয়ে: safe_hub,public_landmark,courier,self_drop,pickup)', 'type' => 'text'],
                 'intent.defaults' => ['label' => 'আগে থেকেই টিক থাকবে (কমা দিয়ে, যেমন: safe_hub)', 'type' => 'text'],
+            ],
+        ],
+        'wishes' => [
+            'label' => 'উইশলিস্ট মডারেশন',
+            'icon' => 'volunteer_activism',
+            'fields' => [
+                'wishes.auto_approve' => ['label' => 'নতুন উইশলিস্ট স্বয়ংক্রিয়ভাবে প্রকাশ হবে (বন্ধ = মডারেশন লাগবে)', 'type' => 'bool'],
+                'wishes.review_note_required' => ['label' => 'প্রত্যাখ্যানে কারণ লেখা বাধ্যতামূলক', 'type' => 'bool'],
             ],
         ],
         'home_media' => [
@@ -544,6 +555,9 @@ class SettingsController extends Controller
 
             $own = [
                 'home.categories_count' => max(4, min(30, (int) ($in['home.categories_count'] ?? 12))),
+                'home.listings_count' => max(1, min(30, (int) ($in['home.listings_count'] ?? \App\Support\HomeLayouts::settingFor($layout, 'home.listings_count', 12)))),
+                'home.hubs_count' => max(1, min(12, (int) ($in['home.hubs_count'] ?? \App\Support\HomeLayouts::settingFor($layout, 'home.hubs_count', in_array($layout, ['impact', 'civic'], true) ? 3 : 2)))),
+                'home.stories_count' => max(1, min(12, (int) ($in['home.stories_count'] ?? \App\Support\HomeLayouts::settingFor($layout, 'home.stories_count', 3)))),
                 'home.categories_style' => in_array(($st = (string) ($in['home.categories_style'] ?? 'grid')), ['grid', 'chips', 'list'], true) ? $st : 'grid',
                 'home.categories_default' => (string) ($in['home.categories_default'] ?? ''),
                 'home.theme_preset' => (string) ($in['home.theme_preset'] ?? ''),
@@ -568,6 +582,13 @@ class SettingsController extends Controller
             }
             foreach ($own as $key => $value) {
                 \App\Support\Settings::put(\App\Support\HomeLayouts::keyFor($layout, $key), $value, 'home');
+            }
+            if (array_key_exists('home.wishes_count', $in)) {
+                \App\Support\Settings::put('home.wishes_count', max(1, min(12, (int) $in['home.wishes_count'])), 'home');
+            }
+            if (array_key_exists('home.wishes_location', $in)) {
+                $location = (string) $in['home.wishes_location'];
+                \App\Support\Settings::put('home.wishes_location', in_array($location, ['off', 'home', 'listings', 'both'], true) ? $location : 'home', 'home');
             }
 
             AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'home', 'layout' => $layout]);
@@ -637,6 +658,12 @@ class SettingsController extends Controller
             }
             if ($key === 'pwa.prompt_snooze_days') {
                 $value = max(1, min(365, $value ?: 14));
+            }
+            if ($key === 'requests.min_approved_gifts') {
+                $value = max(1, min(20, (int) $value));
+            }
+            if ($key === 'requests.max_active_per_user') {
+                $value = max(0, min(100, (int) $value));
             }
 
             Settings::put($key, $value, $group);

@@ -21,7 +21,7 @@ class MessageController extends Controller
         $user = $request->user();
 
         $handovers = Handover::query()
-            ->with(['listing:id,title,slug', 'donor:id,name,avatar_path', 'recipient:id,name,avatar_path', 'hub:id,name_bn'])
+            ->with(['listing:id,title,slug', 'wish:id,title', 'donor:id,name,avatar_path', 'recipient:id,name,avatar_path', 'hub:id,name_bn'])
             ->with(['lastMessage'])
             ->withCount([
                 'messages as unread_messages_count' => function ($q) use ($user) {

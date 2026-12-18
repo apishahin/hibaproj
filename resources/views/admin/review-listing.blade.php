@@ -69,7 +69,11 @@
         </form>
       </section>
 
-      {{-- সম্পাদনা (সংশোধন) --}}
+      {{-- সম্পাদনা (সংশোধন) — role-এর listings.edit permission লাগবে --}}
+      @can('listings.edit')
+      <form method="POST" action="{{ route('admin.review.destroy', $listing) }}" onsubmit="return confirm('{{ __t('এই উপহার তালিকা স্থায়ীভাবে মুছে ফেলবেন?') }}')" class="flex justify-end">
+        @csrf @method('DELETE')<button class="rounded-lg border border-error px-4 py-2 text-error">{{ __t('তালিকা মুছুন') }}</button>
+      </form>
       <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
         <h3 class="font-headline text-title-sm text-on-surface inline-flex items-center gap-2">
           <span class="material-symbols-outlined text-primary">edit</span> {{ __t('তথ্য সংশোধন') }}
@@ -102,6 +106,9 @@
           </button>
         </form>
       </section>
+      @else
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('এই তালিকা সম্পাদনা করতে আপনার ভূমিকায় listings.edit অনুমতি লাগবে।') }}</p>
+      @endcan
     </div>
 
     {{-- ইতিহাস --}}

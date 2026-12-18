@@ -44,13 +44,13 @@ class HomeLayouts
     /** প্রতিটি লেআউটে কোন কোন সেকশন থাকে */
     public const SECTIONS = [
         // v25.2 — ক্যাটাগরি হিরোর ঠিক নিচে, সব লেআউটেই; আর কোনো টগল নেই, সহজে চোখে পড়ে
-        'classic' => ['hero', 'categories', 'campaign', 'grid', 'hubs', 'how', 'impact', 'stories', 'cta'],
+        'classic' => ['hero', 'categories', 'campaign', 'grid', 'wishes', 'hubs', 'how', 'impact', 'stories', 'cta'],
         // মার্কেটপ্লেস — শুধু শপিং-অভিজ্ঞতা: খোঁজা, ক্যাটাগরি রেল, sticky ফিল্টার, বড় গ্রিড
-        'marketplace' => ['search_hero', 'categories', 'filters', 'mp_trust', 'grid', 'mp_pager'],
+        'marketplace' => ['search_hero', 'categories', 'filters', 'mp_trust', 'grid', 'wishes', 'mp_pager'],
         // ইমপ্যাক্ট — শুধু গল্প ও সংখ্যা: বড় আবেদন, লাইভ কাউন্টার, ক্যাম্পেইন, গল্প, প্রভাব, হাব
-        'impact' => ['impact_hero', 'categories', 'numbers', 'campaign', 'stories', 'impact', 'impact_hubs', 'cta'],
+        'impact' => ['impact_hero', 'categories', 'numbers', 'campaign', 'wishes', 'stories', 'impact', 'impact_hubs', 'cta'],
         // v25 — ক্যাটাগরি রেল যোগ: হোমপেজেই ক্যাটাগরি দেখা যায় (ডিফল্টে খোলা, অ্যাডমিন নিয়ন্ত্রণে)
-        'civic' => ['civic_hero', 'categories', 'civic_counters', 'campaign', 'civic_filters', 'civic_grid', 'civic_protocol', 'stories', 'civic_cta'],
+        'civic' => ['civic_hero', 'categories', 'civic_counters', 'campaign', 'civic_filters', 'civic_grid', 'wishes', 'civic_protocol', 'stories', 'civic_cta'],
     ];
 
     public const SECTION_LABELS = [
@@ -71,6 +71,7 @@ class HomeLayouts
         'category_rail' => 'ক্যাটাগরি রেল',
         'filters' => 'অনুসন্ধান ও ফিল্টার',
         'grid' => 'উপহারের গ্রিড',
+        'wishes' => 'কমিউনিটি উইশলিস্ট',
         'nearby' => 'নিকটবর্তী উপহার',
         'numbers' => 'প্রভাবের সংখ্যা',
         'stories' => 'কৃতজ্ঞতার গল্প',
@@ -93,7 +94,7 @@ class HomeLayouts
         'home.hero_title', 'home.hero_subtitle', 'home.hero_image', 'home.hero_overlay_alpha',
         'home.bg_color', 'home.bg_image', 'home.bg_overlay', 'home.bg_overlay_alpha',
         'home.cover_image', 'home.recommended_note',
-        'home.categories_count', 'home.categories_style',
+        'home.categories_count', 'home.categories_style', 'home.listings_count',
     ];
 
     /**
@@ -200,6 +201,10 @@ class HomeLayouts
     public static function data(): array
     {
         $layout = self::current();
+        $listingCount = max(1, min(30, (int) self::settingFor($layout, 'home.listings_count', 12)));
+        $defaultHubCount = in_array($layout, ['impact', 'civic'], true) ? 3 : 2;
+        $hubCount = max(1, min(12, (int) self::settingFor($layout, 'home.hubs_count', $defaultHubCount)));
+        $storyCount = max(1, min(12, (int) self::settingFor($layout, 'home.stories_count', 3)));
 
         // v16 — সেশন/লগইন করা সদস্যের lat/lng থাকলে দূরত্বও সাথেই আসে
         $uLat = session('geo_latlng.lat') ?? optional(auth()->user())->lat;
@@ -208,20 +213,29 @@ class HomeLayouts
         $listings = Listing::approved()
             ->with(['category', 'district', 'upazila'])
             ->latest()
-            ->limit(12)
+            ->limit($listingCount)
             ->get()
             ->each(function ($l) use ($uLat, $uLng) {
                 $l->setAttribute('distance_km', Listing::distanceKm($uLat ? (float) $uLat : null, $uLng ? (float) $uLng : null, $l->lat, $l->lng));
             });
 
-        return self::civicData($layout) + [
+        $hubs = SafeHub::where('is_active', true)->with('district')->limit($hubCount)->get();
+        $stories = \App\Models\Story::approved()->with('author')->latest()->limit($storyCount)->get();
+
+        return self::civicData($layout, $listingCount) + [
             'homeLayout' => $layout,
+            'homeHubsCount' => $hubCount,
+            'homeStoriesCount' => $storyCount,
+            'nearbyHubs' => $hubs,
+            'hubs' => $hubs,
+            'stories' => $stories,
             'homeSections' => self::sections($layout),
             'layoutInfo' => self::LAYOUTS[$layout],
             'feed' => $listings,
             'categories' => \App\Models\Category::orderBy('name_bn')->limit(12)->get(),
-            'hubs' => SafeHub::where('is_active', true)->with('district')->limit(6)->get(),
-            'stories' => \App\Models\Story::where('status', 'approved')->latest()->limit(3)->get(),
+            'homeWishes' => setting_bool('features.wishlist', true) && in_array((string) setting('home.wishes_location', 'home'), ['home', 'both'], true)
+                ? \App\Models\Wish::whereIn('status', ['open', 'matched'])->with(['district', 'requester'])->latest()->limit(max(1, min(12, (int) setting('home.wishes_count', 3))))->get()
+                : collect(),
             'stats' => self::stats(),
             'cmsCards' => CmsPage::published()->orderBy('sort_order')->limit(4)->get(),
             'campaigns' => \App\Models\Campaign::where('status', 'active')->latest()->limit(3)->get(),
@@ -235,9 +249,10 @@ class HomeLayouts
      * সত্যিকারের ডেটাবেস থেকে গোনা হয় — কোনো সাজানো (seeded) প্রচারমূলক সংখ্যা নয়।
      * পুরোনো `HomeController::$stats`-এ যেখানে +1480/+3120 যোগ করা ছিল, সেটি বাদ।
      */
-    public static function civicData(string $layout): array
+    public static function civicData(string $layout, ?int $listingCount = null): array
     {
-        $listings = self::liveListings();
+        $listingCount = max(1, min(30, $listingCount ?? (int) self::settingFor($layout, 'home.listings_count', 12)));
+        $listings = self::liveListings($listingCount);
 
         try {
             $counts = ['all' => \App\Models\Listing::approved()->count()];
@@ -266,7 +281,7 @@ class HomeLayouts
                     'cta_body' => (string) setting('home.civic.cta_body', ''),
                 ],
                 'civicFilters' => $filters,
-                'civicListings' => self::filteredFeed($filters),
+                'civicListings' => self::filteredFeed($filters, $listingCount),
                 'civicCounts' => $counts,
                 'civicTotal' => $counts['all'],
                 'civicCategories' => \App\Models\Category::withCount(['listings as live_count' => fn ($q) => $q->approved()])->orderBy('sort_order')->get(),
@@ -302,7 +317,7 @@ class HomeLayouts
     }
 
     /** সার্চ/ক্যাটাগরি/এলাকা/অবস্থা — hibav2-র `Listing::filtered()` এর সরল রূপ */
-    public static function filteredFeed(array $f)
+    public static function filteredFeed(array $f, int $limit = 8)
     {
         $q = Listing::approved()->with(['donor', 'category', 'district', 'preferredHub']);
 
@@ -324,7 +339,7 @@ class HomeLayouts
             $q->where(fn ($w) => $w->where('division_id', $loc)->orWhere('district_id', $loc));
         }
 
-        return $q->latest('approved_at')->limit(8)->get();
+        return $q->latest('approved_at')->limit(max(1, min(30, $limit)))->get();
     }
 
     /** হিরোর ছবি — প্রথম উপহারের ছবি, না থাকলে ফিক্সচার */

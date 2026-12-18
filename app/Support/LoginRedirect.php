@@ -13,7 +13,7 @@ namespace App\Support;
  *   · অজানা/খালি মান হলে ড্যাশবোর্ড
  *   · `http://` বা `//host` — বাইরের সাইটে পাঠানো হয় না
  *   · `/admin...` বেছে নিলেও অ-অ্যাডমিন সদস্য ড্যাশবোর্ডেই যাবে
- * লগইন-পূর্ববর্তী “intended” ঠিকানা থাকলে সেটাই সবচেয়ে আগে (আগের আচরণ অপরিবর্তিত)।
+ * নতুন লগইনের ক্ষেত্রে onboarding-এর পর অ্যাডমিন-নির্বাচিত গন্তব্যই অগ্রাধিকার পায়; intended URL সেটিকে আর override করে না।
  */
 class LoginRedirect
 {
@@ -67,16 +67,14 @@ class LoginRedirect
     /** লগইনের পরে কোথায় যাবে — onboard করা না থাকলে আগে onboard */
     public static function afterLogin(?\App\Models\User $user = null, ?string $intended = null): string
     {
-        if ($intended) {
-            return $intended;
-        }
-
         $user ??= auth()->user();
 
         if ($user && ! $user->onboarding_completed) {
             return route('onboarding.show');
         }
 
+        // অ্যাডমিনের নির্বাচিত গন্তব্য intended URL-এর চেয়ে অগ্রাধিকার পায়,
+        // যাতে লগইন-পরবর্তী আচরণ সব login provider-এ একই থাকে।
         return self::destination($user);
     }
 }

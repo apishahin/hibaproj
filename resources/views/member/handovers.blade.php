@@ -21,7 +21,7 @@
           <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="space-y-1">
-                <h2 class="font-headline text-title-md text-on-surface">{{ content_t($handover->listing->title ?? 'উপহার') }}</h2>
+                <h2 class="font-headline text-title-md text-on-surface">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</h2>
                 <p class="font-body text-body-sm text-on-surface-variant">
                   {{ __t('রেফারেন্স') }} <span class="tabular-nums font-label text-on-surface">{{ $handover->reference_code }}</span>
                   • {{ place($handover->hub, 'হাব নির্ধারিত হয়নি') }}
