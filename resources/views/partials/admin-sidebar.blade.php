@@ -48,6 +48,9 @@
   if (auth()->user()?->can('wishes.moderate')) {
       $groups[__t('মডারেশন ও নিরাপত্তা')][] = ['admin.wishes.review', 'volunteer_activism', __t('উইশলিস্ট মডারেশন')];
   }
+  if (auth()->user()?->can('users.manage')) {
+      $groups[__t('মডারেশন ও নিরাপত্তা')][] = ['admin.device-reviews.index', 'devices', __t('ডিভাইস review')];
+  }
   if (empty($groups[__t('উপহার')])) unset($groups[__t('উপহার')]);
   if (empty($groups[__t('মডারেশন ও নিরাপত্তা')])) unset($groups[__t('মডারেশন ও নিরাপত্তা')]);
   $active = $active ?? '';
@@ -57,6 +60,7 @@
       || ($route === 'admin.review.queue' && str_starts_with($active, 'admin.review'))
       || ($route === 'admin.wishes.review' && str_starts_with($active, 'admin.wishes'))
       || ($route === 'admin.stories.review' && str_starts_with($active, 'admin.stories'))
+      || ($route === 'admin.device-reviews.index' && str_starts_with($active, 'admin.device-reviews'))
       || ($route === 'admin.maintenance' && (str_starts_with($active, 'admin.maintenance') || str_starts_with($active, 'admin.storage')))
       || ($route === 'admin.hubs' && str_starts_with($active, 'admin.hubs'));
 @endphp

@@ -54,11 +54,19 @@ class SmsSender
                 ]);
             }
 
-            $ok = $response->successful()
-                && ! str_contains(strtolower((string) $response->body()), 'error');
+            $body = trim((string) $response->body());
+            $isBulkSmsBd = in_array($provider, ['bulksmsbd', 'bulksms'], true);
+            $ok = $response->successful() && ($isBulkSmsBd
+                ? $this->bulkSmsBdAccepted($body)
+                : ! str_contains(strtolower($body), 'error'));
 
             if (! $ok) {
-                Log::warning('[SMS] failed: '.$response->status().' '.substr($response->body(), 0, 200));
+                // Provider response bodies may echo the destination or other private data; log only status/code.
+                Log::warning('[SMS] failed', [
+                    'provider' => $provider,
+                    'http_status' => $response->status(),
+                    'provider_code' => $isBulkSmsBd ? $this->bulkSmsBdCode($body) : null,
+                ]);
             }
 
             return $ok;
@@ -67,5 +75,34 @@ class SmsSender
 
             return false;
         }
+    }
+
+    /** BulkSMSBD documents response code 202 as "SMS Submitted Successfully". */
+    private function bulkSmsBdAccepted(string $body): bool
+    {
+        return $this->bulkSmsBdCode($body) === '202';
+    }
+
+    /** Extract only the documented numeric code from plain-text or JSON responses. */
+    private function bulkSmsBdCode(string $body): ?string
+    {
+        $body = trim($body);
+        if ($body === '') {
+            return null;
+        }
+
+        $decoded = json_decode($body, true);
+        if (is_array($decoded)) {
+            $code = $decoded['response_code'] ?? $decoded['code'] ?? $decoded['status_code'] ?? null;
+            if ($code !== null && preg_match('/^[0-9]{3,4}$/', (string) $code)) {
+                return (string) $code;
+            }
+        }
+
+        if (is_string($decoded)) {
+            $body = trim($decoded);
+        }
+
+        return preg_match('/^([0-9]{3,4})(?:[^0-9]|$)/', $body, $matches) ? $matches[1] : null;
     }
 }

@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\DetectLocation::class,
             \App\Http\Middleware\RejectProductionDemoAccounts::class,
+            \App\Http\Middleware\RecordDeviceAccount::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

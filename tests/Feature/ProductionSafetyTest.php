@@ -59,7 +59,15 @@ class ProductionSafetyTest extends TestCase
     public function test_demo_otp_is_forced_off_in_production_even_if_setting_is_on(): void
     {
         config(['app.env' => 'production']);
-        \App\Support\Settings::fake(['otp.demo_mode' => '1']);
+        \App\Support\Settings::fake([
+            'otp.demo_mode' => '1',
+            'sms.provider' => 'bulksmsbd',
+            'sms.api_key' => 'test-key',
+            'sms.api_url' => 'https://bulksmsbd.net/api/smsapi',
+        ]);
+        \Illuminate\Support\Facades\Http::fake([
+            'bulksmsbd.net/*' => \Illuminate\Support\Facades\Http::response('202', 200),
+        ]);
 
         $this->assertFalse(DemoOtp::enabled());
         $response = $this->postJson(route('otp.send'), ['phone' => '01711112222'])->assertOk();

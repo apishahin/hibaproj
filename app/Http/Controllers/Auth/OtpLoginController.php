@@ -55,9 +55,21 @@ class OtpLoginController extends Controller
 
         $result = $this->otp->issue($key, 'login', $channel === 'both' ? 'sms' : $channel);
 
+        if (! ($result['ok'] ?? false)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => false,
+                    'phone' => $key,
+                    'message' => $result['message'],
+                ], 422);
+            }
+
+            throw ValidationException::withMessages(['phone' => $result['message']]);
+        }
+
         if ($request->expectsJson()) {
             return response()->json([
-                'ok' => true,
+                'ok' => (bool) ($result['ok'] ?? false),
                 'phone' => $key,
                 'message' => $result['message'],
                 'demo_code' => \App\Support\DemoOtp::enabled() ? $result['code'] : null,
@@ -132,6 +144,9 @@ class OtpLoginController extends Controller
         }
 
         Auth::login($user, true);
+        if ($isNew) {
+            $request->session()->put('device_review.new_account', true);
+        }
         $request->session()->regenerate();
 
         $message = $isNew

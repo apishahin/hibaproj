@@ -112,6 +112,7 @@ class V19NotificationsTest extends TestCase
             'otp.demo_mode' => '0',
             'sms.api_key' => 'test-key',
             'sms.api_url' => 'https://example.test/sms',
+            'sms.provider' => 'sslwireless',
         ]);
 
         \Illuminate\Support\Facades\Http::fake(['example.test/*' => \Illuminate\Support\Facades\Http::response('ok', 200)]);

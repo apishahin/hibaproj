@@ -30,6 +30,17 @@
         </div>
       @endif
 
+      @if ($group === 'device_review')
+        <div class="rounded-xl border border-secondary/30 bg-secondary-container/40 p-4 font-body text-body-sm text-on-surface space-y-1">
+          <p class="font-label text-label-md">{{ __t('গুরুত্বপূর্ণ সীমা') }}</p>
+          <p>{{ __t('ওয়েব/PWA-তে এটি একই browser profile-এর random first-party cookie token দেখে সম্ভাব্য একাধিক account admin review-তে পাঠায়। IP বা shared Wi‑Fi দিয়ে কাউকে চিহ্নিত বা আটকানো হয় না; কোনো account স্বয়ংক্রিয়ভাবে ban হয় না। Browser data মুছে ফেললে বা অন্য browser ব্যবহার করলে একই device শনাক্ত নাও হতে পারে।') }}</p>
+          <p>{{ __t('বাস্তব device/app attestation ভবিষ্যতের Flutter app integration-এর জন্য; সেটি না আসা পর্যন্ত এই তালিকার সিদ্ধান্ত admin নিজে নেবেন।') }}</p>
+          @can('users.manage')
+            <a href="{{ route('admin.device-reviews.index') }}" class="inline-flex min-h-10 items-center gap-1 font-label text-label-md text-primary hover:underline">{{ __t('ডিভাইস review queue খুলুন') }} →</a>
+          @endcan
+        </div>
+      @endif
+
       @if ($group === 'otp' && app()->environment('production'))
         <div class="rounded-xl border border-error/30 bg-error/5 p-4 font-body text-body-sm text-on-surface" role="alert">
           {{ __t('নিরাপত্তার জন্য লাইভ সাইটে ডেমো OTP বাধ্যতামূলকভাবে বন্ধ। কোড শুধু কনফিগার করা SMS/ইমেইল চ্যানেলে যাবে; স্ক্রিন বা API-তে প্রকাশ হবে না।') }}

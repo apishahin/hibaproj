@@ -257,6 +257,17 @@ class SettingsController extends Controller
                 'sms.api_url' => ['label' => 'প্রোভাইডার API URL', 'type' => 'text'],
             ],
         ],
+        'device_review' => [
+            'label' => 'ডিভাইস ডুপ্লিকেট review',
+            'icon' => 'devices',
+            'fields' => [
+                'device_review.enabled' => ['label' => 'একই browser/PWA থেকে একাধিক account হলে admin review-তে পাঠাও', 'type' => 'bool'],
+                'device_review.scope' => ['label' => 'কখন device signal পরীক্ষা হবে', 'type' => 'select', 'options' => [
+                    'new_accounts' => 'শুধু নতুন account তৈরি হলে',
+                    'all_logins' => 'প্রতিটি login-এ',
+                ]],
+            ],
+        ],
         'api' => [
             'label' => 'পেমেন্ট API',
             'icon' => 'key',
@@ -664,6 +675,9 @@ class SettingsController extends Controller
             }
             if ($key === 'requests.max_active_per_user') {
                 $value = max(0, min(100, (int) $value));
+            }
+            if ($key === 'device_review.scope' && ! in_array($value, ['new_accounts', 'all_logins'], true)) {
+                $value = 'new_accounts';
             }
 
             Settings::put($key, $value, $group);

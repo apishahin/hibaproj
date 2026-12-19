@@ -269,6 +269,8 @@ class Settings
         'requests.require_published_gift' => true,
         'requests.min_approved_gifts' => 1,
         'requests.max_active_per_user' => 0,
+        'device_review.enabled' => '0',
+        'device_review.scope' => 'new_accounts',
 
         // হোমপেজ সেকশন (ক্রম + দৃশ্যমানতা)
         'home.sections' => [

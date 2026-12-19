@@ -94,6 +94,7 @@ class GoogleController extends Controller
         }
 
         $user = User::where('email', $email)->first();
+        $isNew = ! $user;
 
         if (! $user) {
             if (! setting_bool('auth.allow_register', true)) {
@@ -118,6 +119,9 @@ class GoogleController extends Controller
         }
 
         Auth::login($user, true);
+        if ($isNew) {
+            $request->session()->put('device_review.new_account', true);
+        }
         $request->session()->regenerate();
 
         // v17 — অ্যাডমিন চাইলে Google লগইনের পরেও মোবাইল OTP যাচাই বাধ্যতামূলক

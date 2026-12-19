@@ -37,9 +37,10 @@ class OtpService
         $sent = $this->deliver($identifier, $channel, $code, $purpose);
 
         $demo = \App\Support\DemoOtp::enabled();
+        $accepted = $demo || $sent;
 
         return [
-            'ok' => true,
+            'ok' => $accepted,
             'code' => $demo ? $code : null,
             'message' => $demo
                 ? __t('ডেমো মোড: OTP স্ক্রিনে দেখানো হয়েছে।')

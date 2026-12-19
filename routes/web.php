@@ -64,6 +64,7 @@ Route::get('/campaigns/{campaign}', [CampaignController::class, 'show'])->name('
 
 Route::get('/impact', [ImpactController::class, 'index'])->name('impact.index');
 Route::get('/stories', [StoryController::class, 'index'])->name('stories.index');
+Route::get('/stories/{story}', [StoryController::class, 'show'])->whereNumber('story')->name('stories.show');
 Route::get('/safe-hubs', [SafeHubController::class, 'index'])->name('hubs.index');
 Route::get('/safe-hubs/{hub}', [SafeHubController::class, 'show'])->name('hubs.show');
 Route::get('/safety', [SafetyController::class, 'index'])->name('safety.index');
@@ -151,6 +152,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/stories/create', [StoryController::class, 'create'])->name('stories.create');
     Route::post('/stories', [StoryController::class, 'store'])->name('stories.store');
+    Route::post('/stories/{story}/love', [StoryController::class, 'toggleLove'])->whereNumber('story')->name('stories.love');
 
     Route::get('/saved', [SavedController::class, 'index'])->name('saved.index');
     Route::post('/gifts/{listing}/save', [SavedController::class, 'toggle'])->name('saved.toggle');
@@ -427,4 +429,10 @@ Route::middleware(['auth', 'permission:stories.moderate'])->prefix('admin')->nam
     Route::put('/stories/{story}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'update'])->name('stories.update');
     Route::post('/stories/{story}/{status}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'decide'])->whereIn('status', ['approved', 'rejected'])->name('stories.decide');
     Route::delete('/stories/{story}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'destroy'])->name('stories.destroy');
+});
+
+// Browser/PWA duplicate-account signals are manual-review-only; never use IP-based enforcement.
+Route::middleware(['auth', 'permission:users.manage'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/device-reviews', [\App\Http\Controllers\Admin\DeviceAccountReviewController::class, 'index'])->name('device-reviews.index');
+    Route::post('/device-reviews/{review}/resolve', [\App\Http\Controllers\Admin\DeviceAccountReviewController::class, 'resolve'])->name('device-reviews.resolve');
 });

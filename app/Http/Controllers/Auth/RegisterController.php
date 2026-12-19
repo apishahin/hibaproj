@@ -42,10 +42,21 @@ class RegisterController extends Controller
 
         $result = $this->otp->issue($data['phone'], 'register', (string) setting('otp.channel', 'sms'));
 
+        if (! ($result['ok'] ?? false)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => $result['message'],
+                ], 422);
+            }
+
+            throw ValidationException::withMessages(['phone' => $result['message']]);
+        }
+
         // v25.8 — পপআপ থেকে কোড চাইলে JSON
         if ($request->expectsJson()) {
             return response()->json([
-                'ok' => true,
+                'ok' => (bool) ($result['ok'] ?? false),
                 'message' => $result['message'],
                 'demo_code' => $result['code'] ?? null,
             ]);
@@ -99,6 +110,7 @@ class RegisterController extends Controller
         $user->assignRole('member');
 
         Auth::login($user);
+        $request->session()->put('device_review.new_account', true);
         $request->session()->regenerate();
 
         // v25.8 — পপআপ/শীট থেকে নিবন্ধন হলে JSON ফেরত (পাতা বদলাবে না)
