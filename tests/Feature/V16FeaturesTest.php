@@ -170,23 +170,32 @@ class V16FeaturesTest extends TestCase
         $this->assertLessThan(strpos($html, 'দূরে থাকা উপহার'), strpos($html, 'কাছে থাকা উপহার'));
     }
 
-    public function test_home_has_no_location_popup_or_icon(): void
+    public function test_home_has_no_automatic_location_bar_popup_or_gps_prompt(): void
     {
         $html = $this->get('/')->assertOk()->getContent();
 
-        // v17 — হোমপেজে লোকেশন মোডাল/আইকন কিছুই নেই; শুধু উপরের সরু অনুমতি-বার
+        // No unsolicited location UI under the homepage navbar; GPS must require an explicit action.
+        $this->assertStringNotContainsString('hibaGeoBar(', $html);
+        $this->assertStringNotContainsString('কাছের উপহারের দূরত্ব দেখতে অনুমতি দিন', $html);
         $this->assertStringNotContainsString('hibaLocation(', $html);
         $this->assertStringNotContainsString('hiba-loc-btn', $html);
-        $this->assertStringNotContainsString('আপনি কোথায় আছেন?', $html);
-        $this->assertStringContainsString('hibaGeoBar(', $html);
     }
 
-    public function test_location_picker_is_not_auto_opened_on_other_pages(): void
+    public function test_location_picker_is_user_triggered_and_explore_has_a_clear_control(): void
     {
         $html = $this->get('/explore')->assertOk()->getContent();
 
-        $this->assertStringContainsString('hibaLocation(false)', $html);
-        $this->assertStringNotContainsString('hibaLocation(true)', $html);
+        $this->assertStringContainsString('hibaLocation()', $html);
+        $this->assertStringContainsString('data-open-location-picker', $html);
+        $this->assertStringNotContainsString('geo.modal_autoopen', $html);
+        $this->assertStringNotContainsString('if (autoAsk)', $html);
+    }
+
+    public function test_pwa_single_install_action_is_centered_and_touch_sized(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('flex flex-wrap justify-center gap-2 pt-1', $html);
+        $this->assertStringContainsString('inline-flex min-h-11 items-center justify-center gap-1.5', $html);
     }
 
     public function test_listing_create_page_has_full_location_cascade(): void

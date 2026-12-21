@@ -63,7 +63,7 @@
       <span class="hidden lg:inline-flex">@include('partials.locale-switcher', ['context' => 'public'])</span>
       {{-- v17 — হোমপেজে লোকেশন আইকন নেই; অন্য পাতায় থাকলে হালকা লেখা, কোনো পপআপ নয় --}}
       @unless (request()->routeIs('home'))
-        <a href="{{ route('listings.explore') }}" id="hiba-loc-btn"
+        <a href="{{ route('listings.explore') }}" id="hiba-loc-btn" data-open-location-picker
            class="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2 font-label text-label-md text-on-surface-variant hover:bg-surface-container"
            title="{{ __t('আপনার এলাকা') }}">
           <span class="material-symbols-outlined text-[18px]">my_location</span>

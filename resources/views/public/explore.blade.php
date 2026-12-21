@@ -160,10 +160,13 @@
                 <span class="material-symbols-outlined text-[16px] text-primary">near_me</span> {{ __t('আমার কাছের উপহার') }}
               </span>
               @if (session('geo_latlng.lat'))
-                <p class="font-body text-[11px] text-on-surface-variant">{{ __t('আপনার অবস্থান পাওয়া গেছে — দূরত্ব (কিমি) দেখানো হচ্ছে।') }}</p>
+                <p class="font-body text-[11px] text-on-surface-variant">{{ __t('এলাকার আনুমানিক অবস্থান ধরে দূরত্ব (কিমি) দেখানো হচ্ছে; চাইলে এলাকা বা GPS বদলাতে পারেন।') }}</p>
               @else
-                <p class="font-body text-[11px] text-on-surface-variant">{{ __t('উপরের “অনুমতি দিন” চাপলে প্রতিটি কার্ডে দূরত্ব দেখাবে।') }}</p>
+                <p class="font-body text-[11px] text-on-surface-variant">{{ __t('দূরত্ব দেখতে এলাকা বেছে নিন; GPS চাইলে আপনার স্পষ্ট অনুমতি নেওয়া হবে।') }}</p>
               @endif
+              <button type="button" data-open-location-picker class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3 py-2 font-label text-label-sm text-on-surface hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[17px]">my_location</span>{{ __t('এলাকা বেছে নিন / GPS') }}
+              </button>
               <div class="flex flex-wrap gap-1">
                 @foreach (array_filter(array_map('trim', explode(',', (string) setting('geo.distance_radius_options', '5,10,25,50')))) as $km)
                   <label class="cursor-pointer">

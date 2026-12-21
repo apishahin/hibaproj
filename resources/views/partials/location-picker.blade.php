@@ -1,10 +1,5 @@
-@php
-  $geo = session('geo');
-  // v16 — পেজে ঢুকলেই অটো পপআপ আর কখনোই আসবে না; শুধু ইউজার নিজে বাটনে চাপলে খুলবে।
-  // (অ্যাডমিন চাইলে geo.ask_on_first_visit আর geo.modal_autoopen দুটোই চালু রাখতে পারেন, ডিফল্ট বন্ধ)
-  $autoAsk = setting_bool('geo.modal_autoopen', false) && setting_bool('geo.ask_on_first_visit', false) && empty($geo);
-@endphp
-<div x-data="hibaLocation({{ $autoAsk ? 'true' : 'false' }})" x-init="init()">
+{{-- GPS বা এলাকা-পিকার নিজে থেকে খোলে না; user-এর স্পষ্ট click-ই একমাত্র trigger। --}}
+<div x-data="hibaLocation()" x-init="init()">
   {{-- হেডারের বাটন ক্লিক করলে --}}
   <div id="hiba-location-modal" x-show="open" x-cloak
        class="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -57,7 +52,7 @@
   </div>
 
   <script>
-    function hibaLocation(autoAsk) {
+    function hibaLocation() {
       return {
         open: false, busy: false, message: '',
         divisions: [], districts: [], upazilas: [],
@@ -67,9 +62,14 @@
         pick(row) { return row ? (this.isEn ? (row.name_en || row.name_bn) : (row.name_bn || row.name_en)) : ''; },
 
         init() {
-          // v25.3 — হেডারের বাটন শুধু খোলে; তালিকা আগেই নামানো থাকলে সঙ্গে সঙ্গে দেখা যায়
-          document.getElementById('hiba-loc-btn')?.addEventListener('click', (e) => { e.preventDefault(); this.open = true; this.boot(); });
-          if (autoAsk) { setTimeout(() => { this.open = true; this.boot(); }, 1200); }
+          // Only explicit user actions open the picker; never auto-open after page load.
+          document.addEventListener('click', (e) => {
+            const trigger = e.target.closest?.('[data-open-location-picker], #hiba-loc-btn');
+            if (!trigger) return;
+            e.preventDefault();
+            this.open = true;
+            this.boot();
+          });
         },
 
         async boot() {

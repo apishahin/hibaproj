@@ -71,8 +71,6 @@ class Settings
         'geo.autodetect' => '1',
         'geo.provider' => 'ipapi',
         'geo.default_upazila' => '',
-        'geo.ask_on_first_visit' => '0',
-        'geo.modal_autoopen' => '0',
         'geo.distance_enabled' => '1',
         'geo.distance_radius_options' => '5,10,25,50',
         // ---- ফন্ট (v16) ----
@@ -154,7 +152,6 @@ class Settings
         'auth.google_only' => '0',
         'auth.google_require_otp' => '0',
         'auth.otp_auto_account' => '1',
-        'auth.distance_prompt' => '1',
         'auth.allow_register' => '1',
         // ---- দাতার হস্তান্তর অপশন (v17, অ্যাডমিন চালু/বন্ধ) ----
         'intent.safe_hub' => '1',

@@ -30,6 +30,14 @@
         </div>
       @endif
 
+      @if ($group === 'geo')
+        <div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
+          <p class="font-label text-label-md">{{ __t('লোকেশন কীভাবে কাজ করে') }}</p>
+          <p>{{ __t('আইপি থেকে পাওয়া এলাকা আনুমানিক; এটি শুধু কাছের ফলাফল সাজাতে সাহায্য করে। ব্রাউজারের সুনির্দিষ্ট GPS কখনো পেজ খুললেই চাওয়া হবে না—ব্যবহারকারী GPS বাটনে চাপলেই browser permission চাইবে। এলাকাটি নিজে বেছে নেওয়াও যাবে।') }}</p>
+          <p>{{ __t('স্বয়ংক্রিয় আনুমানিক এলাকা না চাইলে “আইপি থেকে আনুমানিক এলাকা নিজে থেকে ধরো” বন্ধ করুন।') }}</p>
+        </div>
+      @endif
+
       @if ($group === 'device_review')
         <div class="rounded-xl border border-secondary/30 bg-secondary-container/40 p-4 font-body text-body-sm text-on-surface space-y-1">
           <p class="font-label text-label-md">{{ __t('গুরুত্বপূর্ণ সীমা') }}</p>

@@ -23,7 +23,6 @@
 <body class="bg-surface text-on-surface font-body text-body-md antialiased min-h-screen flex flex-col overflow-x-hidden {{ request()->routeIs('home') ? 'home-page' : '' }}">
   @include('partials.public-header', ['active' => $activeNav ?? ''])
   @include('partials.mobile-drawer', ['active' => $activeNav ?? ''])
-  @include('partials.geo-access')
 
   <main class="flex-1 pb-24 lg:pb-12 {{ request()->routeIs('home') ? 'home-canvas' : '' }}">
     @include('partials.flash')

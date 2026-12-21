@@ -225,7 +225,6 @@ class SettingsController extends Controller
                 'auth.google_only' => ['label' => 'শুধু Google লগইন (বাকি সব লুকাও)', 'type' => 'bool'],
                 'auth.google_require_otp' => ['label' => 'Google লগইনের পর মোবাইল OTP বাধ্যতামূলক', 'type' => 'bool'],
                 'auth.otp_auto_account' => ['label' => 'OTP যাচাই হলেই নতুন অ্যাকাউন্ট তৈরি হবে (আগে রেজিস্ট্রেশন লাগবে না)', 'type' => 'bool'],
-                'auth.distance_prompt' => ['label' => 'লোকেশন না থাকলে দূরত্ব দেখাতে ছোট অনুরোধ দেখাও', 'type' => 'bool'],
                 'auth.allow_register' => ['label' => 'নতুন রেজিস্ট্রেশন চালু', 'type' => 'bool'],
                 // v25.6 — লগইনের পরে সদস্য প্রথমে কোন পাতায় যাবে
                 'auth.after_login' => ['label' => 'লগইনের পরে প্রথমে কোন পাতা', 'type' => 'select', 'options' => [
@@ -365,9 +364,7 @@ class SettingsController extends Controller
             'label' => 'অবস্থান ও অটো-ডিটেকশন',
             'icon' => 'my_location',
             'fields' => [
-                'geo.autodetect' => ['label' => 'আইপি থেকে অবস্থান নিজে থেকে ধরো', 'type' => 'bool'],
-                'geo.ask_on_first_visit' => ['label' => 'প্রথম ভিজিটে অবস্থান জিজ্ঞেস করো (পপআপ)', 'type' => 'bool'],
-                'geo.modal_autoopen' => ['label' => 'পেজ খোলামাত্র অবস্থান পপআপ খুলে দাও (ডিফল্ট বন্ধ)', 'type' => 'bool'],
+                'geo.autodetect' => ['label' => 'আইপি থেকে আনুমানিক এলাকা নিজে থেকে ধরো (GPS নয়)', 'type' => 'bool'],
                 'geo.distance_enabled' => ['label' => 'প্রতিটি উপহারের দূরত্ব (কিমি) দেখাও', 'type' => 'bool'],
                 'geo.distance_radius_options' => ['label' => 'দূরত্ব ফিল্টারের অপশন (কিমি, কমা দিয়ে)', 'type' => 'text'],
                 'geo.provider' => ['label' => 'IP সেবা (ipapi / ipwhois)', 'type' => 'text'],

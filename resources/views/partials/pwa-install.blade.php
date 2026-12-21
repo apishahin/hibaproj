@@ -71,9 +71,9 @@
       <div class="min-w-0 flex-1 space-y-1">
         <p class="font-label text-label-lg" style="color: {{ $pwaFg ?: 'inherit' }};">{{ $pwaTitle }}</p>
         <p class="font-body text-body-sm opacity-80" data-install-hint>{{ $pwaBody }}</p>
-        <div class="flex flex-wrap gap-2 pt-1">
+        <div class="flex flex-wrap justify-center gap-2 pt-1">
           <button type="button" data-install-accept
-                  class="inline-flex items-center gap-1.5 bg-primary text-on-primary px-3 py-2 font-label text-label-md"
+                  class="inline-flex min-h-11 items-center justify-center gap-1.5 bg-primary text-on-primary px-4 py-2 font-label text-label-md"
                   style="border-radius: {{ max(6, (int) ($pwaRadius / 2)) }}px;">
             <span class="material-symbols-outlined text-[16px]">install_mobile</span> {{ $pwaAccept }}
           </button>
