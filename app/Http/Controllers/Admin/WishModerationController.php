@@ -89,6 +89,14 @@ class WishModerationController extends Controller
 
     public function destroy(Request $request, Wish $wish)
     {
+        $activeHandover = $wish->handovers()
+            ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub', 'in_progress'])
+            ->exists();
+
+        if ($activeHandover) {
+            return back()->withErrors(['wish' => __t('এই চাওয়ার জন্য হস্তান্তর চলমান। আগে হস্তান্তরটি শেষ বা বাতিল করুন।')]);
+        }
+
         AuditLog::record('wish.deleted', $request->user()->id, Wish::class, $wish->id);
         $wish->delete();
         return back()->with('status', __t('উইশলিস্ট মুছে ফেলা হয়েছে।'));

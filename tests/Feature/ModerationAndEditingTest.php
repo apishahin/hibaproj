@@ -168,6 +168,41 @@ class ModerationAndEditingTest extends TestCase
         $this->assertSoftDeleted('listings', ['id' => $listing->id]);
     }
 
+    public function test_moderator_cannot_delete_gift_with_an_active_handover(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $listing = Listing::factory()->create(['status' => 'reserved']);
+        Handover::factory()->scheduled()->create([
+            'listing_id' => $listing->id,
+            'donor_id' => $listing->donor_id,
+        ]);
+
+        $this->actingAs($moderator)->from(route('admin.review.show', $listing))
+            ->delete(route('admin.review.destroy', $listing))
+            ->assertRedirect(route('admin.review.show', $listing))
+            ->assertSessionHasErrors('listing');
+        $this->assertNotSoftDeleted('listings', ['id' => $listing->id]);
+    }
+
+    public function test_moderator_cannot_delete_wish_with_an_active_handover(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $wish = Wish::factory()->create(['status' => 'matched']);
+        Handover::factory()->create([
+            'wish_id' => $wish->id,
+            'recipient_id' => $wish->requester_id,
+            'status' => 'at_hub',
+        ]);
+
+        $this->actingAs($moderator)->from(route('admin.wishes.review'))
+            ->delete(route('admin.wishes.destroy', $wish))
+            ->assertRedirect(route('admin.wishes.review'))
+            ->assertSessionHasErrors('wish');
+        $this->assertDatabaseHas('wishes', ['id' => $wish->id]);
+    }
+
     public function test_dashboard_offers_gratitude_story_and_hides_api_menu_when_disabled(): void
     {
         Settings::fake([

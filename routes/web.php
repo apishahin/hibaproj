@@ -322,6 +322,8 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::post('/moderation/{listing}/reject', [AdminController::class, 'rejectListing'])->name('moderation.reject');
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::post('/users/{user}/suspend', [AdminController::class, 'suspendUser'])->name('users.suspend');
+    Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])
+        ->middleware('permission:users.manage')->name('users.destroy');
     Route::get('/volunteers', [AdminController::class, 'volunteers'])->name('volunteers');
     Route::get('/volunteer-applications', [AdminController::class, 'applications'])->name('volunteer-applications');
     Route::post('/volunteer-applications/{application}/approve', [AdminController::class, 'approveApplication'])->name('applications.approve');
