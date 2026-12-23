@@ -18,8 +18,14 @@
 
     <form method="POST" action="{{ route('listings.store') }}" enctype="multipart/form-data" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
       @csrf
-      <div class="space-y-1"><x-form.field name="title" label="{{ __t('উপহারের নাম') }}" :required="$formRules['title_required']" :minlength="$formRules['title_required'] ? $formRules['title_min'] : null" placeholder="{{ __t('যেমন: কাঠের পড়ার টেবিল ও চেয়ার') }}" /><p class="text-xs text-on-surface-variant">{{ $formRules['title_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['title_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।') }}</p>@error('title')<p class="text-sm text-error">{{ $message }}</p>@enderror<button type="button" data-voice="title" class="rounded-lg border px-3 py-1.5 text-sm">🎙 {{ __t('বাংলায় ভয়েস টাইপিং') }}</button><span data-voice-status="title" class="text-xs text-on-surface-variant"></span></div>
-      <div class="space-y-1"><x-form.field name="description" label="{{ __t('বিবরণ') }}" type="textarea" :required="$formRules['description_required']" :minlength="$formRules['description_required'] ? $formRules['description_min'] : null" :rows="5" placeholder="{{ __t('অবস্থা, ব্যবহারের সময়, কোনো মেরামতের প্রয়োজন আছে কি না — বিস্তারিত লিখুন।') }}" /><p class="text-xs text-on-surface-variant">{{ $formRules['description_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['description_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।') }}</p>@error('description')<p class="text-sm text-error">{{ $message }}</p>@enderror<button type="button" data-voice="description" class="rounded-lg border px-3 py-1.5 text-sm">🎙 {{ __t('বাংলায় ভয়েস টাইপিং') }}</button><span data-voice-status="description" class="text-xs text-on-surface-variant"></span></div>
+      <div class="space-y-1">
+        <x-form.field name="title" label="{{ __t('উপহারের নাম') }}" :required="$formRules['title_required']" :minlength="$formRules['title_required'] ? $formRules['title_min'] : null" placeholder="{{ __t('যেমন: কাঠের পড়ার টেবিল ও চেয়ার') }}" :voice="true" />
+        <p class="text-xs text-on-surface-variant">{{ $formRules['title_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['title_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।') }}</p>
+      </div>
+      <div class="space-y-1">
+        <x-form.field name="description" label="{{ __t('বিবরণ') }}" type="textarea" :required="$formRules['description_required']" :minlength="$formRules['description_required'] ? $formRules['description_min'] : null" :rows="5" placeholder="{{ __t('অবস্থা, ব্যবহারের সময়, কোনো মেরামতের প্রয়োজন আছে কি না — বিস্তারিত লিখুন।') }}" :voice="true" />
+        <p class="text-xs text-on-surface-variant">{{ $formRules['description_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['description_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।') }}</p>
+      </div>
       @include('member._gift-custom-fields')
 
       <div class="space-y-2">
@@ -114,5 +120,5 @@
 @endsection
 
 @push('scripts')
-<script>(()=>{document.querySelectorAll('[data-voice]').forEach(button=>button.addEventListener('click',()=>{const field=document.querySelector(`[name="${button.dataset.voice}"]`),status=document.querySelector(`[data-voice-status="${button.dataset.voice}"]`),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Speech){status.textContent='{{ __t("এই ব্রাউজারে ভয়েস টাইপিং সমর্থিত নয়; হাতে লিখুন।") }}';return}try{const recognition=new Speech();recognition.lang='bn-BD';recognition.interimResults=false;recognition.maxAlternatives=1;status.textContent='{{ __t("শুনছি…") }}';recognition.onresult=e=>{const text=e.results[0][0].transcript;const start=field.selectionStart??field.value.length,end=field.selectionEnd??start;const left=field.value.slice(0,start),right=field.value.slice(end);const insert=(left&&!/\s$/.test(left)?' ':'')+text+(right&&!/^\s/.test(right)?' ':'');field.setRangeText(insert,start,end,'end');field.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='{{ __t("কথা লেখায় যোগ হয়েছে।") }}'};recognition.onerror=()=>status.textContent='{{ __t("মাইক্রোফোন অনুমতি বা সংযোগ পাওয়া যায়নি। অনুমতি দিয়ে আবার চেষ্টা করুন, অথবা হাতে লিখুন।") }}';recognition.onend=()=>{if(status.textContent==='{{ __t("শুনছি…") }}')status.textContent=''};recognition.start()}catch(e){status.textContent='{{ __t("ভয়েস টাইপিং শুরু করা যায়নি; হাতে লিখুন।") }}'}}))})();</script>
+  @include('partials.voice-input-script')
 @endpush

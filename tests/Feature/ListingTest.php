@@ -39,6 +39,25 @@ class ListingTest extends TestCase
         $this->get('/gifts/create')->assertRedirect(route('login'));
     }
 
+    public function test_create_and_edit_forms_place_compact_microphone_icons_inside_voice_fields(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/gifts/create')
+            ->assertOk()
+            ->assertSee('data-voice="title"', false)
+            ->assertSee('data-voice="description"', false)
+            ->assertSee('aria-label="বাংলায় ভয়েস টাইপিং"', false)
+            ->assertSee('>mic</span>', false)
+            ->assertDontSee('🎙 বাংলায় ভয়েস টাইপিং</button>', false);
+
+        $listing = Listing::factory()->create(['donor_id' => $user->id]);
+        $this->get(route('listings.edit', $listing))
+            ->assertOk()
+            ->assertSee('data-voice="title"', false)
+            ->assertSee('data-voice="description"', false)
+            ->assertDontSee('🎙 বাংলায় ভয়েস টাইপিং</button>', false);
+    }
+
     public function test_member_can_create_listing_as_pending(): void
     {
         $user = User::factory()->create();
