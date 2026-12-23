@@ -151,6 +151,7 @@ class Settings
         'auth.google_client_secret' => '',
         'auth.google_only' => '0',
         'auth.google_require_otp' => '0',
+        'auth.login_tabs_visibility' => 'auto',
         'auth.otp_auto_account' => '1',
         'auth.allow_register' => '1',
         // ---- দাতার হস্তান্তর অপশন (v17, অ্যাডমিন চালু/বন্ধ) ----

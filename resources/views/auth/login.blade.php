@@ -8,6 +8,9 @@
     $showPassword = setting_bool('auth.password', true) && ! $otpOnly && ! $googleOnly;
     $showGoogle = $configuredGoogle;
     $showOtp = setting_bool('auth.otp', true) && ! $googleOnly;
+    $tabsVisibility = (string) setting('auth.login_tabs_visibility', 'auto');
+    $showLoginRegisterTabs = $tabsVisibility === 'show'
+      || ($tabsVisibility !== 'hide' && $showPassword);
   @endphp
 
   <div class="py-10">
@@ -18,12 +21,14 @@
           <p class="font-body text-body-sm text-on-surface-variant">{{ __t('মর্যাদাপূর্ণ প্রতিবেশী সহযোগিতার নিরাপদ অ্যাকাউন্ট') }}</p>
         </div>
 
-        <div class="px-6">
-          <div class="grid grid-cols-2 gap-1.5 bg-surface-container p-1 rounded-xl" role="tablist" aria-label="{{ __t('লগইন বা নিবন্ধন') }}">
-            <span aria-selected="true" class="bg-surface-container-lowest text-on-surface shadow-sm rounded-lg py-2 font-label text-label-lg text-center">{{ __t('লগইন') }}</span>
-            <a href="{{ route('register') }}" class="text-on-surface-variant hover:text-on-surface rounded-lg py-2 font-label text-label-lg text-center">{{ __t('নিবন্ধন') }}</a>
+        @if ($showLoginRegisterTabs)
+          <div class="px-6">
+            <div class="grid grid-cols-2 gap-1.5 bg-surface-container p-1 rounded-xl" role="tablist" aria-label="{{ __t('লগইন বা নিবন্ধন') }}">
+              <span aria-selected="true" class="bg-surface-container-lowest text-on-surface shadow-sm rounded-lg py-2 font-label text-label-lg text-center">{{ __t('লগইন') }}</span>
+              <a href="{{ route('register') }}" class="text-on-surface-variant hover:text-on-surface rounded-lg py-2 font-label text-label-lg text-center">{{ __t('নিবন্ধন') }}</a>
+            </div>
           </div>
-        </div>
+        @endif
 
         <div class="p-6 space-y-5">
           @if ($errors->any())

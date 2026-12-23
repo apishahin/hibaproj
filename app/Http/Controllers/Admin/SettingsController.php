@@ -223,6 +223,11 @@ class SettingsController extends Controller
                 'auth.google_client_id' => ['label' => 'Google Client ID', 'type' => 'text'],
                 'auth.google_client_secret' => ['label' => 'Google Client Secret (গোপন)', 'type' => 'password'],
                 'auth.google_only' => ['label' => 'শুধু Google লগইন (বাকি সব লুকাও)', 'type' => 'bool'],
+                'auth.login_tabs_visibility' => ['label' => 'লগইন/নিবন্ধন ট্যাব দেখানো', 'type' => 'select', 'options' => [
+                    'auto' => 'স্বয়ংক্রিয় (পাসওয়ার্ড লগইন চালু থাকলে দেখাও)',
+                    'show' => 'সবসময় দেখাও',
+                    'hide' => 'সবসময় লুকাও',
+                ]],
                 'auth.google_require_otp' => ['label' => 'Google লগইনের পর মোবাইল OTP বাধ্যতামূলক', 'type' => 'bool'],
                 'auth.otp_auto_account' => ['label' => 'OTP যাচাই হলেই নতুন অ্যাকাউন্ট তৈরি হবে (আগে রেজিস্ট্রেশন লাগবে না)', 'type' => 'bool'],
                 'auth.allow_register' => ['label' => 'নতুন রেজিস্ট্রেশন চালু', 'type' => 'bool'],

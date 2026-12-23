@@ -325,6 +325,26 @@ class V16FeaturesTest extends TestCase
         $this->assertStringContainsString('OTP কোড পাঠান', $html);
     }
 
+    public function test_login_register_tabs_auto_hide_for_passwordless_login_and_admin_can_override(): void
+    {
+        \App\Support\Settings::put('auth.password', '0', 'auth');
+        \App\Support\Settings::put('auth.otp', '1', 'auth');
+        \App\Support\Settings::put('auth.otp_only', '0', 'auth');
+        \App\Support\Settings::put('auth.google_only', '0', 'auth');
+        \App\Support\Settings::put('auth.login_tabs_visibility', 'auto', 'auth');
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertDontSee('role="tablist"', false)
+            ->assertSee('OTP কোড পাঠান');
+
+        \App\Support\Settings::put('auth.login_tabs_visibility', 'show', 'auth');
+        $this->get('/login')->assertOk()->assertSee('role="tablist"', false);
+
+        \App\Support\Settings::put('auth.login_tabs_visibility', 'hide', 'auth');
+        $this->get('/login')->assertOk()->assertDontSee('role="tablist"', false);
+    }
+
     public function test_login_page_hides_google_button_until_client_id_is_set(): void
     {
         \App\Support\Settings::put('auth.google', '1', 'auth');
