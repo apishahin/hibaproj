@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,6 +16,7 @@ class ListingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::resetFake();
         $this->seed();
     }
 
@@ -54,6 +56,67 @@ class ListingTest extends TestCase
         $listing = Listing::where('title', 'পরীক্ষার টেবিল ল্যাম্প')->firstOrFail();
         $this->assertSame('pending', $listing->status);
         $this->assertSame($user->id, $listing->donor_id);
+    }
+
+    public function test_admin_can_configure_gift_form_rules_and_custom_fields(): void
+    {
+        $admin = User::where('email', 'admin@hiba.test')->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.settings.update', 'gift_form'), [
+            'title_min' => 7, 'description_min' => 35,
+            'custom_fields' => [
+                ['key' => '', 'label' => 'রং', 'type' => 'select', 'enabled' => '1', 'required' => '1', 'options' => "নীল\nসবুজ", 'order' => 1],
+            ],
+        ])->assertRedirect('/admin/settings/gift_form');
+
+        $rules = \App\Support\GiftListingForm::rules();
+        $this->assertFalse($rules['title_required']);
+        $this->assertSame(7, $rules['title_min']);
+        $fields = \App\Support\GiftListingForm::customFields();
+        $this->assertCount(1, $fields);
+        $this->assertSame('select', $fields[0]['type']);
+        $this->assertSame(['নীল', 'সবুজ'], $fields[0]['options']);
+        $this->assertTrue($fields[0]['required']);
+    }
+
+    public function test_admin_gift_form_rules_are_enforced_server_side(): void
+    {
+        \App\Support\Settings::put('listings.form_rules', ['title_required' => true, 'title_min' => 8, 'description_required' => true, 'description_min' => 100], 'listings');
+        $user = User::factory()->create();
+        $this->actingAs($user)->from('/gifts/create')->post('/gifts', [
+            'title' => 'ছোট', 'description' => 'এই বিবরণটি যথেষ্ট বড় নয়।', 'category_id' => Category::first()->id,
+            'condition' => 'good', 'handover_mode' => 'safe_hub',
+        ])->assertRedirect('/gifts/create')->assertSessionHasErrors(['title', 'description']);
+    }
+
+    public function test_admin_can_make_title_and_description_optional_and_custom_answers_are_public(): void
+    {
+        \App\Support\Settings::put('listings.form_rules', ['title_required' => false, 'title_min' => 8, 'description_required' => false, 'description_min' => 30], 'listings');
+        \App\Support\Settings::put('listings.custom_fields', [[
+            'key' => 'gf_testfield123', 'label' => 'রঙ', 'type' => 'select', 'enabled' => true,
+            'required' => true, 'options' => ['নীল', 'সবুজ'], 'order' => 1,
+        ]], 'listings');
+        $user = User::factory()->create();
+        $this->actingAs($user)->post('/gifts', [
+            'title' => '', 'description' => '', 'custom_fields' => ['gf_testfield123' => 'নীল'],
+            'category_id' => Category::first()->id, 'condition' => 'good', 'handover_mode' => 'safe_hub',
+        ])->assertRedirect();
+        $listing = Listing::where('donor_id', $user->id)->firstOrFail();
+        $this->assertSame('', $listing->title);
+        $this->assertSame('নীল', $listing->custom_fields['gf_testfield123']);
+        $listing->update(['status' => 'approved', 'approved_at' => now()]);
+        $this->get('/gifts/'.$listing->slug)->assertOk()->assertSee('রঙ')->assertSee('নীল');
+    }
+
+    public function test_required_custom_gift_field_is_validated(): void
+    {
+        \App\Support\Settings::put('listings.custom_fields', [[
+            'key' => 'gf_testfield123', 'label' => 'রঙ', 'type' => 'text', 'enabled' => true,
+            'required' => true, 'options' => [], 'order' => 1,
+        ]], 'listings');
+        $this->actingAs(User::factory()->create())->from('/gifts/create')->post('/gifts', [
+            'title' => 'বইয়ের তাক', 'description' => 'ভালো অবস্থায় বই রাখার কাঠের তাক।',
+            'category_id' => Category::first()->id, 'condition' => 'good', 'handover_mode' => 'safe_hub',
+        ])->assertRedirect('/gifts/create')->assertSessionHasErrors('custom_fields.gf_testfield123');
     }
 
     public function test_donor_cannot_edit_another_members_listing(): void

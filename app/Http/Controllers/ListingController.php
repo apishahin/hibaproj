@@ -136,6 +136,8 @@ class ListingController extends Controller
             'districts' => District::orderBy('name_bn')->get(),
             'divisions' => Division::orderBy('name_bn')->get(),
             'intents' => Listing::HANDOVER_OPTIONS,
+            'formRules' => \App\Support\GiftListingForm::rules(),
+            'customFields' => \App\Support\GiftListingForm::customFields(),
         ]);
     }
 
@@ -143,6 +145,10 @@ class ListingController extends Controller
     {
         $data = $this->normalizeIntents($this->validated($request), $request);
         $data['donor_id'] = $request->user()->id;
+        $fields = \App\Support\GiftListingForm::customFields();
+        $data['custom_fields'] = \App\Support\GiftListingForm::normalizeInput($data['custom_fields'] ?? [], $fields);
+        $data['title'] = $data['title'] ?? '';
+        $data['description'] = $data['description'] ?? '';
 
         // অ্যাডমিন সেটিংস: auto_approve চালু থাকলে সরাসরি অনুমোদিত
         $auto = setting_bool('listings.auto_approve');
@@ -177,6 +183,8 @@ class ListingController extends Controller
             'districts' => District::orderBy('name_bn')->get(),
             'divisions' => Division::orderBy('name_bn')->get(),
             'intents' => Listing::HANDOVER_OPTIONS,
+            'formRules' => \App\Support\GiftListingForm::rules(),
+            'customFields' => \App\Support\GiftListingForm::customFields(),
         ]);
     }
 
@@ -186,7 +194,10 @@ class ListingController extends Controller
         $this->ensureEditable($listing);
 
         $wasChangesRequested = $listing->status === 'changes_requested';
-        $payload = $this->withPhotos($this->normalizeIntents($this->validated($request), $request), $request, $listing);
+        $payload = $this->withPhotos($this->normalizeIntents($this->validated($request, $listing), $request), $request, $listing);
+        $payload['custom_fields'] = \App\Support\GiftListingForm::normalizeInput($payload['custom_fields'] ?? [], \App\Support\GiftListingForm::customFields(), $listing->custom_fields);
+        $payload['title'] = $payload['title'] ?? '';
+        $payload['description'] = $payload['description'] ?? '';
 
         // সব এডিটও একই moderation policy মানে: moderation on হলে প্রকাশিত আইটেম পুনরায় pending হবে।
         $autoApprove = setting_bool('listings.auto_approve');
@@ -309,11 +320,14 @@ class ListingController extends Controller
         return $data;
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Listing $listing = null): array
     {
-        return $request->validate([
-            'title' => ['required', 'string', 'min:4', 'max:120'],
-            'description' => ['required', 'string', 'min:20', 'max:3000'],
+        $config = \App\Support\GiftListingForm::rules();
+        $requiredTitle = $config['title_required'];
+        $requiredDescription = $config['description_required'];
+        $rules = [
+            'title' => $requiredTitle ? ['required', 'string', 'min:'.$config['title_min'], 'max:120'] : ['nullable', 'string', 'max:120'],
+            'description' => $requiredDescription ? ['required', 'string', 'min:'.$config['description_min'], 'max:3000'] : ['nullable', 'string', 'max:3000'],
             'category_id' => ['required', 'exists:categories,id'],
             'condition' => ['required', 'in:new,like_new,good,functional'],
             'handover_mode' => ['required', 'in:safe_hub,public_landmark,courier'],
@@ -331,6 +345,12 @@ class ListingController extends Controller
             'address_note' => ['nullable', 'string', 'max:255'],
             'photos' => ['nullable', 'array', 'max:4'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'custom_fields' => ['nullable', 'array'],
+        ];
+        $rules += \App\Support\GiftListingForm::customRules(\App\Support\GiftListingForm::customFields());
+        return $request->validate($rules, [
+            'title.required' => __t('উপহারের নাম লিখুন।'), 'title.min' => __t('উপহারের নামে অন্তত :min অক্ষর লিখুন।'),
+            'description.required' => __t('উপহারের বিবরণ লিখুন।'), 'description.min' => __t('বিবরণে অন্তত :min অক্ষর লিখুন।'),
         ]);
     }
 

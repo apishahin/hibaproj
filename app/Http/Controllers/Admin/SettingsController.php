@@ -331,6 +331,12 @@ class SettingsController extends Controller
                 'intent.defaults' => ['label' => 'আগে থেকেই টিক থাকবে (কমা দিয়ে, যেমন: safe_hub)', 'type' => 'text'],
             ],
         ],
+        'gift_form' => [
+            'label' => 'উপহার ফর্ম ফিল্ড',
+            'icon' => 'edit_note',
+            'custom' => 'gift_fields',
+            'fields' => [],
+        ],
         'wishes' => [
             'label' => 'উইশলিস্ট মডারেশন',
             'icon' => 'volunteer_activism',
@@ -389,6 +395,10 @@ class SettingsController extends Controller
     public function index(Request $request, string $group = 'general')
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
+
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_fields') {
+            return view('admin.settings-gift-fields', ['title' => __t('উপহারের ফর্ম — হীবা'), 'activeNav' => 'admin.settings.group', 'group' => $group, 'groups' => self::GROUPS, 'formRules' => \App\Support\GiftListingForm::rules(), 'customFields' => \App\Support\GiftListingForm::customFields()]);
+        }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'onboarding') {
             return view('admin.settings-onboarding', [
@@ -508,6 +518,10 @@ class SettingsController extends Controller
     public function update(Request $request, string $group)
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
+
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_fields') {
+            return $this->saveGiftFields($request);
+        }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'onboarding') {
             return $this->saveOnboarding($request);
@@ -714,6 +728,33 @@ class SettingsController extends Controller
         return redirect()->to(url('/admin/settings/' . $group))
             ->with('status', self::GROUPS[$group]['label'].__t(' সেটিংস সংরক্ষিত হয়েছে।'));
     }
+    private function saveGiftFields(Request $request)
+    {
+        $data = $request->validate([
+            'title_required' => ['nullable', 'boolean'], 'title_min' => ['required', 'integer', 'min:1', 'max:120'],
+            'description_required' => ['nullable', 'boolean'], 'description_min' => ['required', 'integer', 'min:1', 'max:3000'],
+            'custom_fields' => ['nullable', 'array', 'max:30'], 'custom_fields.*' => ['required', 'array'],
+            'custom_fields.*.key' => ['nullable', 'string', 'regex:/^gf_[a-z0-9]{8,24}$/'],
+            'custom_fields.*.label' => ['required', 'string', 'min:1', 'max:100'],
+            'custom_fields.*.type' => ['required', Rule::in(\App\Support\GiftListingForm::TYPES)],
+            'custom_fields.*.enabled' => ['nullable', 'boolean'], 'custom_fields.*.required' => ['nullable', 'boolean'],
+            'custom_fields.*.options' => ['nullable', 'string', 'max:2000'], 'custom_fields.*.order' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ], ['custom_fields.max' => __t('সর্বোচ্চ ৩০টি কাস্টম ফিল্ড যোগ করা যাবে।')]);
+        $fields = []; $seen = [];
+        foreach (array_values($data['custom_fields'] ?? []) as $i => $row) {
+            $key = $row['key'] ?? ''; if ($key === '') $key = \App\Support\GiftListingForm::newKey();
+            if (in_array($key, $seen, true)) throw \Illuminate\Validation\ValidationException::withMessages(['custom_fields' => __t('প্রতিটি কাস্টম ফিল্ডের পরিচয় আলাদা হতে হবে।')]);
+            $seen[] = $key; $type = $row['type']; $options = $type === 'select' ? \App\Support\OnboardingForm::cleanOptions($row['options'] ?? '') : [];
+            if ($type === 'select' && count($options) < 2) throw \Illuminate\Validation\ValidationException::withMessages(['custom_fields.'.$i.'.options' => __t('Dropdown-এর জন্য অন্তত দুটি আলাদা অপশন দিন।')]);
+            $enabled = \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false);
+            $fields[] = ['key'=>$key, 'label'=>trim($row['label']), 'type'=>$type, 'enabled'=>$enabled, 'required'=>$enabled && \App\Support\OnboardingForm::boolValue($row['required'] ?? false), 'options'=>$options, 'order'=>(int)($row['order'] ?? $i)];
+        }
+        \App\Support\Settings::put('listings.form_rules', ['title_required'=>$request->boolean('title_required'), 'title_min'=>(int)$data['title_min'], 'description_required'=>$request->boolean('description_required'), 'description_min'=>(int)$data['description_min']], 'listings');
+        \App\Support\Settings::put('listings.custom_fields', $fields, 'listings');
+        AuditLog::record('settings.updated', $request->user()->id, null, null, ['group'=>'listings']);
+        return redirect()->to(url('/admin/settings/gift_form'))->with('status', __t('উপহারের ফর্মের নিয়ম সংরক্ষিত হয়েছে।'));
+    }
+
     /** Save the admin-managed onboarding schema after strict server-side validation. */
     private function saveOnboarding(Request $request)
     {

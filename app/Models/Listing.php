@@ -51,6 +51,7 @@ class Listing extends Model
 
     protected $casts = [
         'photos' => 'array',
+        'custom_fields' => 'array',
         'handover_modes' => 'array',
         'person_to_person' => 'boolean',
         'accepts_pickup' => 'boolean',

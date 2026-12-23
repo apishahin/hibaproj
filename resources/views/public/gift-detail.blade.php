@@ -25,6 +25,17 @@
 
           <h1 class="font-headline text-headline-lg text-on-surface">{{ content_t($listing->title) }}</h1>
           <p class="font-body text-body-lg text-on-surface-variant whitespace-pre-line">{{ content_t($listing->description) }}</p>
+          @php($publicFields = \App\Support\GiftListingForm::customFields())
+          @if(count($publicFields))
+            <dl class="grid sm:grid-cols-2 gap-4 pt-3 border-t border-outline-variant font-body text-body-sm">
+              @foreach($publicFields as $field)
+                @php($value = $listing->custom_fields[$field['key']] ?? null)
+                @if($field['enabled'] && $value !== null && $value !== '')
+                  <div><dt class="text-on-surface-variant">{{ $field['label'] }}</dt><dd class="text-on-surface whitespace-pre-line">{{ $field['type']==='checkbox' ? ($value ? __t('হ্যাঁ') : __t('না')) : $value }}</dd></div>
+                @endif
+              @endforeach
+            </dl>
+          @endif
 
           @include('partials.ads-slot', ['slot' => 'article'])
 
