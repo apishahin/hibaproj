@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Support\HomeLayouts;
+use App\Support\ImpactMetrics;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,8 @@ class HomepageController extends Controller
             'activeNav' => 'admin.homepage',
             'layouts' => $layouts,
             'active' => HomeLayouts::current(),
+            'impactMetricDefinitions' => ImpactMetrics::DEFINITIONS,
+            'impactMetricsConfig' => ImpactMetrics::configuration(),
             'heroFields' => [
                 'home.impact_badge' => __t('ইমপ্যাক্ট হিরোর ব্যাজ'),
                 'home.impact_title' => __t('ইমপ্যাক্ট হিরোর শিরোনাম'),
@@ -95,6 +98,49 @@ class HomepageController extends Controller
         AuditLog::record('home.sections', $request->user()->id, null, null, ['layout' => $layout]);
 
         return redirect('/admin/homepage#layout-' . $layout)->with('status', 'সেকশনের ক্রম সংরক্ষিত হয়েছে।');
+    }
+
+    /** হোমপেজের প্রভাব কার্ডে কোন কোন লাইভ সংখ্যা ও কাস্টম সংখ্যা দেখাবে */
+    public function saveMetrics(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'metrics.builtins' => ['nullable', 'array'],
+            'metrics.builtins.*.enabled' => ['nullable', 'boolean'],
+            'metrics.builtins.*.order' => ['nullable', 'integer', 'min:0', 'max:99'],
+            'custom' => ['nullable', 'array', 'max:8'],
+            'custom.*.label' => ['nullable', 'string', 'max:80'],
+            'custom.*.enabled' => ['nullable', 'boolean'],
+            'custom.*.value' => ['nullable', 'integer', 'min:0', 'max:999999999'],
+            'custom.*.order' => ['nullable', 'integer', 'min:0', 'max:99'],
+        ]);
+
+        $builtins = [];
+        $incoming = $data['metrics']['builtins'] ?? [];
+        foreach (ImpactMetrics::DEFINITIONS as $key => $definition) {
+            $row = $incoming[$key] ?? [];
+            $builtins[$key] = [
+                'enabled' => ! empty($row['enabled']),
+                'order' => (int) ($row['order'] ?? 99),
+            ];
+        }
+
+        $custom = [];
+        foreach ($data['custom'] ?? [] as $row) {
+            if (! filled($row['label'] ?? null)) {
+                continue;
+            }
+            $custom[] = [
+                'label' => trim($row['label']),
+                'value' => (int) ($row['value'] ?? 0),
+                'enabled' => ! empty($row['enabled']),
+                'order' => (int) ($row['order'] ?? 99),
+            ];
+        }
+
+        Settings::put('home.impact_metrics', ['builtins' => $builtins, 'custom' => $custom], 'home');
+        AuditLog::record('home.impact_metrics', $request->user()->id);
+
+        return redirect('/admin/homepage#impact-metrics')->with('status', __t('হোমপেজের পরিসংখ্যান সংরক্ষিত হয়েছে।'));
     }
 
     /** হিরো/CTA-র লেখা */

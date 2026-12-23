@@ -23,6 +23,43 @@
       </div>
     </div>
 
+    <section id="impact-metrics" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
+      <div>
+        <h2 class="font-headline text-title-md text-on-surface">{{ __t('হোমপেজের সম্মিলিত প্রভাব কার্ড') }}</h2>
+        <p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('টিক চিহ্ন দিয়ে লাইভ ডেটাবেস সংখ্যা দেখান বা লুকান। নিজস্ব সংখ্যা ম্যানুয়ালি যোগ করা যায়; ক্রম কম হলে আগে দেখাবে।') }}</p>
+      </div>
+      <form method="POST" action="{{ route('admin.homepage.metrics') }}" class="space-y-5">
+        @csrf
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          @foreach ($impactMetricDefinitions as $key => $definition)
+            @php($metric = $impactMetricsConfig['builtins'][$key] ?? [])
+            <div class="flex items-center gap-3 rounded-xl border border-outline-variant p-3">
+              <input type="checkbox" name="metrics[builtins][{{ $key }}][enabled]" value="1" @checked($metric['enabled'] ?? false) class="h-4 w-4 accent-primary">
+              <span class="material-symbols-outlined text-primary">{{ $definition['icon'] }}</span>
+              <span class="flex-1 font-label text-label-md">{{ __t($definition['label']) }}</span>
+              <label class="inline-flex items-center gap-1 text-body-sm">{{ __t('ক্রম') }}
+                <input type="number" min="0" max="99" name="metrics[builtins][{{ $key }}][order]" value="{{ $metric['order'] ?? $loop->index }}" class="w-16 rounded-lg border border-outline-variant px-2 py-1">
+              </label>
+            </div>
+          @endforeach
+        </div>
+        <div class="border-t border-outline-variant pt-4 space-y-3">
+          <h3 class="font-label text-label-lg">{{ __t('নিজস্ব সংখ্যা') }}</h3>
+          @php($customMetricRows = array_values($impactMetricsConfig['custom'] ?? []))
+          @for ($i = 0; $i < 8; $i++)
+            @php($metric = $customMetricRows[$i] ?? [])
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_150px_110px_auto] items-center gap-2">
+              <input name="custom[{{ $i }}][label]" maxlength="80" value="{{ old('custom.'.$i.'.label', $metric['label'] ?? '') }}" placeholder="{{ __t('লেবেল, যেমন: ঢাকা অঞ্চলের স্বেচ্ছাসেবক') }}" class="rounded-lg border border-outline-variant px-3 py-2">
+              <input type="number" name="custom[{{ $i }}][value]" min="0" max="999999999" value="{{ old('custom.'.$i.'.value', $metric['value'] ?? '') }}" placeholder="{{ __t('সংখ্যা') }}" class="rounded-lg border border-outline-variant px-3 py-2">
+              <input type="number" name="custom[{{ $i }}][order]" min="0" max="99" value="{{ old('custom.'.$i.'.order', $metric['order'] ?? ($i + 8)) }}" aria-label="{{ __t('ক্রম') }}" class="rounded-lg border border-outline-variant px-3 py-2">
+              <label class="inline-flex items-center gap-1 text-body-sm"><input type="checkbox" name="custom[{{ $i }}][enabled]" value="1" @checked(old('custom.'.$i.'.enabled', $metric['enabled'] ?? false)) class="accent-primary">{{ __t('দেখান') }}</label>
+            </div>
+          @endfor
+        </div>
+        <button class="inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-2.5 font-label"><span class="material-symbols-outlined text-[18px]">save</span>{{ __t('পরিসংখ্যান সংরক্ষণ') }}</button>
+      </form>
+    </section>
+
     {{-- কোন লেআউট এখন চালু --}}
     <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">

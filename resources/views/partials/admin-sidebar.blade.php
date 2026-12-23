@@ -11,6 +11,7 @@
       ['admin.roles', 'badge', __t('ভূমিকা ও অনুমতি')],
       ['admin.volunteers', 'volunteer_activism', __t('স্বেচ্ছাসেবক')],
       ['admin.volunteer-applications', 'assignment_ind', __t('আবেদনসমূহ')],
+      ['admin.community-profiles', 'diversity_3', __t('শুভাকাঙ্ক্ষী ডিরেক্টরি')],
     ],
     __t('তহবিল') => [
       ['admin.donations', 'payments', __t('অনুদান')],
@@ -62,7 +63,8 @@
       || ($route === 'admin.stories.review' && str_starts_with($active, 'admin.stories'))
       || ($route === 'admin.device-reviews.index' && str_starts_with($active, 'admin.device-reviews'))
       || ($route === 'admin.maintenance' && (str_starts_with($active, 'admin.maintenance') || str_starts_with($active, 'admin.storage')))
-      || ($route === 'admin.hubs' && str_starts_with($active, 'admin.hubs'));
+      || ($route === 'admin.hubs' && str_starts_with($active, 'admin.hubs'))
+      || ($route === 'admin.community-profiles' && str_starts_with($active, 'admin.community-profiles'));
 @endphp
 @if ($mobileNav)
   <div id="admin-mobile-nav" class="hidden fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="admin-mobile-nav-title" aria-hidden="true">
