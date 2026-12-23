@@ -35,12 +35,6 @@
             </div>
           @endif
 
-          @unless ($showPassword)
-            <p class="font-body text-body-sm text-on-surface-variant rounded-xl bg-surface-container px-4 py-3">
-              {{ __t('পাসওয়ার্ড লগইন বন্ধ রাখা হয়েছে — নিচের অপশন ব্যবহার করুন।') }}
-            </p>
-          @endunless
-
           @if ($showPassword)
             <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
               @csrf

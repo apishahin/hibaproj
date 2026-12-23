@@ -310,6 +310,21 @@ class V16FeaturesTest extends TestCase
             ->assertDontSee('id="password"', false);
     }
 
+    public function test_disabled_password_login_has_no_notice_and_keeps_otp_option(): void
+    {
+        \App\Support\Settings::put('auth.password', '0', 'auth');
+        \App\Support\Settings::put('auth.otp', '1', 'auth');
+        \App\Support\Settings::put('auth.otp_only', '0', 'auth');
+        \App\Support\Settings::put('auth.google_only', '0', 'auth');
+
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('পাসওয়ার্ড লগইন বন্ধ রাখা হয়েছে — নিচের অপশন ব্যবহার করুন।', $html);
+        $this->assertStringNotContainsString('id="password"', $html);
+        $this->assertStringContainsString('data-otp-flow', $html);
+        $this->assertStringContainsString('OTP কোড পাঠান', $html);
+    }
+
     public function test_login_page_hides_google_button_until_client_id_is_set(): void
     {
         \App\Support\Settings::put('auth.google', '1', 'auth');
