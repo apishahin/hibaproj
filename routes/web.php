@@ -63,6 +63,7 @@ Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.
 Route::get('/campaigns/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
 
 Route::get('/impact', [ImpactController::class, 'index'])->name('impact.index');
+Route::get('/community', [\App\Http\Controllers\CommunityDirectoryController::class, 'index'])->name('community.directory');
 Route::get('/stories', [StoryController::class, 'index'])->name('stories.index');
 Route::get('/stories/{story}', [StoryController::class, 'show'])->whereNumber('story')->name('stories.show');
 Route::get('/safe-hubs', [SafeHubController::class, 'index'])->name('hubs.index');
@@ -278,6 +279,14 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::post('/homepage/activate', [\App\Http\Controllers\Admin\HomepageController::class, 'activate'])->name('homepage.activate');
     Route::post('/homepage/sections/{layout}', [\App\Http\Controllers\Admin\HomepageController::class, 'saveSections'])->name('homepage.sections');
     Route::post('/homepage/texts', [\App\Http\Controllers\Admin\HomepageController::class, 'saveTexts'])->name('homepage.texts');
+    Route::post('/homepage/impact-metrics', [\App\Http\Controllers\Admin\HomepageController::class, 'saveMetrics'])->name('homepage.metrics');
+
+    /* ---- কমিউনিটি শুভাকাঙ্ক্ষী ডিরেক্টরি ---- */
+    Route::get('/community-profiles', [\App\Http\Controllers\Admin\CommunityProfileController::class, 'index'])->name('community-profiles');
+    Route::post('/community-profiles', [\App\Http\Controllers\Admin\CommunityProfileController::class, 'store'])->name('community-profiles.store');
+    Route::put('/community-profiles/{profile}', [\App\Http\Controllers\Admin\CommunityProfileController::class, 'update'])->name('community-profiles.update');
+    Route::delete('/community-profiles/{profile}', [\App\Http\Controllers\Admin\CommunityProfileController::class, 'destroy'])->name('community-profiles.destroy');
+    Route::post('/community-profiles/visibility', [\App\Http\Controllers\Admin\CommunityProfileController::class, 'visibility'])->name('community-profiles.visibility');
 
     /* ---- সাইটের লেখা (v25.5, শুধু সুপার-অ্যাডমিন) ---- */
     Route::get('/site-texts', [\App\Http\Controllers\Admin\TextController::class, 'index'])->name('site-texts');

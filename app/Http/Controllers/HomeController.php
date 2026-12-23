@@ -11,6 +11,7 @@ use App\Models\SafeHub;
 use App\Models\User;
 use App\Models\Wish;
 use App\Support\HomeLayouts;
+use App\Support\ImpactMetrics;
 
 class HomeController extends Controller
 {
@@ -35,6 +36,7 @@ class HomeController extends Controller
             'campaign' => Campaign::where('status', 'active')->first(),
             'openWishes' => Wish::where('status', 'open')->count(),
             'stats' => $stats,
+            'impactMetrics' => ImpactMetrics::rows(),
             'cmsPages' => CmsPage::published()->where('show_in_menu', false)->orderBy('sort_order')->take(3)->get(),
         ], HomeLayouts::data()));
     }
