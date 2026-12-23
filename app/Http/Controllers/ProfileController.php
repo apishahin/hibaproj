@@ -261,6 +261,7 @@ class ProfileController extends Controller
                 'remember_token' => null,
                 // users.status enum-এ active/suspended-ই আছে — তাই suspended + তথ্য মুছে ফেলা = কার্যত মুছে ফেলা
                 'status' => 'suspended',
+                'account_deleted_at' => now(),
                 'suspend_reason' => __t('ব্যবহারকারী নিজে অ্যাকাউন্ট মুছে ফেলেছেন'),
                 'show_phone' => false,
                 'is_verified' => false,

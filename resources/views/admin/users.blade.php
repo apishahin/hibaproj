@@ -71,7 +71,11 @@
               </td>
               <td class="px-4 py-3 tabular-nums">{{ $user->listings_count }}</td>
               <td class="px-4 py-3">
-                <x-status-chip :tone="$user->status === 'active' ? 'success' : 'danger'">{{ $user->status === 'active' ? __t('সক্রিয়') : __t('স্থগিত') }}</x-status-chip>
+                @if ($user->account_deleted_at)
+                  <x-status-chip tone="neutral">{{ __t('অ্যাকাউন্ট মুছে ফেলা') }}</x-status-chip>
+                @else
+                  <x-status-chip :tone="$user->status === 'active' ? 'success' : 'danger'">{{ $user->status === 'active' ? __t('সক্রিয়') : __t('স্থগিত') }}</x-status-chip>
+                @endif
               </td>
               <td class="px-4 py-3 text-right">
                 @can('users.manage')
@@ -79,7 +83,16 @@
                     <span class="material-symbols-outlined text-[16px]">lock</span>{{ __t('ব্যক্তিগত উত্তর') }}
                   </a>
                 @endcan
-                @if ($user->id !== auth()->id())
+                @if ($user->id !== auth()->id() && ! $user->account_deleted_at)
+                  @can('users.manage')
+                    <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('{{ __t('এই সদস্যের ব্যক্তিগত তথ্য মুছে অ্যাকাউন্ট বন্ধ হবে। সম্পন্ন হস্তান্তরের ইতিহাস থাকবে। চালিয়ে যাবেন?') }}')" class="inline-flex">
+                      @csrf @method('DELETE')
+                      <input type="hidden" name="confirm" value="1">
+                      <button class="inline-flex items-center gap-1 rounded-lg border border-error px-2 py-1 font-label text-label-sm text-error hover:bg-error/5">
+                        <span class="material-symbols-outlined text-[16px]">person_remove</span>{{ __t('অ্যাকাউন্ট মুছুন') }}
+                      </button>
+                    </form>
+                  @endcan
                   <form method="POST" action="{{ route('admin.users.suspend', $user) }}" class="inline-flex items-center gap-1">
                     @csrf
                     <input name="reason" required maxlength="200" placeholder="{{ __t('কারণ') }}" class="w-28 rounded-lg border border-outline-variant bg-surface px-2 py-1 text-body-xs">

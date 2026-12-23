@@ -22,6 +22,8 @@ use App\Notifications\HibaNotice;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
@@ -168,12 +170,91 @@ class AdminController extends Controller
     public function suspendUser(Request $request, User $user)
     {
         abort_if($user->id === $request->user()->id, 403);
+        abort_if($user->account_deleted_at, 409, __t('মুছে ফেলা অ্যাকাউন্ট পুনরায় সক্রিয় করা যাবে না।'));
         $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
 
         $user->update(['status' => $user->status === 'active' ? 'suspended' : 'active', 'suspend_reason' => $data['reason']]);
         AuditLog::record('user.status_changed', $request->user()->id, User::class, $user->id, ['status' => $user->status]);
 
         return back()->with('status', __t('সদস্যের অবস্থা হালনাগাদ হয়েছে।'));
+    }
+
+    /** Admin account removal preserves operational history but anonymizes the account. */
+    public function destroyUser(Request $request, User $user)
+    {
+        abort_if($user->id === $request->user()->id, 403, __t('নিজের অ্যাকাউন্ট এই পাতা থেকে মুছতে পারবেন না।'));
+        abort_if($user->account_deleted_at, 404);
+
+        $request->validate(['confirm' => ['accepted']]);
+
+        if ($user->hasRole('super-admin') && User::role('super-admin')->whereNull('account_deleted_at')->count() <= 1) {
+            return back()->withErrors(['user' => __t('শেষ সুপার অ্যাডমিন অ্যাকাউন্ট মুছলে প্রশাসনিক প্রবেশাধিকার হারিয়ে যাবে।')]);
+        }
+
+        $activeHandovers = Handover::where(function ($query) use ($user) {
+            $query->where('donor_id', $user->id)
+                ->orWhere('recipient_id', $user->id)
+                ->orWhere('mediator_id', $user->id);
+        })->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub', 'in_progress'])->count();
+
+        if ($activeHandovers > 0) {
+            return back()->withErrors([
+                'user' => __t('এই সদস্যের ').\App\Support\Locale::number($activeHandovers).__t('টি হস্তান্তর চলমান। আগে সেগুলো শেষ বা বাতিল করুন, তারপর অ্যাকাউন্ট মুছুন।'),
+            ]);
+        }
+
+        $oldEmail = $user->email;
+        $oldAvatar = $user->avatar_path;
+        $targetId = $user->id;
+        $actorId = $request->user()->id;
+
+        DB::transaction(function () use ($user, $oldEmail, $targetId, $actorId) {
+            // Public gifts are withdrawn, while completed handover history stays intact.
+            $user->listings()->whereNotIn('status', ['handed_over'])->update(['status' => 'withdrawn']);
+            $user->tokens()->delete();
+            $user->notifications()->delete();
+            $user->savedListings()->detach();
+            DB::table('sessions')->where('user_id', $targetId)->delete();
+            if ($oldEmail) {
+                DB::table('password_reset_tokens')->where('email', $oldEmail)->delete();
+            }
+            DB::table('safe_hubs')->where('assigned_mediator_id', $targetId)->update(['assigned_mediator_id' => null]);
+
+            $user->forceFill([
+                'name' => __t('মুছে ফেলা অ্যাকাউন্ট'),
+                'email' => null,
+                'phone' => null,
+                'password' => Hash::make(\Illuminate\Support\Str::random(64)),
+                'password_set' => false,
+                'remember_token' => null,
+                'avatar_path' => null,
+                'bio' => null,
+                'lat' => null,
+                'lng' => null,
+                'division_id' => null,
+                'district_id' => null,
+                'upazila_id' => null,
+                'union_id' => null,
+                'preferred_intent' => 'both',
+                'onboarding_data' => null,
+                'onboarding_completed' => false,
+                'show_phone' => false,
+                'is_verified' => false,
+                'trust_tier' => 'new',
+                'status' => 'suspended',
+                'suspend_reason' => __t('অ্যাডমিন অ্যাকাউন্ট মুছে ফেলেছেন'),
+                'account_deleted_at' => now(),
+            ])->save();
+            $user->syncRoles([]);
+
+            AuditLog::record('user.deleted', $actorId, User::class, $targetId, ['anonymized' => true, 'history_preserved' => true]);
+        });
+
+        if ($oldAvatar) {
+            Storage::disk('public')->delete($oldAvatar);
+        }
+
+        return redirect()->route('admin.users')->with('status', __t('সদস্যের অ্যাকাউন্ট মুছে ব্যক্তিগত তথ্য গোপন করা হয়েছে; সম্পন্ন হস্তান্তরের ইতিহাস অক্ষত আছে।'));
     }
 
     public function volunteers()

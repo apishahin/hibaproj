@@ -46,6 +46,7 @@ class User extends Authenticatable
             'lat' => 'float',
             'lng' => 'float',
             'karma_points' => 'integer',
+            'account_deleted_at' => 'datetime',
         ];
     }
 

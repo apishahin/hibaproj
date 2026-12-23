@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Category;
+use App\Models\Handover;
 use App\Models\Listing;
 use App\Models\ListingReview;
 use App\Models\SafeHub;
@@ -152,6 +153,14 @@ class ListingReviewController extends Controller
 
     public function destroy(Request $request, Listing $listing)
     {
+        $activeHandover = Handover::where('listing_id', $listing->id)
+            ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub', 'in_progress'])
+            ->exists();
+
+        if ($activeHandover || in_array($listing->status, ['reserved', 'handed_over'], true)) {
+            return back()->withErrors(['listing' => __t('চলমান বা সম্পন্ন হস্তান্তরের উপহার মুছতে পারবেন না। আগে হস্তান্তরটি শেষ বা বাতিল করুন।')]);
+        }
+
         AuditLog::record('listing.deleted', $request->user()->id, Listing::class, $listing->id);
         $listing->delete();
         return redirect()->route('admin.review.queue')->with('status', __t('উপহার তালিকাটি মুছে ফেলা হয়েছে।'));
