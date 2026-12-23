@@ -158,6 +158,7 @@ class OnboardingConfigurationTest extends TestCase
             $this->customField('cf_hobby001', 'textarea', ['required' => false, 'enabled' => false]),
         ], 'onboarding');
         $user = User::factory()->create([
+            'phone' => '01712345678',
             'onboarding_data' => ['cf_hobby001' => 'বই পড়া', 'cf_deleted1' => 'পুরোনো উত্তর'],
         ]);
 
@@ -176,7 +177,8 @@ class OnboardingConfigurationTest extends TestCase
             'bio' => $user->bio,
             'custom_fields' => ['cf_hobby001' => 'গাছ লাগানো'],
             'legacy_answers' => ['cf_deleted1' => 'সম্পাদিত পুরোনো উত্তর'],
-        ])->assertRedirect(route('settings.profile', ['step' => 1]));
+        ])->assertRedirect(route('settings.profile', ['step' => 1]))
+            ->assertSessionHasNoErrors();
 
         $this->assertSame('গাছ লাগানো', $user->fresh()->onboarding_data['cf_hobby001']);
         $this->assertSame('সম্পাদিত পুরোনো উত্তর', $user->fresh()->onboarding_data['cf_deleted1']);
