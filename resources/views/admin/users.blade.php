@@ -74,6 +74,11 @@
                 <x-status-chip :tone="$user->status === 'active' ? 'success' : 'danger'">{{ $user->status === 'active' ? __t('সক্রিয়') : __t('স্থগিত') }}</x-status-chip>
               </td>
               <td class="px-4 py-3 text-right">
+                @can('users.manage')
+                  <a href="{{ route('admin.users.onboarding-answers.edit', $user) }}" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-outline-variant px-2.5 py-1.5 font-label text-label-sm text-primary hover:bg-primary-fixed/40">
+                    <span class="material-symbols-outlined text-[16px]">lock</span>{{ __t('ব্যক্তিগত উত্তর') }}
+                  </a>
+                @endcan
                 @if ($user->id !== auth()->id())
                   <form method="POST" action="{{ route('admin.users.suspend', $user) }}" class="inline-flex items-center gap-1">
                     @csrf

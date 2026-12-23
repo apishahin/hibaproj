@@ -33,13 +33,17 @@ class V17EasyLoginTest extends TestCase
         $this->assertNotEmpty($code, 'ডেমো মোডে OTP কোড সেশনে থাকবে');
 
         $this->post('/login/otp/verify', ['phone' => '01712345678', 'code' => $code])
-            ->assertRedirect();
+            ->assertRedirect(route('onboarding.show'));
 
         $user = User::where('phone', '01712345678')->first();
         $this->assertNotNull($user, 'OTP যাচাই হলেই অ্যাকাউন্ট তৈরি হবে');
         $this->assertTrue($user->needsPassword(), 'নতুন অ্যাকাউন্টে পাসওয়ার্ড সেট করা নেই (পরে সেট করবে)');
         $this->assertFalse((bool) $user->password_set);
+        $this->assertSame('', $user->name, 'OTP-created placeholder names must not be treated as real names');
         $this->assertAuthenticatedAs($user);
+
+        $html = $this->get(route('onboarding.show'))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/<input id="name" name="name"[^>]*value=""/s', $html));
     }
 
     public function test_otp_send_and_verify_support_inline_json_flow(): void

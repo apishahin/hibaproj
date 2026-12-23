@@ -127,6 +127,51 @@
           <p class="font-body text-[12px] text-on-surface-variant">{{ __t('এটি আপনার সর্বজনীন দাতা-প্রোফাইলে দেখা যাবে — ফোন/ঠিকানা লিখবেন না।') }}</p>
         </div>
 
+        @php($privateOnboardingFields = $onboardingFields ?? [])
+        @if (count($privateOnboardingFields) || count($orphanOnboardingAnswers ?? []) || array_key_exists('_community_charter_accepted', $user->onboarding_data ?? []))
+          <section class="rounded-xl border border-outline-variant bg-surface-container-low p-4 space-y-4">
+            <div>
+              <h3 class="font-label text-label-md text-on-surface inline-flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">lock</span>{{ __t('ব্যক্তিগত onboarding তথ্য') }}</h3>
+              <p class="font-body text-body-sm text-on-surface-variant">{{ __t('এই উত্তরগুলো শুধু আপনি ও অনুমতিপ্রাপ্ত অ্যাডমিন দেখতে পারবেন; public profile-এ দেখানো হয় না।') }}</p>
+            </div>
+            @foreach ($privateOnboardingFields as $field)
+              @php($answerKey = 'custom_fields.'.$field['key'])
+              @php($answerValue = old($answerKey, data_get($user->onboarding_data, $field['key'], '')))
+              <div class="space-y-1.5">
+                @if ($field['type'] === 'checkbox')
+                  <label class="flex items-start gap-2 font-body text-body-sm text-on-surface">
+                    <input type="hidden" name="custom_fields[{{ $field['key'] }}]" value="0">
+                    <input type="checkbox" name="custom_fields[{{ $field['key'] }}]" value="1" @checked((bool) $answerValue) class="mt-0.5 w-4 h-4 rounded border-outline text-primary">
+                    <span>{{ $field['label'] }}</span>
+                  </label>
+                @else
+                  <label for="profile_custom_{{ $field['key'] }}" class="block font-label text-label-sm text-on-surface">{{ $field['label'] }} @unless($field['enabled'])<span class="font-body text-[11px] text-on-surface-variant">({{ __t('onboarding-এ লুকানো') }})</span>@endunless</label>
+                  @if ($field['type'] === 'textarea')
+                    <textarea id="profile_custom_{{ $field['key'] }}" name="custom_fields[{{ $field['key'] }}]" rows="3" maxlength="3000" class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">{{ $answerValue }}</textarea>
+                  @elseif ($field['type'] === 'select')
+                    <select id="profile_custom_{{ $field['key'] }}" name="custom_fields[{{ $field['key'] }}]" class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
+                      <option value="">{{ __t('— ফাঁকা —') }}</option>
+                      @foreach ($field['options'] as $option)<option value="{{ $option }}" @selected((string) $answerValue === $option)>{{ $option }}</option>@endforeach
+                    </select>
+                  @else
+                    <input id="profile_custom_{{ $field['key'] }}" type="{{ in_array($field['type'], ['number', 'date'], true) ? $field['type'] : 'text' }}" name="custom_fields[{{ $field['key'] }}]" value="{{ $answerValue }}" class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
+                  @endif
+                @endif
+                @error($answerKey)<p class="font-body text-body-sm text-error" role="alert">{{ $message }}</p>@enderror
+              </div>
+            @endforeach
+            @foreach (($orphanOnboardingAnswers ?? []) as $key => $value)
+              <div class="space-y-1.5">
+                <label for="private_legacy_{{ $loop->index }}" class="block font-label text-label-sm text-on-surface">{{ __t('সংরক্ষিত/সরানো ফিল্ড') }} <code class="font-mono text-[11px]">{{ $key }}</code></label>
+                <textarea id="private_legacy_{{ $loop->index }}" name="legacy_answers[{{ $key }}]" rows="2" maxlength="3000" class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">{{ old('legacy_answers.'.$key, is_scalar($value) ? $value : json_encode($value, JSON_UNESCAPED_UNICODE)) }}</textarea>
+              </div>
+            @endforeach
+            @if (array_key_exists('_community_charter_accepted', $user->onboarding_data ?? []))
+              <p class="font-body text-body-sm text-on-surface-variant">{{ __t('কমিউনিটি সনদে সম্মতি:') }} <strong>{{ data_get($user->onboarding_data, '_community_charter_accepted') ? __t('হ্যাঁ') : __t('না') }}</strong></p>
+            @endif
+          </section>
+        @endif
+
         {{-- এবার এলাকার ধাপে যেতে হবে — নিচের ধাপ ৩ --}}
         <div class="flex flex-wrap justify-between gap-2 pt-1">
           <button type="button" @click="step = 0" class="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-4 py-2.5 font-label text-label-md">

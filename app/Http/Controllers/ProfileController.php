@@ -6,6 +6,7 @@ use App\Models\District;
 use App\Models\Division;
 use App\Models\Upazila;
 use App\Services\Media\ImageOptimizer;
+use App\Support\OnboardingForm;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
@@ -23,6 +24,13 @@ class ProfileController extends Controller
             $step = 0;
         }
 
+        $onboardingFields = OnboardingForm::customFields();
+        $answers = is_array($user->onboarding_data) ? $user->onboarding_data : [];
+        $knownAnswerKeys = array_column($onboardingFields, 'key');
+        $orphanOnboardingAnswers = collect($answers)
+            ->filter(fn ($value, $key) => is_string($key) && str_starts_with($key, 'cf_') && ! in_array($key, $knownAnswerKeys, true))
+            ->all();
+
         return view('member.profile', [
             'title' => __t('প্রোফাইল সেটিংস — হীবা'),
             'heading' => __t('প্রোফাইল ও অ্যাকাউন্ট'),
@@ -35,6 +43,8 @@ class ProfileController extends Controller
                 ? Upazila::where('district_id', $user->district_id)->orderBy('name_bn')->get()
                 : collect(),
             'completion' => $this->completion($user),
+            'onboardingFields' => $onboardingFields,
+            'orphanOnboardingAnswers' => $orphanOnboardingAnswers,
         ]);
     }
 
@@ -98,7 +108,7 @@ class ProfileController extends Controller
     public function update(Request $request)
     {
         $user = $request->user();
-        $data = $request->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:80'],
             'email' => ['nullable', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['required', 'regex:/^01[3-9]\d{8}$/', Rule::unique('users', 'phone')->ignore($user->id)],
@@ -107,7 +117,22 @@ class ProfileController extends Controller
             'upazila_id' => ['nullable', 'exists:upazilas,id'],
             'bio' => ['nullable', 'string', 'max:280'],
             'show_phone' => ['nullable', 'boolean'],
-        ], [], ['name' => __t('নাম'), 'phone' => __t('মোবাইল নম্বর'), 'bio' => __t('পরিচিতি')]);
+        ];
+        $onboardingFields = OnboardingForm::customFields();
+        if ($request->has('custom_fields')) {
+            $rules['custom_fields'] = ['nullable', 'array'];
+            $editableFields = array_map(fn ($field) => [...$field, 'enabled' => true, 'required' => false], $onboardingFields);
+            $rules += OnboardingForm::customRules($editableFields, 'custom_fields', false);
+        }
+        if ($request->has('legacy_answers')) {
+            $rules['legacy_answers'] = ['nullable', 'array'];
+            $rules['legacy_answers.*'] = ['nullable', 'string', 'max:3000'];
+        }
+        $data = $request->validate($rules, [], [
+            'name' => __t('নাম'),
+            'phone' => __t('মোবাইল নম্বর'),
+            'bio' => __t('পরিচিতি'),
+        ]);
 
         // শুধু গোপনীয়তার ধাপ থেকে পাঠালেই ফোন দেখানোর অনুমতি বদলাবে
         // (নাহলে নাম বদলাতে গেলেই অনুমতি চুপচাপ বন্ধ হয়ে যেত)
@@ -115,7 +140,22 @@ class ProfileController extends Controller
             $data['show_phone'] = $request->boolean('show_phone');
         }
 
+        $customAnswers = $data['custom_fields'] ?? null;
+        $legacyAnswers = $data['legacy_answers'] ?? [];
+        unset($data['custom_fields'], $data['legacy_answers']);
         $user->update($data);
+        if (is_array($customAnswers) || is_array($legacyAnswers)) {
+            $editableFields = array_map(fn ($field) => [...$field, 'enabled' => true, 'required' => false], $onboardingFields);
+            $answers = OnboardingForm::mergeAnswers($user->onboarding_data, $customAnswers ?? [], $editableFields);
+            $knownKeys = array_column($onboardingFields, 'key');
+            $existingAnswers = is_array($user->onboarding_data) ? $user->onboarding_data : [];
+            foreach ($legacyAnswers as $key => $value) {
+                if (is_string($key) && str_starts_with($key, 'cf_') && ! in_array($key, $knownKeys, true) && array_key_exists($key, $existingAnswers)) {
+                    $answers[$key] = trim((string) ($value ?? ''));
+                }
+            }
+            $user->forceFill(['onboarding_data' => $answers])->save();
+        }
 
         // কোন ধাপ থেকে সেভ হলো, সেই ধাপেই ফিরে যাই
         $back = (int) $request->input('step', 0);

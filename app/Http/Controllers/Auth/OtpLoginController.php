@@ -126,7 +126,7 @@ class OtpLoginController extends Controller
                 throw ValidationException::withMessages(['code' => __t('নতুন অ্যাকাউন্ট খোলা বন্ধ আছে — অ্যাডমিনের সাথে যোগাযোগ করুন।')]);
             }
             $user = User::create([
-                'name' => $isEmail ? \Illuminate\Support\Str::before($key, '@') : __t('হীবা সদস্য ') . substr($key, -4),
+                'name' => '', // নতুন OTP অ্যাকাউন্টে placeholder-কে আসল নাম হিসেবে দেখাব না; onboarding-এ নাম চাইবে।
                 'email' => $isEmail ? $key : null,
                 'phone' => $isEmail ? null : $key,
                 'password' => bcrypt(\Illuminate\Support\Str::random(40)),
@@ -144,10 +144,11 @@ class OtpLoginController extends Controller
         }
 
         Auth::login($user, true);
+        $request->session()->regenerate();
         if ($isNew) {
             $request->session()->put('device_review.new_account', true);
+            $request->session()->put('onboarding.name_prompt', true);
         }
-        $request->session()->regenerate();
 
         $message = $isNew
             ? __t('স্বাগতম! OTP যাচাই হয়েছে — এটি এখনই আপনার অ্যাকাউন্ট। চাইলে পরে ড্যাশবোর্ড থেকে পাসওয়ার্ড সেট করে নিতে পারবেন।')

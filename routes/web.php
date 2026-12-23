@@ -433,6 +433,8 @@ Route::middleware(['auth', 'permission:stories.moderate'])->prefix('admin')->nam
 
 // Browser/PWA duplicate-account signals are manual-review-only; never use IP-based enforcement.
 Route::middleware(['auth', 'permission:users.manage'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/users/{user}/onboarding-answers', [\App\Http\Controllers\Admin\OnboardingAnswersController::class, 'edit'])->name('users.onboarding-answers.edit');
+    Route::put('/users/{user}/onboarding-answers', [\App\Http\Controllers\Admin\OnboardingAnswersController::class, 'update'])->name('users.onboarding-answers.update');
     Route::get('/device-reviews', [\App\Http\Controllers\Admin\DeviceAccountReviewController::class, 'index'])->name('device-reviews.index');
     Route::post('/device-reviews/{review}/resolve', [\App\Http\Controllers\Admin\DeviceAccountReviewController::class, 'resolve'])->name('device-reviews.resolve');
 });

@@ -91,8 +91,23 @@ class AuthTest extends TestCase
         $user = User::factory()->create(['onboarding_completed' => false]);
 
         $this->actingAs($user)->post('/welcome', [
+            'name' => 'পরীক্ষা সদস্য',
             'division_id' => 1, 'district_id' => 1, 'preferred_intent' => 'both',
         ])->assertSessionHasErrors('accept_charter');
+    }
+
+    public function test_onboarding_requires_a_name_of_at_least_two_characters(): void
+    {
+        $user = User::factory()->create(['onboarding_completed' => false]);
+        $data = [
+            'division_id' => 1,
+            'district_id' => 1,
+            'preferred_intent' => 'both',
+            'accept_charter' => '1',
+        ];
+
+        $this->actingAs($user)->post('/welcome', $data)->assertSessionHasErrors('name');
+        $this->post('/welcome', $data + ['name' => 'ক'])->assertSessionHasErrors('name');
     }
 
     public function test_onboarding_completes_and_marks_profile(): void
@@ -100,18 +115,20 @@ class AuthTest extends TestCase
         $user = User::factory()->create(['onboarding_completed' => false]);
 
         $this->actingAs($user)->post('/welcome', [
+            'name' => 'নতুন সদস্য',
             'division_id' => 1, 'district_id' => 1, 'preferred_intent' => 'give', 'accept_charter' => '1',
         ])->assertRedirect(route('dashboard'));
 
+        $this->assertSame('নতুন সদস্য', $user->fresh()->name);
         $this->assertTrue($user->fresh()->onboarding_completed);
     }
 
     public function test_onboarding_renders_four_level_location_cascade(): void
     {
-        $user = User::factory()->create(['onboarding_completed' => false]);
+        $user = User::factory()->create(['name' => 'আগের নাম', 'onboarding_completed' => false]);
 
         $html = $this->actingAs($user)->get('/welcome')->assertOk()->getContent();
-        foreach (['name="division_id"', 'name="district_id"', 'name="upazila_id"', 'name="union_id"', 'আমার এলাকা শনাক্ত করুন'] as $needle) {
+        foreach (['id="name" name="name"', 'value="আগের নাম"', 'name="division_id"', 'name="district_id"', 'name="upazila_id"', 'name="union_id"', 'আমার এলাকা শনাক্ত করুন'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
     }
@@ -124,6 +141,7 @@ class AuthTest extends TestCase
         $user = User::factory()->create(['onboarding_completed' => false]);
 
         $this->actingAs($user)->post('/welcome', [
+            'name' => 'এলাকা সদস্য',
             'division_id' => $district->division_id,
             'district_id' => $district->id,
             'upazila_id' => $upazila->id,

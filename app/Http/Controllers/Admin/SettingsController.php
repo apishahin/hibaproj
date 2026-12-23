@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * অ্যাডমিন-নিয়ন্ত্রিত সেটিংস — প্রতিটি গ্রুপ আলাদা ট্যাব।
@@ -212,6 +214,12 @@ class SettingsController extends Controller
                 'font.load_google' => ['label' => 'Google Fonts থেকে ফন্ট লোড করো', 'type' => 'bool'],
             ],
         ],
+        'onboarding' => [
+            'label' => 'নতুন সদস্যের Onboarding',
+            'icon' => 'assignment_ind',
+            'fields' => [],
+            'custom' => 'onboarding',
+        ],
         'auth' => [
             'label' => 'লগইন পদ্ধতি',
             'icon' => 'login',
@@ -382,6 +390,17 @@ class SettingsController extends Controller
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
 
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'onboarding') {
+            return view('admin.settings-onboarding', [
+                'title' => __t('নতুন সদস্যের Onboarding — হীবা'),
+                'activeNav' => 'admin.settings.group',
+                'group' => $group,
+                'groups' => self::GROUPS,
+                'baseFields' => \App\Support\OnboardingForm::baseFields(),
+                'customFields' => \App\Support\OnboardingForm::customFields(),
+            ]);
+        }
+
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'sections') {
             // v25.2 — প্রতিটি থিম (লেআউট) আলাদা সেটিংস পায়। ?layout= দিয়ে কোন থিম
             // সম্পাদনা করা হবে তা বেছে নেওয়া যায়; না দিলে চালু থিমই।
@@ -489,6 +508,10 @@ class SettingsController extends Controller
     public function update(Request $request, string $group)
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
+
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'onboarding') {
+            return $this->saveOnboarding($request);
+        }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'mail_branding') {
             $incoming = $request->validate([
@@ -691,4 +714,85 @@ class SettingsController extends Controller
         return redirect()->to(url('/admin/settings/' . $group))
             ->with('status', self::GROUPS[$group]['label'].__t(' সেটিংস সংরক্ষিত হয়েছে।'));
     }
+    /** Save the admin-managed onboarding schema after strict server-side validation. */
+    private function saveOnboarding(Request $request)
+    {
+        $data = $request->validate([
+            'base_fields' => ['nullable', 'array'],
+            'base_fields.*' => ['nullable', 'array'],
+            'base_fields.*.enabled' => ['nullable', 'boolean'],
+            'base_fields.*.required' => ['nullable', 'boolean'],
+            'custom_fields' => ['nullable', 'array', 'max:30'],
+            'custom_fields.*' => ['required', 'array'],
+            'custom_fields.*.key' => ['nullable', 'string', 'regex:/^cf_[a-z0-9]{8,24}$/'],
+            'custom_fields.*.label' => ['required', 'string', 'min:1', 'max:100'],
+            'custom_fields.*.type' => ['required', Rule::in(\App\Support\OnboardingForm::CUSTOM_TYPES)],
+            'custom_fields.*.enabled' => ['nullable', 'boolean'],
+            'custom_fields.*.required' => ['nullable', 'boolean'],
+            'custom_fields.*.options' => ['nullable', 'string', 'max:2000'],
+            'custom_fields.*.order' => ['nullable', 'integer', 'min:0', 'max:999'],
+        ], [
+            'custom_fields.max' => __t('সর্বোচ্চ ৩০টি কাস্টম ফিল্ড যোগ করা যাবে।'),
+            'custom_fields.*.label.required' => __t('প্রতিটি কাস্টম ফিল্ডের নাম দিন।'),
+            'custom_fields.*.type.in' => __t('ফিল্ডের ধরনটি গ্রহণযোগ্য নয়।'),
+        ]);
+
+        $defaults = \App\Support\OnboardingForm::baseFieldDefaults();
+        $baseInput = is_array($data['base_fields'] ?? null) ? $data['base_fields'] : [];
+        $base = [];
+        foreach ($defaults as $key => $default) {
+            $row = is_array($baseInput[$key] ?? null) ? $baseInput[$key] : [];
+            $enabled = \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false);
+            $base[$key] = [
+                'enabled' => $enabled,
+                'required' => $enabled && \App\Support\OnboardingForm::boolValue($row['required'] ?? false),
+            ];
+        }
+
+        $custom = [];
+        $seenKeys = [];
+        foreach (array_values($data['custom_fields'] ?? []) as $index => $row) {
+            $key = (string) ($row['key'] ?? '');
+            if ($key === '') {
+                do {
+                    $key = 'cf_'.Str::lower(Str::random(12));
+                } while (in_array($key, $seenKeys, true));
+            }
+            if (in_array($key, $seenKeys, true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'custom_fields' => __t('প্রতিটি কাস্টম ফিল্ডের পরিচয় আলাদা হতে হবে।'),
+                ]);
+            }
+            $seenKeys[] = $key;
+
+            $type = $row['type'];
+            $options = $type === 'select'
+                ? \App\Support\OnboardingForm::cleanOptions($row['options'] ?? '')
+                : [];
+            if ($type === 'select' && count($options) < 2) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'custom_fields.'.$index.'.options' => __t('Dropdown-এর জন্য অন্তত দুটি আলাদা অপশন দিন।'),
+                ]);
+            }
+
+            $enabled = \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false);
+            $custom[] = [
+                'key' => $key,
+                'label' => trim($row['label']),
+                'type' => $type,
+                'enabled' => $enabled,
+                'required' => $enabled && \App\Support\OnboardingForm::boolValue($row['required'] ?? false),
+                'options' => $options,
+                'order' => isset($row['order']) ? (int) $row['order'] : $index,
+            ];
+        }
+
+        Settings::put('onboarding.base_fields', $base, 'onboarding');
+        Settings::put('onboarding.custom_fields', $custom, 'onboarding');
+        AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'onboarding']);
+
+        return redirect()->to(url('/admin/settings/onboarding'))
+            ->with('status', __t('নতুন সদস্যের onboarding ফর্ম সংরক্ষিত হয়েছে।'));
+    }
+
 }

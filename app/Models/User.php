@@ -21,12 +21,13 @@ class User extends Authenticatable
         'name', 'email', 'phone', 'password', 'locale', 'avatar_path',
         'division_id', 'district_id', 'upazila_id', 'union_id',
         'karma_points', 'trust_tier', 'is_verified', 'nid_verified_at', 'hub_verified_at',
-        'preferred_intent', 'onboarding_completed', 'onboarding_completed_at',
+        'preferred_intent', 'onboarding_completed', 'onboarding_completed_at', 'onboarding_data',
         'show_phone', 'status', 'suspend_reason', 'is_flagged',
         'bio', 'lat', 'lng',
     ];
 
-    protected $hidden = ['password', 'remember_token'];
+    // Custom onboarding answers are private profile data, never included in public/API serialization.
+    protected $hidden = ['password', 'remember_token', 'onboarding_data'];
 
     protected function casts(): array
     {
@@ -35,6 +36,7 @@ class User extends Authenticatable
             'nid_verified_at' => 'datetime',
             'hub_verified_at' => 'datetime',
             'onboarding_completed_at' => 'datetime',
+            'onboarding_data' => 'array',
             'password' => 'hashed',
             'is_verified' => 'boolean',
             'onboarding_completed' => 'boolean',

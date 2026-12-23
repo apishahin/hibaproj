@@ -123,6 +123,7 @@ class LoginRedirectTest extends TestCase
 
         $fresh = $this->member(['onboarding_completed' => false]);
         $this->actingAs($fresh)->post('/welcome', [
+            'name' => 'নতুন সদস্য',
             'division_id' => $div->id,
             'district_id' => $dist->id,
             'preferred_intent' => 'both',
