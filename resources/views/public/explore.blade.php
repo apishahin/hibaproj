@@ -125,11 +125,11 @@
               <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30 has-[:checked]:text-on-primary-fixed">
                 <input type="radio" name="condition" value="" @checked(empty($f['condition'])) class="w-3.5 h-3.5 accent-[var(--color-primary)]"> {{ __t('যেকোনো অবস্থা') }}
               </label>
-              @foreach (\App\Models\Listing::CONDITIONS as $key => $label)
+              @foreach (\App\Support\GiftListingForm::conditionOptions() as $key => $option) @if($option['enabled'])
                 <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30 has-[:checked]:text-on-primary-fixed">
-                  <input type="radio" name="condition" value="{{ $key }}" @checked(($f['condition'] ?? '') === $key) class="w-3.5 h-3.5 accent-[var(--color-primary)]"> {{ __t($label) }}
+                  <input type="radio" name="condition" value="{{ $key }}" @checked(($f['condition'] ?? '') === $key) class="w-3.5 h-3.5 accent-[var(--color-primary)]"> {{ $option['label'] }}
                 </label>
-              @endforeach
+              @endif @endforeach
             </div>
           </div>
 
@@ -137,9 +137,9 @@
           <div class="space-y-1.5">
             <span class="block font-label text-label-md text-on-surface">{{ __t('হস্তান্তর') }}</span>
             <div class="space-y-1">
-              @foreach (collect(\App\Models\Listing::HANDOVER_OPTIONS)->take(5)->map(fn ($o) => $o['label']) as $key => $label)
+              @foreach (\App\Support\GiftListingForm::enabledHandoverOptions() as $key => $option)
                 <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30">
-                  <input type="radio" name="handover" value="{{ $key }}" @checked(($f['handover'] ?? '') === $key) class="w-3.5 h-3.5 accent-[var(--color-primary)]"> {{ __t($label) }}
+                  <input type="radio" name="handover" value="{{ $key }}" @checked(($f['handover'] ?? '') === $key) class="w-3.5 h-3.5 accent-[var(--color-primary)]"> {{ $option['label'] }}
                 </label>
               @endforeach
               <label class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-label text-label-sm text-on-surface cursor-pointer hover:bg-surface-container has-[:checked]:bg-primary-fixed/30">
@@ -258,14 +258,14 @@
             @if (! empty($f['condition']))
               <a href="{{ route('listings.explore', array_filter(request()->except(['condition', 'page']))) }}"
                  class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
-                {{ __t(\App\Models\Listing::CONDITIONS[$f['condition']] ?? $f['condition']) }}
+                {{ \App\Support\GiftListingForm::conditionOptions()[$f['condition']]['label'] ?? $f['condition'] }}
                 <span class="material-symbols-outlined text-[14px]">close</span>
               </a>
             @endif
             @if (! empty($f['handover']))
               <a href="{{ route('listings.explore', array_filter(request()->except(['handover', 'page']))) }}"
                  class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
-                {{ __t(\App\Models\Listing::HANDOVER_MODES[$f['handover']] ?? $f['handover']) }}
+                {{ \App\Support\GiftListingForm::handoverOptions()[$f['handover']]['label'] ?? $f['handover'] }}
                 <span class="material-symbols-outlined text-[14px]">close</span>
               </a>
             @endif

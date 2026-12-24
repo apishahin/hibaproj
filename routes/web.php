@@ -299,6 +299,7 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
 
     /* ---- উপহার পর্যালোচনা: যাচাই / সংশোধন / অনুমোদন (অ্যাডমিন + মোডারেটর) ---- */
     Route::get('/review', [ListingReviewController::class, 'queue'])->name('review.queue');
+    Route::post('/review/bulk/approve-selected', [ListingReviewController::class, 'bulkApprove'])->name('review.bulk-approve');
     Route::get('/review/{listing}', [ListingReviewController::class, 'show'])->name('review.show');
     Route::post('/review/{listing}/approve', [ListingReviewController::class, 'approve'])->name('review.approve');
     Route::post('/review/{listing}/reject', [ListingReviewController::class, 'reject'])->name('review.reject');
@@ -412,6 +413,7 @@ Route::middleware(['auth', 'permission:reports.handle|listings.approve'])->prefi
 Route::middleware(['auth', 'permission:wishes.moderate'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/wishes/review', [\App\Http\Controllers\Admin\WishModerationController::class, 'index'])->name('wishes.review');
     Route::post('/wishes/{wish}/approve', [\App\Http\Controllers\Admin\WishModerationController::class, 'approve'])->name('wishes.approve');
+    Route::post('/wishes/bulk-approve', [\App\Http\Controllers\Admin\WishModerationController::class, 'bulkApprove'])->name('wishes.bulk-approve');
     Route::post('/wishes/{wish}/reject', [\App\Http\Controllers\Admin\WishModerationController::class, 'reject'])->name('wishes.reject');
     Route::put('/wishes/{wish}', [\App\Http\Controllers\Admin\WishModerationController::class, 'update'])->middleware('permission:wishes.edit')->name('wishes.update');
     Route::delete('/wishes/{wish}', [\App\Http\Controllers\Admin\WishModerationController::class, 'destroy'])->name('wishes.destroy');
@@ -438,6 +440,7 @@ Route::middleware('auth')->prefix('settings/api-tokens')->name('api.tokens.')->g
 Route::middleware(['auth', 'permission:stories.moderate'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/stories/review', [\App\Http\Controllers\Admin\StoryModerationController::class, 'index'])->name('stories.review');
     Route::put('/stories/{story}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'update'])->name('stories.update');
+    Route::post('/stories/bulk-approve', [\App\Http\Controllers\Admin\StoryModerationController::class, 'bulkApprove'])->name('stories.bulk-approve');
     Route::post('/stories/{story}/{status}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'decide'])->whereIn('status', ['approved', 'rejected'])->name('stories.decide');
     Route::delete('/stories/{story}', [\App\Http\Controllers\Admin\StoryModerationController::class, 'destroy'])->name('stories.destroy');
 });

@@ -18,13 +18,21 @@ class Seo
     {
         $site = \App\Support\Locale::text((string) setting('site.name', ''), __t('হীবা'));
         $rawSuffix = trim((string) setting('seo.title_suffix', ''));
-        $suffix = $rawSuffix !== '' ? \App\Support\Locale::text($rawSuffix) : __t('— হীবা');
+        $defaultSuffix = (string) (\App\Support\Settings::DEFAULTS['seo.title_suffix'] ?? '— হীবা');
+        $usesDefaultSuffix = $rawSuffix === '' || $rawSuffix === $defaultSuffix;
+        $suffix = $usesDefaultSuffix ? '— ' . $site : \App\Support\Locale::text($rawSuffix);
 
         if (! $title) {
-            return $site . ' ' . $suffix;
+            return $site;
         }
 
-        // শিরোনামে আগেই সাইটের নাম থাকলে আবার জোড়া দিই না
+        $title = trim($title);
+        // পুরোনো কন্ট্রোলার-শিরোনামের default "— হীবা" সরিয়ে নতুন ব্র্যান্ডের নাম বসাই।
+        if ($site !== 'হীবা' && preg_match('/\s*[—–-]\s*হীবা$/u', $title)) {
+            $title = trim((string) preg_replace('/\s*[—–-]\s*হীবা$/u', '', $title));
+        }
+
+        // শিরোনামে আগেই বর্তমান সাইটের নাম থাকলে আবার জোড়া দিই না।
         return str_contains($title, (string) $site) ? $title : $title . ' ' . $suffix;
     }
 

@@ -49,7 +49,7 @@ class ModerationAndEditingTest extends TestCase
         $this->actingAs($requester)->get(route('wishes.show', $wish))->assertOk()->assertSee('পর্যালোচনার অপেক্ষায়');
 
         $admin = $this->admin();
-        $this->actingAs($admin)->get(route('admin.wishes.review'))->assertOk()->assertSee('শিশুর জন্য স্কুল ব্যাগ');
+        $this->actingAs($admin)->get(route('admin.wishes.review'))->assertOk()->assertSee('শিশুর জন্য স্কুল ব্যাগ')->assertSee('wish-bulk-approve', false)->assertSee('data-bulk-select', false);
         $this->actingAs($admin)->post(route('admin.wishes.approve', $wish), ['note' => 'যাচাই করা হয়েছে।'])
             ->assertRedirect();
 
@@ -157,6 +157,24 @@ class ModerationAndEditingTest extends TestCase
         $this->assertDatabaseMissing('wishes', ['id' => $wish->id]);
     }
 
+    public function test_moderator_can_change_pending_gift_slug_during_review(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $listing = Listing::factory()->pending()->create(['title' => 'পুরোনো নাম']);
+
+        $response = $this->actingAs($moderator)->post(route('admin.review.update', $listing), [
+            'title' => 'দারুণ কাঠের চেয়ার',
+            'slug' => 'দারুণ-কাঠের-চেয়ার',
+            'description' => 'ভালো অবস্থায় আছে, কোনো ভাঙা নেই এবং ব্যবহারযোগ্য।',
+            'category_id' => $listing->category_id,
+            'condition' => $listing->condition,
+        ]);
+
+        $response->assertRedirect(route('admin.review.show', $listing->fresh()));
+        $this->assertSame('দারুণ-কাঠের-চেয়ার', $listing->fresh()->slug);
+    }
+
     public function test_moderator_can_remove_a_listing_from_review_queue(): void
     {
         $moderator = User::factory()->create();
@@ -216,13 +234,54 @@ class ModerationAndEditingTest extends TestCase
             ->assertDontSee('/settings/api-tokens');
     }
 
+    public function test_moderator_can_bulk_approve_pending_gifts(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $one = Listing::factory()->create(['status' => 'pending']);
+        $two = Listing::factory()->create(['status' => 'pending']);
+
+        $this->actingAs($moderator)->post(route('admin.review.bulk-approve'), ['ids' => [$one->id, $two->id]])
+            ->assertRedirect();
+        $this->assertSame('approved', $one->fresh()->status);
+        $this->assertSame('approved', $two->fresh()->status);
+        $this->assertDatabaseHas('listing_reviews', ['listing_id' => $one->id, 'action' => 'approved']);
+        $this->assertDatabaseHas('listing_reviews', ['listing_id' => $two->id, 'action' => 'approved']);
+    }
+
+    public function test_moderator_can_bulk_approve_pending_wishes(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $one = Wish::factory()->create(['status' => 'pending']);
+        $two = Wish::factory()->create(['status' => 'pending']);
+
+        $this->actingAs($moderator)->post(route('admin.wishes.bulk-approve'), ['ids' => [$one->id, $two->id]])
+            ->assertRedirect();
+        $this->assertSame('open', $one->fresh()->status);
+        $this->assertSame('open', $two->fresh()->status);
+    }
+
+    public function test_moderator_can_bulk_approve_pending_stories(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $one = \App\Models\Story::factory()->create(['status' => 'pending']);
+        $two = \App\Models\Story::factory()->create(['status' => 'pending']);
+
+        $this->actingAs($moderator)->post(route('admin.stories.bulk-approve'), ['ids' => [$one->id, $two->id]])
+            ->assertRedirect();
+        $this->assertSame('approved', $one->fresh()->status);
+        $this->assertSame('approved', $two->fresh()->status);
+    }
+
     public function test_story_moderator_can_edit_approve_decline_and_delete_stories(): void
     {
         $moderator = User::factory()->create();
         $moderator->syncRoles(['moderator']);
         $story = \App\Models\Story::factory()->create(['status' => 'pending']);
 
-        $this->actingAs($moderator)->get(route('admin.stories.review'))->assertOk()->assertSee($story->title);
+        $this->actingAs($moderator)->get(route('admin.stories.review'))->assertOk()->assertSee($story->title)->assertSee('story-bulk-approve', false)->assertSee('data-bulk-select', false);
         $this->actingAs($moderator)->put(route('admin.stories.update', $story), [
             'title' => 'সম্পাদিত কৃতজ্ঞতার গল্প',
             'body' => 'এই কৃতজ্ঞতার গল্পে সহায়তা পাওয়ার অভিজ্ঞতা সুন্দরভাবে তুলে ধরা হয়েছে। অনেক ধন্যবাদ সবাইকে।',

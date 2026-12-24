@@ -44,7 +44,7 @@
               <dt class="text-on-surface-variant">{{ __t('দাতা যেভাবে দিতে চান') }}</dt>
               <dd class="flex flex-wrap gap-1.5 mt-1">
                 @foreach ($listing->handoverModes() as $mode)
-                  @php($opt = \App\Models\Listing::HANDOVER_OPTIONS[$mode] ?? null)
+                  @php($opt = \App\Support\GiftListingForm::handoverOptions()[$mode] ?? \App\Models\Listing::HANDOVER_OPTIONS[$mode] ?? null)
                   @if ($opt)
                     <span class="inline-flex items-center gap-1 rounded-full bg-primary-fixed/60 text-on-primary-fixed px-2.5 py-1 font-label text-label-sm">
                       <span class="material-symbols-outlined text-[15px]">{{ $opt['icon'] }}</span>{{ __t($opt['label']) }}

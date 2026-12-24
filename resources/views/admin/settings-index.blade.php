@@ -22,6 +22,13 @@
         <h2 class="font-headline text-title-md text-on-surface">{{ __t($groups[$group]['label']) }}</h2>
       </div>
 
+      @if ($group === 'general')
+        <div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
+          <p class="font-label text-label-md">{{ __t('ব্রাউজার ও সাইটের পরিচিতি') }}</p>
+          <p>{{ __t('সাইটের নাম ব্রাউজার ট্যাবের শিরোনাম, পেজের শিরোনাম এবং সাইটের ব্র্যান্ডিংয়ে ব্যবহৃত হবে। PNG, JPG বা WebP-তে বর্গাকার আইকন আপলোড করুন; সর্বোচ্চ ১MB।') }}</p>
+        </div>
+      @endif
+
       @if ($group === 'listings')
         <div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
           <p class="font-label text-label-md">{{ __t('উপহার অনুরোধের যোগ্যতা') }}</p>

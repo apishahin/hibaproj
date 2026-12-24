@@ -1,7 +1,11 @@
-@props(['prefix' => '', 'value' => null, 'required' => false])
+@props(['prefix' => '', 'value' => null, 'required' => false, 'labels' => [], 'areaLabel' => null, 'detectLabel' => 'আমার এলাকা শনাক্ত করুন', 'detectBusyLabel' => 'খুঁজছি…'])
 
 @php
   $v = $value ?? (object) [];
+  $labels = array_merge(['division' => 'বিভাগ', 'district' => 'জেলা', 'upazila' => 'উপজেলা / থানা', 'union' => 'ইউনিয়ন / পৌরসভা / এলাকা'], is_array($labels) ? $labels : []);
+  $areaLabel = $areaLabel ?: 'এলাকা';
+  $detectLabel = $detectLabel === 'আমার এলাকা শনাক্ত করুন' ? __t($detectLabel) : $detectLabel;
+  $detectBusyLabel = $detectBusyLabel === 'খুঁজছি…' ? __t($detectBusyLabel) : $detectBusyLabel;
   $divisionId = old('division_id', $v->division_id ?? null);
   $districtId = old('district_id', $v->district_id ?? null);
   $upazilaId  = old('upazila_id', $v->upazila_id ?? null);
@@ -24,55 +28,57 @@
         divisionId: '{{ $divisionId }}',
         districtId: '{{ $districtId }}',
         upazilaId: '{{ $upazilaId }}',
-        unionId: '{{ $unionId }}'
+        unionId: '{{ $unionId }}',
+        detectLabel: @js($detectLabel),
+        detectBusyLabel: @js($detectBusyLabel)
      })" class="space-y-3">
 
   <div class="flex items-center justify-between gap-2">
     <p class="font-label text-label-md text-on-surface inline-flex items-center gap-1.5">
-      <span class="material-symbols-outlined text-[18px] text-primary">location_on</span> {{ __t("এলাকা") }}
+      <span class="material-symbols-outlined text-[18px] text-primary">location_on</span> {{ __t($areaLabel) }}
       @if ($required)<span class="text-error">*</span>@endif
     </p>
     <button type="button" @click="detect()" :disabled="busy"
             class="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary-fixed/50 px-3 py-1.5 font-label text-label-sm text-primary hover:bg-primary-fixed disabled:opacity-60">
       <span class="material-symbols-outlined text-[16px]" :class="busy ? 'animate-spin' : ''" x-text="busy ? 'progress_activity' : 'near_me'">near_me</span>
-      <span x-text="busy ? __t('খুঁজছি…') : __t('আমার এলাকা শনাক্ত করুন')">{{ __t('আমার এলাকা শনাক্ত করুন') }}</span>
+      <span x-text="busy ? detectBusyLabel : detectLabel">{{ $detectLabel }}</span>
     </button>
   </div>
 
   <div class="grid grid-cols-2 gap-2 sm:gap-3">
     <label class="block">
-      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t('বিভাগ') }}</span>
+      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t($labels['division']) }}</span>
       <select name="division_id" x-model="divisionId" @change="loadDistricts()" @if ($required) required @endif
               class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
-        <option value="">{{ __t('বিভাগ') }}</option>
+        <option value="">{{ __t($labels['division']) }}</option>
         {{-- v25.3 — অপশন সব x-for থেকে আসে (আগে ব্লেড-লুপেও হতো → ডুপ্লিকেট ও খালি অপশন) --}}
         <template x-for="d in divisions" :key="d.id"><option :value="String(d.id)" x-text="pick(d)"></option></template>
       </select>
     </label>
 
     <label class="block">
-      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t('জেলা') }}</span>
+      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t($labels['district']) }}</span>
       <select name="district_id" x-model="districtId" @change="loadUpazilas()" @if ($required) required @endif
               class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
-        <option value="">{{ __t('জেলা') }}</option>
+        <option value="">{{ __t($labels['district']) }}</option>
         <template x-for="d in districtList" :key="d.id"><option :value="String(d.id)" x-text="pick(d)"></option></template>
       </select>
     </label>
 
     <label class="block">
-      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t('উপজেলা / থানা') }}</span>
+      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t($labels['upazila']) }}</span>
       <select name="upazila_id" x-model="upazilaId" @change="loadUnions()"
               class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
-        <option value="">{{ __t('উপজেলা') }}</option>
+        <option value="">{{ __t($labels['upazila']) }}</option>
         <template x-for="u in upazilaList" :key="u.id"><option :value="String(u.id)" x-text="pick(u)"></option></template>
       </select>
     </label>
 
     <label class="block">
-      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t('ইউনিয়ন / পৌরসভা / এলাকা') }}</span>
+      <span class="block font-body text-[12px] text-on-surface-variant mb-1">{{ __t($labels['union']) }}</span>
       <select name="union_id" x-model="unionId"
               class="w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 font-body text-body-md">
-        <option value="">{{ __t('ইউনিয়ন / এলাকা') }}</option>
+        <option value="">{{ __t($labels['union']) }}</option>
         <template x-for="u in unionList" :key="u.id"><option :value="String(u.id)" x-text="pick(u)"></option></template>
       </select>
     </label>

@@ -18,7 +18,7 @@
         <dl class="grid sm:grid-cols-2 gap-3 font-body text-body-sm pt-2">
           <div><dt class="text-on-surface-variant">{{ __t('দাতা') }}</dt><dd class="text-on-surface">{{ $listing->donor?->name }} • {{ $listing->donor?->phone ?? $listing->donor?->email }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('ক্যাটাগরি') }}</dt><dd class="text-on-surface">{{ place($listing->category) }}</dd></div>
-          <div><dt class="text-on-surface-variant">{{ __t('অবস্থা') }}</dt><dd class="text-on-surface">{{ __t($listing::CONDITIONS[$listing->condition] ?? $listing->condition) }}</dd></div>
+          <div><dt class="text-on-surface-variant">{{ __t('অবস্থা') }}</dt><dd class="text-on-surface">{{ $listing->conditionLabel() }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('হস্তান্তর') }}</dt><dd class="text-on-surface">{{ place($listing->hub) }}</dd></div>
         </dl>
         @if ($listing->review_note)
@@ -71,7 +71,7 @@
 
       {{-- সম্পাদনা (সংশোধন) — role-এর listings.edit permission লাগবে --}}
       @can('listings.edit')
-      <form method="POST" action="{{ route('admin.review.destroy', $listing) }}" onsubmit="return confirm('{{ __t('এই উপহার তালিকা স্থায়ীভাবে মুছে ফেলবেন?') }}')" class="flex justify-end">
+      <form method="POST" action="{{ route('admin.review.destroy', $listing) }}" onsubmit="return confirm('{{ __t('এই উপহার তালিকা স্থায়ীভাবে মুছে ফেলবেন?') }}')" class="flex justify-end" style="height:fit-content;align-self:start;justify-self:end">
         @csrf @method('DELETE')<button class="rounded-lg border border-error px-4 py-2 text-error">{{ __t('তালিকা মুছুন') }}</button>
       </form>
       <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-4">
@@ -81,6 +81,10 @@
         <form method="POST" action="{{ route('admin.review.update', $listing) }}" class="space-y-3">
           @csrf
           <x-form.field name="title" label="{{ __t('শিরোনাম') }}" :value="$listing->title" required />
+          <label class="grid gap-1 font-label text-label-sm">{{ __t('URL slug') }}
+            <input name="slug" maxlength="180" value="{{ $listing->slug }}" @if($listing->status === 'approved') readonly @endif class="min-h-11 w-full rounded-lg border border-outline-variant bg-surface px-3 py-2 {{ $listing->status === 'approved' ? 'opacity-70' : '' }}">
+            <span class="font-body text-xs text-on-surface-variant">{{ $listing->status === 'approved' ? __t('প্রকাশিত গিফটের URL অপরিবর্তিত রাখা হয়েছে।') : __t('খালি রাখলে শিরোনাম থেকে স্বয়ংক্রিয়ভাবে তৈরি হবে। বাংলা বা ইংরেজি শব্দ ও হাইফেন ব্যবহার করুন।') }}</span>
+          </label>
           <x-form.field name="description" label="{{ __t('বর্ণনা') }}" type="textarea" :value="$listing->description" rows="5" required />
           <div class="grid grid-cols-2 gap-3">
             <x-form.field name="category_id" label="{{ __t('ক্যাটাগরি') }}" type="select" required>
@@ -89,8 +93,8 @@
               @endforeach
             </x-form.field>
             <x-form.field name="condition" label="{{ __t('অবস্থা') }}" type="select" required>
-              @foreach ($listing::CONDITIONS as $key => $label)
-                <option value="{{ $key }}" @selected($listing->condition === $key)>{{ $label }}</option>
+              @foreach (\App\Support\GiftListingForm::conditionOptions() as $key => $option)
+                @if($option['enabled'] || $listing->condition === $key)<option value="{{ $key }}" @selected($listing->condition === $key)>{{ $option['label'] }}</option>@endif
               @endforeach
             </x-form.field>
           </div>

@@ -19,6 +19,14 @@
 
   <form method="GET" action="{{ route('admin.wishes.review') }}" class="flex flex-col gap-2 sm:flex-row"><input type="hidden" name="tab" value="{{ $tab }}"><label class="sr-only" for="wish-search">{{ __t('উইশলিস্ট খুঁজুন') }}</label><input id="wish-search" name="q" value="{{ $search }}" maxlength="100" placeholder="{{ __t('শিরোনাম, বিবরণ বা সদস্যের নামে খুঁজুন') }}" class="min-h-11 min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2"><button class="min-h-11 rounded-xl bg-primary px-5 py-2 font-label text-label-md text-on-primary">{{ __t('খুঁজুন') }}</button>@if($search)<a href="{{ route('admin.wishes.review',['tab'=>$tab]) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-variant px-4 py-2">{{ __t('মুছুন') }}</a>@endif</form>
   <p class="font-body text-body-sm text-on-surface-variant">{{ $wishes->total() }} {{ __t('টি চাওয়া') }}</p>
+  @if($errors->any())<div role="alert" class="rounded-xl border border-error/30 bg-error/5 p-3 text-sm text-error">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+  @if($tab === 'pending' && $wishes->isNotEmpty())
+    <form id="wish-bulk-approve" method="POST" action="{{ route('admin.wishes.bulk-approve') }}" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary-fixed/30 p-3">
+      @csrf
+      <label class="inline-flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" data-bulk-all class="h-4 w-4 accent-primary">{{ __t('এই পাতার সব অপেক্ষমাণ উইশ বাছুন') }}</label>
+      <button type="submit" data-bulk-submit disabled class="min-h-10 rounded-lg bg-primary px-4 py-2 font-label text-sm text-on-primary disabled:cursor-not-allowed disabled:opacity-50">{{ __t('নির্বাচিত উইশ অনুমোদন') }} (<span data-bulk-count>0</span>)</button>
+    </form>
+  @endif
   @if ($wishes->isEmpty())
     <x-empty-state icon="volunteer_activism" title="{{ __t('এই তালিকায় কোনো চাওয়া নেই') }}" body="নতুন উইশলিস্ট এলে এখানে দেখাবে।" />
   @else
@@ -28,6 +36,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
+                @if($tab === 'pending' && $wish->status === 'pending')<label class="inline-flex items-center gap-2 text-xs text-on-surface-variant"><input type="checkbox" form="wish-bulk-approve" name="ids[]" value="{{ $wish->id }}" data-bulk-select class="h-4 w-4 accent-primary">{{ __t('বাছুন') }}</label>@endif
                 <h2 class="font-headline text-title-md text-on-surface">{{ content_t($wish->title) }}</h2>
                 <x-status-chip :tone="$wish->status === 'open' ? 'success' : ($wish->status === 'rejected' ? 'danger' : 'warning')">
                   {{ __t(\App\Models\Wish::STATUSES[$wish->status] ?? $wish->status) }}
@@ -84,3 +93,7 @@
   @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>(()=>{const items=[...document.querySelectorAll('[data-bulk-select]')],all=document.querySelector('[data-bulk-all]'),button=document.querySelector('[data-bulk-submit]'),count=document.querySelector('[data-bulk-count]');if(!items.length||!button)return;const sync=()=>{const selected=items.filter(x=>x.checked).length;button.disabled=selected===0;if(count)count.textContent=String(selected);if(all)all.checked=selected===items.length};items.forEach(x=>x.addEventListener('change',sync));all?.addEventListener('change',()=>{items.forEach(x=>x.checked=all.checked);sync()});sync()})();</script>
+@endpush
