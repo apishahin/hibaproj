@@ -21,7 +21,8 @@ class SettingsController extends Controller
             'label' => 'সাইট পরিচিতি',
             'icon' => 'apartment',
             'fields' => [
-                'site.name' => ['label' => 'সাইটের নাম', 'type' => 'text'],
+                'site.name' => ['label' => 'সাইটের নাম (ব্রাউজার ট্যাব ও সাইটে)', 'type' => 'text'],
+                'site.favicon' => ['label' => 'ব্রাউজার ট্যাবের আইকন (বর্গাকার PNG/JPG/WebP, সর্বোচ্চ ১MB)', 'type' => 'image'],
                 'site.tagline' => ['label' => 'ট্যাগলাইন (বাংলা)', 'type' => 'text'],
                 'site.tagline_en' => ['label' => 'ট্যাগলাইন (English)', 'type' => 'text'],
                 'site.logo_icon' => ['label' => 'লোগো আইকন (Material Symbols)', 'type' => 'text'],
@@ -316,19 +317,11 @@ class SettingsController extends Controller
             'icon' => 'inventory_2',
             'fields' => [
                 'listings.auto_approve' => ['label' => 'নতুন উপহার/প্রোডাক্ট স্বয়ংক্রিয়ভাবে অনুমোদিত হবে (বন্ধ = মডারেশন লাগবে)', 'type' => 'bool'],
-                'listings.require_photo' => ['label' => 'ছবি বাধ্যতামূলক', 'type' => 'bool'],
                 'listings.max_active_per_user' => ['label' => 'জনপ্রতি সর্বোচ্চ সক্রিয় উপহার', 'type' => 'number'],
                 'listings.review_note_required' => ['label' => 'প্রত্যাখ্যানে নোট বাধ্যতামূলক', 'type' => 'bool'],
                 'requests.require_published_gift' => ['label' => 'উপহার চাইতে আগে নিজের অনুমোদিত উপহার প্রকাশ করা বাধ্যতামূলক', 'type' => 'bool'],
                 'requests.min_approved_gifts' => ['label' => 'অনুরোধের আগে ন্যূনতম কতটি উপহার প্রকাশিত হতে হবে', 'type' => 'number', 'min' => 1, 'max' => 20],
                 'requests.max_active_per_user' => ['label' => 'একসাথে সক্রিয় উপহার-অনুরোধের সর্বোচ্চ সংখ্যা (০ = সীমাহীন)', 'type' => 'number', 'min' => 0, 'max' => 100],
-                'intent.safe_hub' => ['label' => 'অপশন: নিরাপদ হাব', 'type' => 'bool'],
-                'intent.public_landmark' => ['label' => 'অপশন: পাবলিক ল্যান্ডমার্ক', 'type' => 'bool'],
-                'intent.courier' => ['label' => 'অপশন: কুরিয়ার / ডেলিভারি', 'type' => 'bool'],
-                'intent.self_drop' => ['label' => 'অপশন: দাতা নিজে পৌঁছে দেবেন', 'type' => 'bool'],
-                'intent.pickup' => ['label' => 'অপশন: গ্রহীতা এসে নেবে (ব্যক্তি-থেকে-ব্যক্তি)', 'type' => 'bool'],
-                'intent.order' => ['label' => 'ক্রম (আগে কোনটা দেখাবে — কমা দিয়ে: safe_hub,public_landmark,courier,self_drop,pickup)', 'type' => 'text'],
-                'intent.defaults' => ['label' => 'আগে থেকেই টিক থাকবে (কমা দিয়ে, যেমন: safe_hub)', 'type' => 'text'],
             ],
         ],
         'gift_form' => [
@@ -397,7 +390,7 @@ class SettingsController extends Controller
         abort_unless(array_key_exists($group, self::GROUPS), 404);
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_fields') {
-            return view('admin.settings-gift-fields', ['title' => __t('উপহারের ফর্ম — হীবা'), 'activeNav' => 'admin.settings.group', 'group' => $group, 'groups' => self::GROUPS, 'formRules' => \App\Support\GiftListingForm::rules(), 'customFields' => \App\Support\GiftListingForm::customFields()]);
+            return view('admin.settings-gift-fields', ['title' => __t('উপহারের ফর্ম — হীবা'), 'activeNav' => 'admin.settings.group', 'group' => $group, 'groups' => self::GROUPS, 'formRules' => \App\Support\GiftListingForm::rules(), 'formFields' => \App\Support\GiftListingForm::fieldSettings(), 'conditionOptions' => \App\Support\GiftListingForm::conditionOptions(), 'handoverOptions' => \App\Support\GiftListingForm::handoverOptions(), 'customFields' => \App\Support\GiftListingForm::customFields()]);
         }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'onboarding') {
@@ -672,6 +665,10 @@ class SettingsController extends Controller
             return redirect()->to(url('/admin/settings/menu'))->with('status', __t('মেনু ও লিংক সংরক্ষিত হয়েছে।'));
         }
 
+        if ($group === 'general' && $request->hasFile('site_favicon')) {
+            $request->validate(['site_favicon' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+        }
+
         $fields = self::GROUPS[$group]['fields'];
         $saved = [];
 
@@ -730,28 +727,172 @@ class SettingsController extends Controller
     }
     private function saveGiftFields(Request $request)
     {
+        $fieldKeys = array_keys(\App\Support\GiftListingForm::fieldDefaults());
+        $conditionKeys = array_keys(\App\Models\Listing::CONDITIONS);
+        $handoverKeys = array_keys(\App\Models\Listing::HANDOVER_OPTIONS);
+        $savedFormRules = \App\Support\GiftListingForm::rules();
+        if (! $request->has('title_max')) $request->merge(['title_max' => $savedFormRules['title_max']]);
+        if (! $request->has('description_max')) $request->merge(['description_max' => $savedFormRules['description_max']]);
+        if (! $request->has('form_fields')) $request->merge(['form_fields' => \App\Support\GiftListingForm::fieldSettings()]);
+        if (! $request->has('condition_options')) $request->merge(['condition_options' => \App\Support\GiftListingForm::conditionOptions()]);
+        if (! $request->has('condition_default')) $request->merge(['condition_default' => \App\Support\GiftListingForm::defaultCondition()]);
+        if (! $request->has('handover_options')) $request->merge(['handover_options' => \App\Support\GiftListingForm::handoverOptions()]);
         $data = $request->validate([
-            'title_required' => ['nullable', 'boolean'], 'title_min' => ['required', 'integer', 'min:1', 'max:120'],
-            'description_required' => ['nullable', 'boolean'], 'description_min' => ['required', 'integer', 'min:1', 'max:3000'],
+            'title_required' => ['nullable', 'boolean'], 'title_min' => ['required', 'integer', 'min:1', 'max:120'], 'title_max' => ['required', 'integer', 'min:1', 'max:120'],
+            'description_required' => ['nullable', 'boolean'], 'description_min' => ['required', 'integer', 'min:1', 'max:3000'], 'description_max' => ['required', 'integer', 'min:1', 'max:3000'],
+            'form_fields' => ['nullable', 'array'],
+            'form_fields.*' => ['required', 'array'],
+            'form_fields.*.label' => ['required', 'string', 'min:1', 'max:100'],
+            'form_fields.*.placeholder' => ['nullable', 'string', 'max:180'],
+            'form_fields.*.hint' => ['nullable', 'string', 'max:300'],
+            'form_fields.location.parts' => ['required', 'array'],
+            'form_fields.location.parts.*' => ['required', 'string', 'min:1', 'max:80'],
+            'form_fields.location.detect_label' => ['required', 'string', 'min:1', 'max:80'],
+            'form_fields.location.detect_busy_label' => ['required', 'string', 'min:1', 'max:80'],
+            'form_fields.photos.camera_label' => ['required', 'string', 'min:1', 'max:80'],
+            'form_fields.*.enabled' => ['nullable', 'boolean'],
+            'form_fields.*.required' => ['nullable', 'boolean'],
+            'form_fields.*.order' => ['required', 'integer', 'min:0', 'max:999'],
+            'form_fields.photos.max_count' => ['required', 'integer', 'min:1', 'max:4'],
+            'form_fields.photos.max_size_kb' => ['required', 'integer', 'min:100', 'max:10240'],
+            'condition_options' => ['nullable', 'array'],
+            'condition_options.*.label' => ['required', 'string', 'min:1', 'max:80'],
+            'condition_options.*.enabled' => ['nullable', 'boolean'],
+            'condition_options.*.order' => ['required', 'integer', 'min:0', 'max:999'],
+            'condition_default' => ['nullable', Rule::in($conditionKeys)],
+            'handover_options' => ['nullable', 'array'],
+            'handover_options.*.label' => ['required', 'string', 'min:1', 'max:80'],
+            'handover_options.*.hint' => ['nullable', 'string', 'max:200'],
+            'handover_options.*.enabled' => ['nullable', 'boolean'],
+            'handover_options.*.default' => ['nullable', 'boolean'],
+            'handover_options.*.order' => ['required', 'integer', 'min:0', 'max:999'],
             'custom_fields' => ['nullable', 'array', 'max:30'], 'custom_fields.*' => ['required', 'array'],
             'custom_fields.*.key' => ['nullable', 'string', 'regex:/^gf_[a-z0-9]{8,24}$/'],
             'custom_fields.*.label' => ['required', 'string', 'min:1', 'max:100'],
             'custom_fields.*.type' => ['required', Rule::in(\App\Support\GiftListingForm::TYPES)],
+            'custom_fields.*.placeholder' => ['nullable', 'string', 'max:180'],
+            'custom_fields.*.hint' => ['nullable', 'string', 'max:300'],
             'custom_fields.*.enabled' => ['nullable', 'boolean'], 'custom_fields.*.required' => ['nullable', 'boolean'],
             'custom_fields.*.options' => ['nullable', 'string', 'max:2000'], 'custom_fields.*.order' => ['nullable', 'integer', 'min:0', 'max:999'],
         ], ['custom_fields.max' => __t('সর্বোচ্চ ৩০টি কাস্টম ফিল্ড যোগ করা যাবে।')]);
-        $fields = []; $seen = [];
+
+        $data['form_fields'] = $data['form_fields'] ?? \App\Support\GiftListingForm::fieldSettings();
+        $data['condition_options'] = $data['condition_options'] ?? \App\Support\GiftListingForm::conditionOptions();
+        $data['handover_options'] = $data['handover_options'] ?? \App\Support\GiftListingForm::handoverOptions();
+        $data['condition_default'] = $data['condition_default'] ?? \App\Support\GiftListingForm::defaultCondition();
+        if ((int) $data['title_min'] > (int) $data['title_max']) throw \Illuminate\Validation\ValidationException::withMessages(['title_min' => __t('শিরোনামের ন্যূনতম অক্ষর সর্বোচ্চ সীমার চেয়ে বেশি হতে পারে না।')]);
+        if ((int) $data['description_min'] > (int) $data['description_max']) throw \Illuminate\Validation\ValidationException::withMessages(['description_min' => __t('বিবরণের ন্যূনতম অক্ষর সর্বোচ্চ সীমার চেয়ে বেশি হতে পারে না।')]);
+
+        foreach ($fieldKeys as $key) {
+            if (! isset($data['form_fields'][$key])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['form_fields' => __t('ফর্মের সব মূল ফিল্ডের সেটিং পাঠানো আবশ্যক।')]);
+            }
+        }
+        foreach ($conditionKeys as $key) {
+            if (! isset($data['condition_options'][$key])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['condition_options' => __t('অবস্থার সব অপশনের সেটিং পাঠানো আবশ্যক।')]);
+            }
+        }
+        foreach ($handoverKeys as $key) {
+            if (! isset($data['handover_options'][$key])) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['handover_options' => __t('হস্তান্তরের সব অপশনের সেটিং পাঠানো আবশ্যক।')]);
+            }
+        }
+
+        $formFields = [];
+        foreach ($fieldKeys as $key) {
+            $row = $data['form_fields'][$key];
+            $formFields[$key] = [
+                'label' => trim($row['label']),
+                'placeholder' => trim($row['placeholder'] ?? ''),
+                'hint' => trim($row['hint'] ?? ''),
+                'enabled' => in_array($key, ['title', 'category', 'condition', 'handover_modes', 'submit'], true)
+                    ? true : \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false),
+                'required' => in_array($key, ['photos', 'location', 'preferred_hub_id', 'address_note'], true)
+                    && \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false)
+                    && \App\Support\OnboardingForm::boolValue($row['required'] ?? false),
+                'order' => (int) $row['order'],
+            ];
+            if ($key === 'location') {
+                $formFields[$key]['parts'] = $row['parts'];
+                $formFields[$key]['detect_label'] = trim($row['detect_label']);
+                $formFields[$key]['detect_busy_label'] = trim($row['detect_busy_label']);
+            }
+            if ($key === 'photos') {
+                $formFields[$key]['camera_label'] = trim($row['camera_label']);
+                $formFields[$key]['max_count'] = (int) $row['max_count'];
+                $formFields[$key]['max_size_kb'] = (int) $row['max_size_kb'];
+            }
+        }
+
+        $conditionOptions = [];
+        $enabledConditions = 0;
+        foreach ($conditionKeys as $key) {
+            $row = $data['condition_options'][$key];
+            $enabled = \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false);
+            $enabledConditions += $enabled ? 1 : 0;
+            $conditionOptions[$key] = ['label' => trim($row['label']), 'enabled' => $enabled, 'default' => $key === $data['condition_default'], 'order' => (int) $row['order']];
+        }
+        if ($enabledConditions < 1 || empty($conditionOptions[$data['condition_default']]['enabled'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['condition_options' => __t('অন্তত একটি অবস্থার অপশন চালু রাখুন এবং চালু অপশনকেই ডিফল্ট করুন।')]);
+        }
+
+        $handoverOptions = [];
+        $enabledHandover = 0;
+        $defaultHandover = 0;
+        foreach ($handoverKeys as $key) {
+            $row = $data['handover_options'][$key];
+            $enabled = \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false);
+            $default = $enabled && \App\Support\OnboardingForm::boolValue($row['default'] ?? false);
+            $enabledHandover += $enabled ? 1 : 0;
+            $defaultHandover += $default ? 1 : 0;
+            $handoverOptions[$key] = [
+                'label' => trim($row['label']), 'hint' => trim($row['hint'] ?? ''),
+                'enabled' => $enabled, 'default' => $default, 'order' => (int) $row['order'],
+            ];
+        }
+        if ($enabledHandover < 1 || $defaultHandover < 1) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['handover_options' => __t('অন্তত একটি হস্তান্তর পদ্ধতি চালু ও ডিফল্ট হিসেবে বেছে নিন।')]);
+        }
+
+        $fields = [];
+        $seen = [];
         foreach (array_values($data['custom_fields'] ?? []) as $i => $row) {
-            $key = $row['key'] ?? ''; if ($key === '') $key = \App\Support\GiftListingForm::newKey();
+            $key = $row['key'] ?? '';
+            if ($key === '') $key = \App\Support\GiftListingForm::newKey();
             if (in_array($key, $seen, true)) throw \Illuminate\Validation\ValidationException::withMessages(['custom_fields' => __t('প্রতিটি কাস্টম ফিল্ডের পরিচয় আলাদা হতে হবে।')]);
-            $seen[] = $key; $type = $row['type']; $options = $type === 'select' ? \App\Support\OnboardingForm::cleanOptions($row['options'] ?? '') : [];
+            $seen[] = $key;
+            $type = $row['type'];
+            $options = $type === 'select' ? \App\Support\OnboardingForm::cleanOptions($row['options'] ?? '') : [];
             if ($type === 'select' && count($options) < 2) throw \Illuminate\Validation\ValidationException::withMessages(['custom_fields.'.$i.'.options' => __t('Dropdown-এর জন্য অন্তত দুটি আলাদা অপশন দিন।')]);
             $enabled = \App\Support\OnboardingForm::boolValue($row['enabled'] ?? false);
-            $fields[] = ['key'=>$key, 'label'=>trim($row['label']), 'type'=>$type, 'enabled'=>$enabled, 'required'=>$enabled && \App\Support\OnboardingForm::boolValue($row['required'] ?? false), 'options'=>$options, 'order'=>(int)($row['order'] ?? $i)];
+            $fields[] = [
+                'key' => $key, 'label' => trim($row['label']), 'type' => $type,
+                'placeholder' => trim($row['placeholder'] ?? ''), 'hint' => trim($row['hint'] ?? ''),
+                'enabled' => $enabled,
+                'required' => $enabled && \App\Support\OnboardingForm::boolValue($row['required'] ?? false),
+                'options' => $options, 'order' => (int) ($row['order'] ?? $i),
+            ];
         }
-        \App\Support\Settings::put('listings.form_rules', ['title_required'=>$request->boolean('title_required'), 'title_min'=>(int)$data['title_min'], 'description_required'=>$request->boolean('description_required'), 'description_min'=>(int)$data['description_min']], 'listings');
-        \App\Support\Settings::put('listings.custom_fields', $fields, 'listings');
-        AuditLog::record('settings.updated', $request->user()->id, null, null, ['group'=>'listings']);
+
+        Settings::put('listings.form_rules', [
+            'title_required' => $request->boolean('title_required'), 'title_min' => (int) $data['title_min'], 'title_max' => (int) $data['title_max'],
+            'description_required' => $request->boolean('description_required'), 'description_min' => (int) $data['description_min'], 'description_max' => (int) $data['description_max'],
+        ], 'listings');
+        Settings::put('listings.form_fields', $formFields, 'listings');
+        Settings::put('listings.require_photo', $formFields['photos']['required'] ? '1' : '0', 'listings');
+        Settings::put('listings.condition_options', $conditionOptions, 'listings');
+        Settings::put('listings.handover_options', $handoverOptions, 'listings');
+        Settings::put('listings.custom_fields', $fields, 'listings');
+        // Keep older settings consumers in sync (dashboard filters and APIs use the intent.* keys).
+        foreach ($handoverOptions as $key => $row) {
+            Settings::put('intent.'.$key, $row['enabled'] ? '1' : '0', 'listings');
+        }
+        Settings::put('intent.order', implode(',', array_keys($handoverOptions)), 'listings');
+        Settings::put('intent.defaults', implode(',', array_keys(array_filter($handoverOptions, fn ($row) => $row['enabled'] && $row['default']))), 'listings');
+
+        AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'listings', 'section' => 'gift_form']);
+
         return redirect()->to(url('/admin/settings/gift_form'))->with('status', __t('উপহারের ফর্মের নিয়ম সংরক্ষিত হয়েছে।'));
     }
 

@@ -179,6 +179,7 @@ class Settings
         'auth.after_login_custom' => '',
         // সাইট পরিচিতি
         'site.name' => 'হীবা',
+        'site.favicon' => '',
         'site.tagline' => 'প্রতিবেশী সহযোগিতা',
         'site.tagline_en' => 'Hiba • Neighbourly mutual aid',
         'site.logo_icon' => 'volunteer_activism',

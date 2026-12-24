@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Story;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StoryModerationController extends Controller
 {
@@ -26,6 +27,28 @@ class StoryModerationController extends Controller
             'stories' => $stories, 'search' => $search,
             'counts' => ['pending' => Story::where('status', 'pending')->count(), 'approved' => Story::where('status', 'approved')->count(), 'rejected' => Story::where('status', 'rejected')->count()],
         ]);
+    }
+
+    public function bulkApprove(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:stories,id'],
+        ]);
+        $ids = array_map('intval', $data['ids']);
+        $stories = Story::whereIn('id', $ids)->where('status', 'pending')->get();
+        if ($stories->count() !== count($ids)) {
+            return back()->withErrors(['ids' => __t('শুধু অপেক্ষমাণ গল্পই একসাথে অনুমোদন করা যাবে। তালিকাটি রিফ্রেশ করে আবার চেষ্টা করুন।')]);
+        }
+
+        DB::transaction(function () use ($stories, $request) {
+            foreach ($stories as $story) {
+                $story->update(['status' => 'approved']);
+                AuditLog::record('story.approved', $request->user()->id, Story::class, $story->id, ['bulk' => true]);
+            }
+        });
+
+        return back()->with('status', __t(':countটি গল্প অনুমোদন করে প্রকাশ করা হয়েছে।', [':count' => $stories->count()]));
     }
 
     public function update(Request $request, Story $story)

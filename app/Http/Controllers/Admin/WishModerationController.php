@@ -8,6 +8,7 @@ use App\Models\Wish;
 use App\Notifications\HibaNotice;
 use App\Services\Notify\Notifier;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class WishModerationController extends Controller
 {
@@ -54,6 +55,31 @@ class WishModerationController extends Controller
         $this->notify($wish, __t('আপনার চাওয়া প্রকাশিত হয়েছে'), $data['note'] ?? __t('আপনার উইশলিস্ট যাচাই করে প্রকাশ করা হয়েছে।'), 'check_circle');
 
         return back()->with('status', __t('উইশলিস্ট অনুমোদন করে প্রকাশ করা হয়েছে।'));
+    }
+
+    public function bulkApprove(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:wishes,id'],
+        ]);
+        $ids = array_map('intval', $data['ids']);
+        $wishes = Wish::whereIn('id', $ids)->where('status', 'pending')->get();
+        if ($wishes->count() !== count($ids)) {
+            return back()->withErrors(['ids' => __t('শুধু অপেক্ষমাণ উইশই একসাথে অনুমোদন করা যাবে। তালিকাটি রিফ্রেশ করে আবার চেষ্টা করুন।')]);
+        }
+
+        DB::transaction(function () use ($wishes, $request) {
+            foreach ($wishes as $wish) {
+                $wish->update(['status' => 'open', 'review_note' => null]);
+                AuditLog::record('wish.approved', $request->user()->id, Wish::class, $wish->id, ['note' => null, 'bulk' => true]);
+            }
+        });
+        foreach ($wishes as $wish) {
+            $this->notify($wish, __t('আপনার চাওয়া প্রকাশিত হয়েছে'), __t('আপনার উইশলিস্ট যাচাই করে প্রকাশ করা হয়েছে।'), 'check_circle');
+        }
+
+        return back()->with('status', __t(':countটি উইশ অনুমোদন করে প্রকাশ করা হয়েছে।', [':count' => $wishes->count()]));
     }
 
     public function reject(Request $request, Wish $wish)

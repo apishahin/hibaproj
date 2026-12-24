@@ -28,10 +28,19 @@
       @if($search)<a href="{{ route('admin.review.queue',['tab'=>$tab]) }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-variant px-4 py-2">{{ __t('মুছুন') }}</a>@endif
     </form>
     <p class="font-body text-body-sm text-on-surface-variant">{{ $listings->total() }} {{ __t('টি উপহার') }}</p>
+    @if($errors->any())<div role="alert" class="rounded-xl border border-error/30 bg-error/5 p-3 text-sm text-error">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
+    @if($tab === 'pending' && $listings->isNotEmpty())
+      <form id="listing-bulk-approve" method="POST" action="{{ route('admin.review.bulk-approve') }}" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary-fixed/30 p-3">
+        @csrf
+        <label class="inline-flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" data-bulk-all class="h-4 w-4 accent-primary">{{ __t('এই পাতার সব অপেক্ষমাণ উপহার বাছুন') }}</label>
+        <button type="submit" data-bulk-submit disabled class="min-h-10 rounded-lg bg-primary px-4 py-2 font-label text-sm text-on-primary disabled:cursor-not-allowed disabled:opacity-50">{{ __t('নির্বাচিত উপহার অনুমোদন') }} (<span data-bulk-count>0</span>)</button>
+      </form>
+    @endif
 
     <div class="space-y-3">
       @forelse ($listings as $listing)
         <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col lg:flex-row lg:items-center gap-4">
+          @if($tab === 'pending' && $listing->status === 'pending')<label class="inline-flex items-center gap-2 text-xs text-on-surface-variant"><input type="checkbox" form="listing-bulk-approve" name="ids[]" value="{{ $listing->id }}" data-bulk-select class="h-4 w-4 accent-primary">{{ __t('বাছুন') }}</label>@endif
           <div class="w-full lg:w-24 h-24 rounded-xl bg-surface-container-high overflow-hidden shrink-0">
             <x-gift-media :listing="$listing" class="w-full h-full" />
           </div>
@@ -47,8 +56,12 @@
             <p class="font-body text-body-sm text-on-surface-variant">
               {{ __t('দাতা') }} {{ $listing->donor?->name }} • {{ place($listing->category) }} • {{ place($listing->hub) }}
             </p>
+            <p class="break-all font-body text-xs text-on-surface-variant">/gifts/{{ $listing->slug }}</p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
+            @if(in_array($listing->status, ['pending', 'changes_requested', 'rejected'], true))
+              <form method="POST" action="{{ route('admin.review.approve', $listing) }}">@csrf<button class="inline-flex min-h-10 items-center gap-1 rounded-lg bg-primary px-3 py-2 font-label text-label-sm text-on-primary"><span class="material-symbols-outlined text-[16px]">check_circle</span>{{ __t('অনুমোদন') }}</button></form>
+            @endif
             <a href="{{ route('admin.review.show', $listing) }}"
                class="inline-flex items-center gap-1.5 bg-primary text-on-primary rounded-lg px-4 py-2 font-label text-label-md">
               <span class="material-symbols-outlined text-[18px]">rate_review</span> {{ __t('পর্যালোচনা') }}
@@ -68,3 +81,7 @@
     {{ $listings->links() }}
   </div>
 @endsection
+
+@push('scripts')
+<script>(()=>{const items=[...document.querySelectorAll('[data-bulk-select]')],all=document.querySelector('[data-bulk-all]'),button=document.querySelector('[data-bulk-submit]'),count=document.querySelector('[data-bulk-count]');if(!items.length||!button)return;const sync=()=>{const selected=items.filter(x=>x.checked).length;button.disabled=selected===0;if(count)count.textContent=String(selected);if(all)all.checked=selected===items.length};items.forEach(x=>x.addEventListener('change',sync));all?.addEventListener('change',()=>{items.forEach(x=>x.checked=all.checked);sync()});sync()})();</script>
+@endpush

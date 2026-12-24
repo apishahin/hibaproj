@@ -9,7 +9,6 @@ use App\Models\Union;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 
 class Listing extends Model
 {
@@ -73,13 +72,25 @@ class Listing extends Model
         });
     }
 
-    public static function uniqueSlug(string $title): string
+    /** Title-ভিত্তিক readable slug; বাংলা/ইংরেজি অক্ষর এবং সংখ্যা অক্ষুণ্ণ থাকে। */
+    public static function slugify(string $title): string
     {
-        $base = Str::slug($title) ?: 'gift';
+        $slug = mb_strtolower(trim($title));
+        $slug = preg_replace('/[^\pL\pM\pN]+/u', '-', $slug) ?? '';
+
+        return mb_substr(trim($slug, '-'), 0, 180);
+    }
+
+    public static function uniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = static::slugify($title) ?: 'gift';
         $slug = $base;
         $i = 1;
-        while (static::withTrashed()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.(++$i);
+        while (static::withTrashed()->where('slug', $slug)
+            ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $suffix = '-'.(++$i);
+            $slug = mb_substr($base, 0, max(1, 180 - mb_strlen($suffix))).$suffix;
         }
 
         return $slug;
@@ -175,13 +186,17 @@ class Listing extends Model
 
     public function conditionLabel(): string
     {
-        return __t(self::CONDITIONS[$this->condition] ?? $this->condition);
+        $option = \App\Support\GiftListingForm::conditionOptions()[$this->condition] ?? null;
+
+        return __t($option['label'] ?? self::CONDITIONS[$this->condition] ?? $this->condition);
     }
 
     /** হস্তান্তরের উপায় — ভাষা অনুযায়ী */
     public function handoverLabel(): string
     {
-        return __t(self::HANDOVER_MODES[$this->handover_mode] ?? (string) $this->handover_mode);
+        $options = \App\Support\GiftListingForm::handoverOptions();
+
+        return __t($options[$this->handover_mode]['label'] ?? self::HANDOVER_MODES[$this->handover_mode] ?? (string) $this->handover_mode);
     }
 
     public function isReserved(): bool
@@ -222,37 +237,13 @@ class Listing extends Model
      */
     public static function enabledHandoverOptions(): array
     {
-        $order = array_filter(array_map('trim', explode(',', (string) setting('intent.order', ''))));
-        $keys = $order ?: array_keys(self::HANDOVER_OPTIONS);
-
-        $out = [];
-        foreach ($keys as $key) {
-            if (! isset(self::HANDOVER_OPTIONS[$key])) {
-                continue;
-            }
-            if (setting_bool('intent.' . $key, true)) {
-                $out[$key] = self::HANDOVER_OPTIONS[$key];
-            }
-        }
-
-        // ক্রম-তালিকায় বাদ পড়ে যাওয়া চালু অপশনগুলোও শেষে যোগ করি
-        foreach (self::HANDOVER_OPTIONS as $key => $opt) {
-            if (! isset($out[$key]) && setting_bool('intent.' . $key, true)) {
-                $out[$key] = $opt;
-            }
-        }
-
-        return $out ?: ['safe_hub' => self::HANDOVER_OPTIONS['safe_hub']];
+        return \App\Support\GiftListingForm::enabledHandoverOptions();
     }
 
-    /** v18 — অ্যাডমিন যেগুলো আগেই টিক দিয়ে রেখেছেন (নতুন তালিকায় ডিফল্ট) */
+    /** Admin-selected default handover modes for new gifts. */
     public static function defaultHandoverModes(): array
     {
-        $enabled = self::enabledHandoverOptions();
-        $picked = array_filter(array_map('trim', explode(',', (string) setting('intent.defaults', 'safe_hub'))));
-        $picked = array_values(array_intersect($picked, array_keys($enabled)));
-
-        return $picked ?: [array_key_first($enabled)];
+        return \App\Support\GiftListingForm::defaultHandoverModes();
     }
 
     /** v16 — টিক করা হস্তান্তর ধরনগুলো (পুরোনো একক handover_mode সহ) */

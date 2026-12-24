@@ -57,8 +57,8 @@
         <select name="handover" onchange="this.form.submit()" aria-label="{{ __t('হস্তান্তরের উপায়') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[10rem]">
           <option value="">{{ __t('যেকোনো উপায়') }}</option>
-          @foreach (\App\Models\Listing::HANDOVER_MODES as $k => $label)
-            <option value="{{ $k }}" @selected($f['handover'] === $k)>{{ $label }}</option>
+          @foreach (\App\Support\GiftListingForm::enabledHandoverOptions() as $k => $option)
+            <option value="{{ $k }}" @selected($f['handover'] === $k)>{{ $option['label'] }}</option>
           @endforeach
         </select>
       </label>
@@ -68,9 +68,9 @@
         <select name="condition" onchange="this.form.submit()" aria-label="{{ __t('অবস্থা') }}"
                 class="appearance-none bg-surface-container-lowest text-on-surface font-label text-label-sm pl-8 pr-7 py-2 rounded-lg shadow-sm border border-outline-variant/60 cursor-pointer max-w-[10rem]">
           <option value="">{{ __t('যেকোনো অবস্থা') }}</option>
-          @foreach (\App\Models\Listing::CONDITIONS as $k => $label)
-            <option value="{{ $k }}" @selected($f['condition'] === $k)>{{ $label }}</option>
-          @endforeach
+          @foreach (\App\Support\GiftListingForm::conditionOptions() as $k => $option) @if($option['enabled'])
+            <option value="{{ $k }}" @selected($f['condition'] === $k)>{{ $option['label'] }}</option>
+          @endif @endforeach
         </select>
       </label>
 

@@ -11,6 +11,8 @@ use App\Models\ListingReview;
 use App\Models\SafeHub;
 use App\Notifications\HibaNotice;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * অ্যাডমিন/মোডারেটর: প্রতিটি উপহার যাচাই, সম্পাদনা (সংশোধন) ও অনুমোদন।
@@ -47,6 +49,36 @@ class ListingReviewController extends Controller
                 'rejected' => Listing::where('status', 'rejected')->count(),
             ],
         ]);
+    }
+
+    /** বর্তমান পাতার নির্বাচিত অপেক্ষমাণ উপহার একসাথে অনুমোদন। */
+    public function bulkApprove(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:listings,id'],
+        ]);
+        $ids = array_map('intval', $data['ids']);
+        $listings = Listing::whereIn('id', $ids)->where('status', 'pending')->get();
+        if ($listings->count() !== count($ids)) {
+            return back()->withErrors(['ids' => __t('শুধু অপেক্ষমাণ উপহারই একসাথে অনুমোদন করা যাবে। তালিকাটি রিফ্রেশ করে আবার চেষ্টা করুন।')]);
+        }
+
+        DB::transaction(function () use ($listings, $request) {
+            foreach ($listings as $listing) {
+                $this->record($listing, 'approved', $request);
+                $listing->update([
+                    'status' => 'approved', 'approved_at' => now(), 'rejection_reason' => null,
+                    'review_note' => null, 'changes_requested_at' => null,
+                ]);
+            }
+        });
+
+        foreach ($listings as $listing) {
+            $this->notify($listing, __t('উপহার অনুমোদিত হয়েছে'), __t('আপনার "').$listing->title.__t('" উপহারটি যাচাই করে অনুমোদিত হয়েছে। এখন সবাই এটি দেখতে পাবে।'), 'check_circle');
+        }
+
+        return back()->with('status', __t(':countটি উপহার অনুমোদন করা হয়েছে।', [':count' => $listings->count()]));
     }
 
     /** একটি উপহারের পূর্ণ পর্যালোচনা পাতা — অনুমোদন / সংশোধন চাওয়া / প্রত্যাখ্যান / সম্পাদনা */
@@ -124,12 +156,19 @@ class ListingReviewController extends Controller
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
+            'slug' => ['nullable', 'string', 'max:180', 'regex:/^[\pL\pM\pN]+(?:-[\pL\pM\pN]+)*$/u', Rule::unique('listings', 'slug')->ignore($listing->id)],
             'description' => ['required', 'string', 'max:4000'],
             'category_id' => ['required', 'exists:categories,id'],
             'condition' => ['required', 'in:'.implode(',', array_keys(Listing::CONDITIONS))],
             'preferred_hub_id' => ['nullable', 'exists:safe_hubs,id'],
             'is_featured' => ['nullable', 'boolean'],
         ]);
+
+        $requestedSlug = trim((string) ($data['slug'] ?? ''));
+        // প্রকাশিত গিফটের পুরোনো public link অকারণে ভেঙে না দিয়ে, review অবস্থায় slug সম্পাদনা করা যায়।
+        $data['slug'] = $listing->status === 'approved'
+            ? $listing->slug
+            : Listing::uniqueSlug($requestedSlug !== '' ? $requestedSlug : $data['title'], $listing->id);
 
         $changes = [];
         foreach ($data as $field => $value) {
@@ -148,7 +187,7 @@ class ListingReviewController extends Controller
             $this->notify($listing, __t('উপহারের তথ্য সম্পাদিত হয়েছে'), __t('প্রশাসন আপনার উপহারের কিছু তথ্য সংশোধন করেছেন।'), 'edit');
         }
 
-        return back()->with('status', __t('উপহারের তথ্য সংরক্ষিত হয়েছে।'));
+        return redirect()->route('admin.review.show', $listing->fresh())->with('status', __t('উপহারের তথ্য সংরক্ষিত হয়েছে।'));
     }
 
     public function destroy(Request $request, Listing $listing)

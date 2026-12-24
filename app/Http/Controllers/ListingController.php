@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Wish;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ListingController extends Controller
 {
@@ -137,6 +138,14 @@ class ListingController extends Controller
             'divisions' => Division::orderBy('name_bn')->get(),
             'intents' => Listing::HANDOVER_OPTIONS,
             'formRules' => \App\Support\GiftListingForm::rules(),
+            'formFields' => \App\Support\GiftListingForm::fieldSettings(),
+            'conditionOptions' => \App\Support\GiftListingForm::conditionOptions(),
+            'defaultCondition' => \App\Support\GiftListingForm::defaultCondition(),
+            'handoverOptions' => \App\Support\GiftListingForm::enabledHandoverOptions(),
+            'safeHubEnabled' => array_key_exists('safe_hub', \App\Support\GiftListingForm::enabledHandoverOptions()),
+            'photoSettings' => \App\Support\GiftListingForm::fieldSettings()['photos'],
+            'photoUploadLimit' => \App\Support\GiftListingForm::fieldSettings()['photos']['max_count'],
+            'photoRequired' => \App\Support\GiftListingForm::fieldSettings()['photos']['required'],
             'customFields' => \App\Support\GiftListingForm::customFields(),
         ]);
     }
@@ -172,6 +181,12 @@ class ListingController extends Controller
     {
         $this->authorizeOwner($listing);
         $this->ensureEditable($listing);
+        $handoverOptions = \App\Support\GiftListingForm::enabledHandoverOptions();
+        $safeHubEnabled = array_key_exists('safe_hub', $handoverOptions);
+        $allHandoverOptions = \App\Support\GiftListingForm::handoverOptions();
+        foreach ($listing->handoverModes() as $mode) {
+            if (! isset($handoverOptions[$mode], $allHandoverOptions[$mode])) $handoverOptions[$mode] = $allHandoverOptions[$mode];
+        }
 
         return view('member.listing-edit', [
             'title' => __t('উপহার সম্পাদনা — হীবা'),
@@ -184,6 +199,14 @@ class ListingController extends Controller
             'divisions' => Division::orderBy('name_bn')->get(),
             'intents' => Listing::HANDOVER_OPTIONS,
             'formRules' => \App\Support\GiftListingForm::rules(),
+            'formFields' => \App\Support\GiftListingForm::fieldSettings(),
+            'conditionOptions' => \App\Support\GiftListingForm::conditionOptions(),
+            'defaultCondition' => \App\Support\GiftListingForm::defaultCondition(),
+            'handoverOptions' => $handoverOptions,
+            'safeHubEnabled' => $safeHubEnabled,
+            'photoSettings' => \App\Support\GiftListingForm::fieldSettings()['photos'],
+            'photoUploadLimit' => max(0, \App\Support\GiftListingForm::fieldSettings()['photos']['max_count'] - count($listing->photos ?? [])),
+            'photoRequired' => \App\Support\GiftListingForm::fieldSettings()['photos']['required'] && empty($listing->photos),
             'customFields' => \App\Support\GiftListingForm::customFields(),
         ]);
     }
@@ -239,7 +262,8 @@ class ListingController extends Controller
         }
 
         $data['handover_modes'] = $modes;
-        $data['person_to_person'] = $request->boolean('person_to_person')
+        $allowDirect = \App\Support\GiftListingForm::fieldSettings()['person_to_person']['enabled'];
+        $data['person_to_person'] = ($allowDirect && $request->boolean('person_to_person'))
             || in_array('self_drop', $modes, true)
             || in_array('pickup', $modes, true);
         $data['accepts_pickup'] = in_array('pickup', $modes, true);
@@ -250,6 +274,12 @@ class ListingController extends Controller
                 $data['handover_mode'] = $legacy;
                 break;
             }
+        }
+        // Keep the legacy non-null column valid when only pickup/self-delivery is selected.
+        $data['handover_mode'] ??= 'safe_hub';
+
+        if (! \App\Support\GiftListingForm::fieldSettings()['location']['enabled']) {
+            return $data;
         }
 
         // উপজেলা/ইউনিয়ন থেকে বিভাগ-জেলা অনুমান (কেউ যদি শুধু এলাকা বেছে দেয়)
@@ -323,28 +353,39 @@ class ListingController extends Controller
     private function validated(Request $request, ?Listing $listing = null): array
     {
         $config = \App\Support\GiftListingForm::rules();
+        $fieldSettings = \App\Support\GiftListingForm::fieldSettings();
         $requiredTitle = $config['title_required'];
-        $requiredDescription = $config['description_required'];
+        $requiredDescription = $config['description_required'] && $fieldSettings['description']['enabled'];
+        $conditionOptions = \App\Support\GiftListingForm::conditionOptions();
+        $enabledConditions = array_keys(array_filter($conditionOptions, fn ($row) => $row['enabled']));
+        if ($listing && ! in_array($listing->condition, $enabledConditions, true)) $enabledConditions[] = $listing->condition;
+        $handoverOptions = \App\Support\GiftListingForm::enabledHandoverOptions();
+        $acceptedHandoverModes = array_values(array_unique([...array_keys($handoverOptions), ...($listing?->handoverModes() ?? [])]));
+        $photoSettings = $fieldSettings['photos'];
+        $existingPhotoCount = count($listing?->photos ?? []);
+        $photoUploadLimit = max(0, $photoSettings['max_count'] - $existingPhotoCount);
+        $photoRequired = $photoSettings['required'] && $existingPhotoCount === 0;
         $rules = [
-            'title' => $requiredTitle ? ['required', 'string', 'min:'.$config['title_min'], 'max:120'] : ['nullable', 'string', 'max:120'],
-            'description' => $requiredDescription ? ['required', 'string', 'min:'.$config['description_min'], 'max:3000'] : ['nullable', 'string', 'max:3000'],
+            'title' => $requiredTitle ? ['required', 'string', 'min:'.$config['title_min'], 'max:'.$config['title_max']] : ['nullable', 'string', 'max:'.$config['title_max']],
+            'description' => $fieldSettings['description']['enabled'] ? ($requiredDescription ? ['required', 'string', 'min:'.$config['description_min'], 'max:'.$config['description_max']] : ['nullable', 'string', 'max:'.$config['description_max']]) : ['sometimes', 'prohibited'],
             'category_id' => ['required', 'exists:categories,id'],
-            'condition' => ['required', 'in:new,like_new,good,functional'],
-            'handover_mode' => ['required', 'in:safe_hub,public_landmark,courier'],
-            'handover_modes' => ['nullable', 'array', 'min:1'],
-            'handover_modes.*' => ['in:safe_hub,public_landmark,courier,self_drop,pickup'],
+            'condition' => ['required', Rule::in($enabledConditions)],
+            // New form submits handover_modes[]; keep the legacy single field optional for old clients.
+            'handover_mode' => ['nullable', Rule::in($acceptedHandoverModes)],
+            'handover_modes' => ['required_without:handover_mode', 'array', 'min:1'],
+            'handover_modes.*' => [Rule::in($acceptedHandoverModes)],
             'person_to_person' => ['nullable', 'boolean'],
             'accepts_pickup' => ['nullable', 'boolean'],
-            'division_id' => ['nullable', 'exists:divisions,id'],
-            'upazila_id' => ['nullable', 'exists:upazilas,id'],
-            'union_id' => ['nullable', 'exists:unions,id'],
-            'lat' => ['nullable', 'numeric', 'between:-90,90'],
-            'lng' => ['nullable', 'numeric', 'between:-180,180'],
-            'district_id' => ['nullable', 'exists:districts,id'],
-            'preferred_hub_id' => ['nullable', 'exists:safe_hubs,id'],
-            'address_note' => ['nullable', 'string', 'max:255'],
-            'photos' => ['nullable', 'array', 'max:4'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'division_id' => ! $fieldSettings['location']['enabled'] ? ['sometimes', 'prohibited'] : ($fieldSettings['location']['required'] ? ['required', 'exists:divisions,id'] : ['nullable', 'exists:divisions,id']),
+            'upazila_id' => $fieldSettings['location']['enabled'] ? ['nullable', 'exists:upazilas,id'] : ['sometimes', 'prohibited'],
+            'union_id' => $fieldSettings['location']['enabled'] ? ['nullable', 'exists:unions,id'] : ['sometimes', 'prohibited'],
+            'lat' => $fieldSettings['location']['enabled'] ? ['nullable', 'numeric', 'between:-90,90'] : ['sometimes', 'prohibited'],
+            'lng' => $fieldSettings['location']['enabled'] ? ['nullable', 'numeric', 'between:-180,180'] : ['sometimes', 'prohibited'],
+            'district_id' => ! $fieldSettings['location']['enabled'] ? ['sometimes', 'prohibited'] : ($fieldSettings['location']['required'] ? ['required', 'exists:districts,id'] : ['nullable', 'exists:districts,id']),
+            'preferred_hub_id' => (! $fieldSettings['preferred_hub_id']['enabled'] || ! isset($handoverOptions['safe_hub'])) ? ['sometimes', 'prohibited'] : ($fieldSettings['preferred_hub_id']['required'] ? ['required', 'exists:safe_hubs,id'] : ['nullable', 'exists:safe_hubs,id']),
+            'address_note' => ! $fieldSettings['address_note']['enabled'] ? ['sometimes', 'prohibited'] : ($fieldSettings['address_note']['required'] ? ['required', 'string', 'max:255'] : ['nullable', 'string', 'max:255']),
+            'photos' => ! $photoSettings['enabled'] ? ['sometimes', 'prohibited'] : ($photoRequired ? ['required', 'array', 'min:1', 'max:'.$photoUploadLimit] : ['nullable', 'array', 'max:'.$photoUploadLimit]),
+            'photos.*' => $photoSettings['enabled'] ? ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.$photoSettings['max_size_kb']] : ['prohibited'],
             'custom_fields' => ['nullable', 'array'],
         ];
         $rules += \App\Support\GiftListingForm::customRules(\App\Support\GiftListingForm::customFields());
@@ -366,7 +407,9 @@ class ListingController extends Controller
         if ($request->hasFile('photos')) {
             $paths = $listing?->photos ?? [];
             $optimizer = app(\App\Services\Media\ImageOptimizer::class);
-            foreach (array_slice($request->file('photos'), 0, 4) as $file) {
+            $maxPhotos = \App\Support\GiftListingForm::fieldSettings()['photos']['max_count'];
+            $remaining = max(0, $maxPhotos - count($paths));
+            foreach (array_slice($request->file('photos'), 0, $remaining) as $file) {
                 if (! $file || ! $file->isValid()) {
                     continue;
                 }
@@ -375,7 +418,7 @@ class ListingController extends Controller
                     $paths[] = $path;
                 }
             }
-            $data['photos'] = array_slice($paths, 0, 4);
+            $data['photos'] = array_slice($paths, 0, $maxPhotos);
         }
 
         // প্রথম ছবির রিসাইজ করা থাম্বনেইল (কার্ড/লিস্টে হালকা দেখানোর জন্য)

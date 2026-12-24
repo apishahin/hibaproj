@@ -12,16 +12,18 @@
       </a>
     </div>
 
-    <form method="POST" action="{{ route('listings.update', $listing) }}" enctype="multipart/form-data" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
+    <form method="POST" action="{{ route('listings.update', $listing) }}" enctype="multipart/form-data" data-gift-builder class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
       @csrf @method('PUT')
-      <div class="space-y-1">
-        <x-form.field name="title" label="{{ __t('উপহারের নাম') }}" :required="$formRules['title_required']" :minlength="$formRules['title_required'] ? $formRules['title_min'] : null" :value="$listing->title" :voice="true" />
-        <p class="text-xs text-on-surface-variant">{{ $formRules['title_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['title_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।') }}</p>
+      <div data-gift-order="{{ $formFields['title']['order'] }}" class="space-y-1">
+        <x-form.field name="title" :label="__t($formFields['title']['label'])" :required="$formRules['title_required']" :minlength="$formRules['title_required'] ? $formRules['title_min'] : null" :maxlength="$formRules['title_max']" :placeholder="__t($formFields['title']['placeholder'])" :value="$listing->title" />
+        <p class="text-xs text-on-surface-variant">{{ __t($formFields['title']['hint'] ?: ($formRules['title_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['title_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।')) ) }}</p>
       </div>
-      <div class="space-y-1">
-        <x-form.field name="description" label="{{ __t('বিবরণ') }}" type="textarea" :required="$formRules['description_required']" :minlength="$formRules['description_required'] ? $formRules['description_min'] : null" :rows="5" :value="$listing->description" :voice="true" />
-        <p class="text-xs text-on-surface-variant">{{ $formRules['description_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['description_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।') }}</p>
+      @if($formFields['description']['enabled'])
+      <div data-gift-order="{{ $formFields['description']['order'] }}" class="space-y-1">
+        <x-form.field name="description" :label="__t($formFields['description']['label'])" type="textarea" :required="$formRules['description_required']" :minlength="$formRules['description_required'] ? $formRules['description_min'] : null" :maxlength="$formRules['description_max']" :rows="5" :placeholder="__t($formFields['description']['placeholder'])" :value="$listing->description" />
+        <p class="text-xs text-on-surface-variant">{{ __t($formFields['description']['hint'] ?: ($formRules['description_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['description_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।')) ) }}</p>
       </div>
+      @endif
       @include('member._gift-custom-fields')
 
       @if (! empty($listing->photos))
@@ -31,25 +33,32 @@
           @endforeach
         </div>
       @endif
-      <div class="space-y-2">
-        <label for="photos" class="block font-label text-label-md text-on-surface">{{ __t('নতুন ছবি যোগ করুন') }}</label>
-        <input id="photos" name="photos[]" type="file" accept="image/png,image/jpeg,image/webp" multiple
-               class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
+      @if($formFields['photos']['enabled'] && $photoUploadLimit > 0)
+      <div data-gift-order="{{ $formFields['photos']['order'] }}" class="space-y-2">
+        <label for="photos" class="block font-label text-label-md text-on-surface">{{ __t($formFields['photos']['label']) }} @if($photoRequired)<span class="text-error">*</span>@endif — {{ __t('সর্বোচ্চ') }} {{ $photoUploadLimit }} {{ __t('টি নতুন ছবি, প্রতিটি') }} {{ number_format($photoSettings['max_size_kb'] / 1024, 1) }}MB</label>
+        <input id="photos" name="photos[]" type="file" accept="image/png,image/jpeg,image/webp" multiple @required($photoRequired)
+               data-gift-photo-limit data-max-count="{{ $photoUploadLimit }}" data-max-size-kb="{{ $photoSettings['max_size_kb'] }}" class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
       </div>
+      @elseif($formFields['photos']['enabled'])<p class="text-sm text-on-surface-variant">{{ __t('নির্ধারিত সর্বোচ্চ ছবির সংখ্যা পূর্ণ হয়েছে।') }}</p>
+      @endif
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <x-form.field name="category_id" label="{{ __t('বিভাগ') }}" type="select" required>
+      <div data-gift-order="{{ $formFields['category']['order'] }}">
+        <x-form.field name="category_id" :label="__t($formFields['category']['label'])" type="select" required>
+          <option value="">{{ __t($formFields['category']['placeholder']) }}</option>
           @foreach ($categories as $c)<option value="{{ $c->id }}" @selected($listing->category_id === $c->id)>{{ place($c) }}</option>@endforeach
         </x-form.field>
-        <x-form.field name="condition" label="{{ __t('অবস্থা') }}" type="select" required>
-          @foreach (\App\Models\Listing::CONDITIONS as $k => $v)<option value="{{ $k }}" @selected($listing->condition === $k)>{{ __t($v) }}</option>@endforeach
+      </div>
+      <div data-gift-order="{{ $formFields['condition']['order'] }}">
+        <x-form.field name="condition" :label="__t($formFields['condition']['label'])" type="select" required>
+          @foreach ($conditionOptions as $k => $option) @if($option['enabled'] || $listing->condition === $k)<option value="{{ $k }}" @selected($listing->condition === $k)>{{ __t($option['label']) }}</option>@endif @endforeach
         </x-form.field>
       </div>
       {{-- v16 — একাধিক হস্তান্তর ধরন --}}
-      <fieldset class="space-y-2">
-        <legend class="font-label text-label-md text-on-surface">{{ __t('আপনি কীভাবে দিতে চান?') }}</legend>
+      <fieldset data-gift-order="{{ $formFields['handover_modes']['order'] }}" class="space-y-2">
+        <legend class="font-label text-label-md text-on-surface">{{ __t($formFields['handover_modes']['label']) }}</legend>
+        <p class="text-sm text-on-surface-variant">{{ __t($formFields['handover_modes']['hint']) }}</p>
         <div class="grid sm:grid-cols-2 gap-2">
-          @foreach (\App\Models\Listing::HANDOVER_OPTIONS as $k => $opt)
+          @foreach ($handoverOptions as $k => $opt)
             <label class="flex items-start gap-3 border border-outline-variant rounded-xl px-3.5 py-3 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/60">
               <input type="checkbox" name="handover_modes[]" value="{{ $k }}"
                      @checked(in_array($k, old('handover_modes', $listing->handoverModes()), true))
@@ -63,26 +72,26 @@
             </label>
           @endforeach
         </div>
-        <label class="flex items-start gap-3 rounded-xl border border-secondary/40 bg-secondary-container/25 px-3.5 py-3 cursor-pointer has-[:checked]:border-secondary">
-          <input type="checkbox" name="person_to_person" value="1" @checked(old('person_to_person', $listing->person_to_person)) class="mt-1 w-4 h-4 rounded text-secondary">
-          <span class="block font-label text-label-lg text-on-surface">{{ __t('ব্যক্তি-থেকে-ব্যক্তি হস্তান্তর') }}</span>
-        </label>
-        <input type="hidden" name="handover_mode" value="{{ $listing->handover_mode }}">
       </fieldset>
+      @if($formFields['person_to_person']['enabled'] && (isset($handoverOptions['pickup']) || isset($handoverOptions['self_drop'])))<label data-gift-order="{{ $formFields['person_to_person']['order'] }}" class="flex items-start gap-3 rounded-xl border border-secondary/40 bg-secondary-container/25 px-3.5 py-3 cursor-pointer has-[:checked]:border-secondary">
+        <input type="checkbox" name="person_to_person" value="1" @checked(old('person_to_person', $listing->person_to_person)) class="mt-1 w-4 h-4 rounded text-secondary">
+        <span class="space-y-0.5"><span class="block font-label text-label-lg text-on-surface">{{ __t($formFields['person_to_person']['label']) }}</span><span class="block text-sm text-on-surface-variant">{{ __t($formFields['person_to_person']['hint']) }}</span></span>
+      </label>@endif
 
-      <div class="rounded-xl border border-outline-variant/70 bg-surface-container-low/40 p-4">
-        <x-location-cascade :value="$listing" />
-      </div>
+      @if($formFields['location']['enabled'])<div data-gift-order="{{ $formFields['location']['order'] }}" class="rounded-xl border border-outline-variant/70 bg-surface-container-low/40 p-4">
+        <x-location-cascade :value="$listing" :required="$formFields['location']['required']" :labels="$formFields['location']['parts']" :area-label="$formFields['location']['label']" :detect-label="$formFields['location']['detect_label']" :detect-busy-label="$formFields['location']['detect_busy_label']" />
+        @if($formFields['location']['hint'])<p class="mt-2 text-xs text-on-surface-variant">{{ __t($formFields['location']['hint']) }}</p>@endif
+      </div>@endif
 
-      <x-form.field name="preferred_hub_id" label="{{ __t('পছন্দের সেফ হাব') }}" type="select">
-        <option value="">{{ __t('যেকোনো নিকটস্থ হাব') }}</option>
+      @if($formFields['preferred_hub_id']['enabled'] && $safeHubEnabled)<div data-gift-order="{{ $formFields['preferred_hub_id']['order'] }}"><x-form.field name="preferred_hub_id" :label="__t($formFields['preferred_hub_id']['label'])" :required="$formFields['preferred_hub_id']['required']" type="select">
+        <option value="">{{ __t($formFields['preferred_hub_id']['placeholder']) }}</option>
         @foreach ($hubs as $h)<option value="{{ $h->id }}" @selected($listing->preferred_hub_id === $h->id)>{{ place($h) }}</option>@endforeach
-      </x-form.field>
-      <x-form.field name="address_note" label="{{ __t('অতিরিক্ত নির্দেশনা') }}" :value="$listing->address_note" />
+      </x-form.field></div>@endif
+      @if($formFields['address_note']['enabled'])<div data-gift-order="{{ $formFields['address_note']['order'] }}"><x-form.field name="address_note" :label="__t($formFields['address_note']['label'])" :required="$formFields['address_note']['required']" :placeholder="__t($formFields['address_note']['placeholder'])" :value="$listing->address_note" /></div>@endif
 
-      <div class="flex flex-wrap gap-3">
+      <div data-gift-order="{{ $formFields['submit']['order'] }}" class="flex flex-wrap gap-3">
         <button type="submit" class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-          <span class="material-symbols-outlined">save</span> {{ __t('পরিবর্তন সংরক্ষণ') }}
+          <span class="material-symbols-outlined">save</span> {{ __t($formFields['submit']['label']) }}
         </button>
         <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-5 py-2.5 font-label text-label-lg">{{ __t('বাতিল') }}</a>
       </div>
@@ -100,5 +109,6 @@
 @endsection
 
 @push('scripts')
-  @include('partials.voice-input-script')
+  <script>document.querySelectorAll('[data-gift-photo-limit]').forEach(input=>input.addEventListener('change',()=>{const max=Number(input.dataset.maxCount)||0, maxKb=Number(input.dataset.maxSizeKb)||0;const files=[...input.files||[]];const invalid=files.length>max||files.some(file=>file.size>maxKb*1024);if(invalid){input.setCustomValidity(files.length>max?'সর্বোচ্চ '+max+'টি ছবি বাছুন।':'প্রতিটি ছবি সর্বোচ্চ '+(maxKb/1024).toFixed(1)+'MB হতে পারবে।');input.reportValidity();input.value='';input.setCustomValidity('');}}));</script>
+  <script>(()=>{const form=document.querySelector('[data-gift-builder]');if(!form)return;[...form.querySelectorAll(':scope > [data-gift-order]')].sort((a,b)=>(Number(a.dataset.giftOrder)||0)-(Number(b.dataset.giftOrder)||0)).forEach(el=>form.append(el));})();</script>
 @endpush
