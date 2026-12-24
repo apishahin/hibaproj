@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\GiftListingForm;
 use App\Services\Media\ImageOptimizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -58,8 +59,21 @@ class V18UploadsAndLayoutTest extends TestCase
 
     public function test_admin_can_order_handover_options_and_set_defaults(): void
     {
-        \App\Support\Settings::put('intent.order', 'pickup,courier,safe_hub', 'listings');
-        \App\Support\Settings::put('intent.defaults', 'pickup,courier', 'listings');
+        $admin = User::factory()->create(['status' => 'active']);
+        $admin->assignRole('super-admin');
+        $handoverOptions = GiftListingForm::handoverOptions();
+        $order = ['pickup' => 0, 'courier' => 1, 'safe_hub' => 2, 'public_landmark' => 3, 'self_drop' => 4];
+        foreach ($order as $key => $position) {
+            $handoverOptions[$key]['enabled'] = true;
+            $handoverOptions[$key]['order'] = $position;
+            $handoverOptions[$key]['default'] = in_array($key, ['pickup', 'courier'], true);
+        }
+        $formRules = GiftListingForm::rules();
+        $this->actingAs($admin)->put(route('admin.settings.update', 'gift_form'), [
+            'title_min' => $formRules['title_min'],
+            'description_min' => $formRules['description_min'],
+            'handover_options' => $handoverOptions,
+        ])->assertRedirect();
 
         $this->assertSame(['pickup', 'courier', 'safe_hub', 'public_landmark', 'self_drop'], array_keys(Listing::enabledHandoverOptions()));
         $this->assertSame(['pickup', 'courier'], Listing::defaultHandoverModes());

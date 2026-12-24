@@ -181,6 +181,8 @@ class AdminControlTest extends TestCase
             ])->assertRedirect();
 
         $this->assertSame('কাঠের চেয়ার (সংশোধিত)', $listing->fresh()->title);
+        // Title edit regenerates a pending listing's slug; build the next route with its current key.
+        $listing = $listing->fresh();
         $this->assertDatabaseHas('listing_reviews', ['listing_id' => $listing->id, 'action' => 'edited']);
 
         // অনুমোদন
