@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Listing;
 use App\Models\User;
+use App\Support\GiftListingForm;
 use App\Services\Otp\OtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -143,12 +144,15 @@ class V17EasyLoginTest extends TestCase
     {
         $admin = User::factory()->create(['status' => 'active']);
         $admin->assignRole('super-admin');
-        $this->actingAs($admin)->put('/admin/settings/listings', [
-            'intent_courier' => '0',
-            'intent_safe_hub' => '1',
-            'intent_pickup' => '1',
-            'intent_self_drop' => '1',
-            'intent_public_landmark' => '0',
+        $handoverOptions = GiftListingForm::handoverOptions();
+        $handoverOptions['courier']['enabled'] = false;
+        $handoverOptions['courier']['default'] = false;
+        $formRules = GiftListingForm::rules();
+
+        $this->actingAs($admin)->put(route('admin.settings.update', 'gift_form'), [
+            'title_min' => $formRules['title_min'],
+            'description_min' => $formRules['description_min'],
+            'handover_options' => $handoverOptions,
         ])->assertRedirect();
         $this->assertFalse(\App\Support\Settings::bool('intent.courier', true), 'অ্যাডমিন বন্ধ করলে সেটিংস সত্যিই false হবে');
 
