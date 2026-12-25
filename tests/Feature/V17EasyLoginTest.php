@@ -173,7 +173,7 @@ class V17EasyLoginTest extends TestCase
 
         $this->actingAs($donor)->get(route('listings.create'))
             ->assertOk()
-            ->assertSee('data-photo-input', false)
+            ->assertSee('data-photo-dropzone="photos"', false)
             ->assertSee('id="photo-preview"', false)
             ->assertSee('হোমপেজ');
     }

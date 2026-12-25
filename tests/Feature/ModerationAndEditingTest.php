@@ -182,7 +182,7 @@ class ModerationAndEditingTest extends TestCase
         $listing = Listing::factory()->create(['status' => 'pending']);
 
         $this->actingAs($moderator)->delete(route('admin.review.destroy', $listing))
-            ->assertRedirect(route('admin.review.queue'));
+            ->assertRedirect(route('admin.review.queue', ['tab' => 'pending']));
         $this->assertSoftDeleted('listings', ['id' => $listing->id]);
     }
 

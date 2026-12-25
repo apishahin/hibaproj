@@ -102,8 +102,13 @@ class V18UploadsAndLayoutTest extends TestCase
 
         foreach ([route('listings.create'), route('wishes.create')] as $url) {
             $html = $this->actingAs($user)->get($url)->assertOk()->getContent();
-            $this->assertStringContainsString('capture="environment"', $html, $url . ' — ক্যামেরা ইনপুট');
-            $this->assertStringContainsString('ক্যামেরা দিয়ে তুলুন', $html);
+            if ($url === route('listings.create')) {
+                $this->assertStringNotContainsString('capture="environment"', $html);
+                $this->assertStringNotContainsString('ক্যামেরা দিয়ে তুলুন', $html);
+            } else {
+                $this->assertStringContainsString('capture="environment"', $html, $url . ' — ক্যামেরা ইনপুট');
+                $this->assertStringContainsString('ক্যামেরা দিয়ে তুলুন', $html);
+            }
         }
     }
 
