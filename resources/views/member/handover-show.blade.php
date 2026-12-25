@@ -137,6 +137,13 @@
             $allowSafeHub = setting_bool('handovers.allow_safe_hub', true);
             $allowCustomPublicPlace = setting_bool('handovers.allow_custom_public_place', true);
           @endphp
+          @if ($allowSafeHub && $allowCustomPublicPlace)
+            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সেফ হাব বেছে নিন অথবা আপনার পছন্দের পাবলিক জায়গার নাম লিখুন।') }}</p>
+          @elseif ($allowSafeHub)
+            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সেফ হাবের তালিকা থেকে একটি বেছে নিন।') }}</p>
+          @elseif ($allowCustomPublicPlace)
+            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('আপনার পছন্দের পাবলিক জায়গার নাম লিখুন।') }}</p>
+          @endif
           @if ($allowSafeHub)
             <label class="block font-label text-label-md text-on-surface">{{ __t('সেফ হাব') }}
               <select name="safe_hub_id" class="mt-1 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
@@ -159,7 +166,6 @@
           @elseif ($handover->place_type === 'custom_public')
             <p class="font-body text-body-sm text-on-surface-variant">{{ __t('বর্তমান পাবলিক স্থান') }}: {{ $handover->custom_place_name }}</p>
           @endif
-          <p class="font-body text-xs text-on-surface-variant">{{ __t('কাস্টম পাবলিক স্থান দিতে নাম লিখুন; সেফ হাব ব্যবহার করলে তালিকা থেকে একটি বেছে নিন।') }}</p>
           <div class="space-y-2">
             @if (setting_bool('handovers.allow_date_pending', true))
               <label class="flex items-center gap-2 font-body text-body-sm text-on-surface"><input type="hidden" name="date_pending" value="0"><input type="checkbox" name="date_pending" value="1" @checked($handover->date_pending)>{{ __t('তারিখ পরে ঠিক করব') }}</label>
@@ -169,7 +175,7 @@
             </label>
           </div>
           <p class="rounded-lg bg-secondary-container/40 p-3 font-body text-xs text-on-surface-variant">{{ __t('ব্যক্তিগত বাসার ঠিকানা দেবেন না। কাস্টম স্থানটি প্রকাশ্য, নিরাপদ মিলনস্থল হতে হবে।') }}</p>
-          <button class="w-full border border-outline-variant text-on-surface rounded-xl py-2.5 font-label text-label-md hover:bg-surface-container">{{ __t('প্রস্তাব পাঠান ও নিজের সম্মতি দিন') }}</button>
+          <button class="w-full bg-primary text-on-primary rounded-xl py-2.5 font-label text-label-lg hover:bg-primary/90">{{ __t('প্রস্তাব পাঠান ও নিজের সম্মতি দিন') }}</button>
         </form>
       </section>
       @endif
