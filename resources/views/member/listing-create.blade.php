@@ -105,7 +105,7 @@
       {{-- v16 — বিভাগ → জেলা → উপজেলা → ইউনিয়ন ক্যাসকেড --}}
       @if($formFields['location']['enabled'])
       <div data-gift-order="{{ $formFields['location']['order'] }}" class="rounded-xl border border-outline-variant/70 bg-surface-container-low/40 p-4 space-y-3">
-        <x-location-cascade :value="$listing ?? null" :required="$formFields['location']['required']" :labels="$formFields['location']['parts']" :area-label="$formFields['location']['label']" :detect-label="$formFields['location']['detect_label']" :detect-busy-label="$formFields['location']['detect_busy_label']" />
+        <x-location-cascade :value="auth()->user()" :required="$formFields['location']['required']" :labels="$formFields['location']['parts']" :area-label="$formFields['location']['label']" :detect-label="$formFields['location']['detect_label']" :detect-busy-label="$formFields['location']['detect_busy_label']" />
         @if($formFields['location']['hint'])<p class="font-body text-body-sm text-on-surface-variant">{{ __t($formFields['location']['hint']) }}</p>@endif
       </div>
       @endif

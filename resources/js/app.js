@@ -1,5 +1,6 @@
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
+import './gift-detail.js';
 
 Alpine.plugin(collapse);
 window.Alpine = Alpine;

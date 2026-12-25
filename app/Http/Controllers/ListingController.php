@@ -7,12 +7,14 @@ use App\Models\District;
 use App\Models\Division;
 use App\Models\Listing;
 use App\Models\Upazila;
+use App\Models\Union;
 use App\Models\SafeHub;
 use App\Models\User;
 use App\Models\Wish;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ListingController extends Controller
 {
@@ -389,10 +391,42 @@ class ListingController extends Controller
             'custom_fields' => ['nullable', 'array'],
         ];
         $rules += \App\Support\GiftListingForm::customRules(\App\Support\GiftListingForm::customFields());
-        return $request->validate($rules, [
+        $data = $request->validate($rules, [
             'title.required' => __t('উপহারের নাম লিখুন।'), 'title.min' => __t('উপহারের নামে অন্তত :min অক্ষর লিখুন।'),
             'description.required' => __t('উপহারের বিবরণ লিখুন।'), 'description.min' => __t('বিবরণে অন্তত :min অক্ষর লিখুন।'),
         ]);
+
+        if ($fieldSettings['location']['enabled']) {
+            $errors = [];
+            $divisionId = $data['division_id'] ?? null;
+            $districtId = $data['district_id'] ?? null;
+            $upazilaId = $data['upazila_id'] ?? null;
+            $unionId = $data['union_id'] ?? null;
+
+            if ($divisionId && $districtId
+                && ! District::whereKey($districtId)->where('division_id', $divisionId)->exists()) {
+                $errors['district_id'] = __t('নির্বাচিত জেলা বিভাগের সঙ্গে মেলে না।');
+            }
+
+            if ($upazilaId) {
+                $upazila = Upazila::with('district')->find($upazilaId);
+                $matchesDistrict = ! $districtId || (int) $upazila?->district_id === (int) $districtId;
+                $matchesDivision = ! $divisionId || (int) $upazila?->district?->division_id === (int) $divisionId;
+                if (! $upazila || ! $matchesDistrict || ! $matchesDivision) {
+                    $errors['upazila_id'] = __t('নির্বাচিত উপজেলা জেলা/বিভাগের সঙ্গে মেলে না।');
+                }
+            }
+
+            if ($unionId && (! $upazilaId || ! Union::whereKey($unionId)->where('upazila_id', $upazilaId)->exists())) {
+                $errors['union_id'] = __t('নির্বাচিত ইউনিয়ন/এলাকা উপজেলার সঙ্গে মেলে না।');
+            }
+
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+        }
+
+        return $data;
     }
 
     /** আপলোড করা ছবি storage/app/public/listings-এ রাখি এবং paths সংরক্ষণ করি */

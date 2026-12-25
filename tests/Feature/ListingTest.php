@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Listing;
+use App\Models\Union;
+use App\Models\Upazila;
 use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -307,6 +309,47 @@ class ListingTest extends TestCase
         $listing = Listing::factory()->create(['donor_id' => $owner->id]);
 
         $this->actingAs($other)->get('/gifts/'.$listing->slug.'/edit')->assertForbidden();
+    }
+
+    public function test_owner_does_not_see_edit_or_request_controls_on_public_detail(): void
+    {
+        $owner = User::factory()->create();
+        $listing = Listing::factory()->create([
+            'donor_id' => $owner->id,
+            'status' => 'approved',
+            'approved_at' => now(),
+        ]);
+
+        $response = $this->actingAs($owner)->get('/gifts/'.$listing->slug)->assertOk();
+        $response->assertDontSee(route('listings.edit', $listing), false);
+        $response->assertDontSee('তালিকা সম্পাদনা');
+        $response->assertDontSee('data-request-btn="'.$listing->slug.'"', false);
+    }
+
+    public function test_create_rejects_union_from_a_different_upazila(): void
+    {
+        $fields = \App\Support\GiftListingForm::fieldSettings();
+        $fields['location']['enabled'] = true;
+        $fields['location']['required'] = false;
+        Settings::put('listings.form_fields', $fields, 'listings');
+
+        $selectedUpazila = Upazila::whereHas('unions')->firstOrFail();
+        $foreignUnion = Union::where('upazila_id', $selectedUpazila->id)->firstOrFail();
+        $otherUpazila = Upazila::whereKeyNot($selectedUpazila->id)->firstOrFail();
+        $district = $otherUpazila->district;
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/gifts', [
+            'title' => 'পরীক্ষার লোকেশন তালিকা',
+            'description' => 'লোকেশন যাচাই করার জন্য যথেষ্ট বর্ণনা দেওয়া হয়েছে।',
+            'category_id' => Category::firstOrFail()->id,
+            'condition' => 'good',
+            'handover_modes' => ['safe_hub'],
+            'division_id' => $district->division_id,
+            'district_id' => $district->id,
+            'upazila_id' => $otherUpazila->id,
+            'union_id' => $foreignUnion->id,
+        ])->assertSessionHasErrors('union_id');
     }
 
     public function test_search_filters_listings(): void

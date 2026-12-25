@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\District;
 use App\Models\Division;
 use App\Models\Upazila;
+use App\Models\Union;
 use App\Models\User;
 use App\Support\GeoData;
 use App\Support\Settings;
@@ -100,6 +101,47 @@ class InstantGeoTest extends TestCase
         $rows = $this->getJson('/location/unions/' . $upazila->id)->assertOk()->json();
         $this->assertNotEmpty($rows);
         $this->assertSame([$upazila->id], collect($rows)->pluck('upazila_id')->unique()->values()->all());
+    }
+
+    public function test_union_endpoint_deduplicates_same_area_names(): void
+    {
+        $original = Union::where('is_active', true)->firstOrFail();
+        Union::create([
+            'upazila_id' => $original->upazila_id,
+            'name_bn' => $original->name_bn,
+            'name_en' => $original->name_en,
+            'type' => $original->type,
+            'is_active' => true,
+        ]);
+        GeoData::forget();
+
+        $rows = $this->getJson('/location/unions/'.$original->upazila_id)->assertOk()->json();
+        $matchingNames = collect($rows)->where('name_bn', $original->name_bn);
+        $this->assertCount(1, $matchingNames);
+    }
+
+    public function test_create_form_prefills_profile_location_without_saving_over_it(): void
+    {
+        $fields = \App\Support\GiftListingForm::fieldSettings();
+        $fields['location']['enabled'] = true;
+        $fields['location']['required'] = false;
+        Settings::put('listings.form_fields', $fields, 'listings');
+
+        $upazila = Upazila::whereHas('unions')->with('district', 'unions')->firstOrFail();
+        $district = $upazila->district;
+        $user = User::factory()->create([
+            'division_id' => $district->division_id,
+            'district_id' => $district->id,
+            'upazila_id' => $upazila->id,
+            'union_id' => $upazila->unions->first()->id,
+        ]);
+
+        $html = $this->actingAs($user)->get('/gifts/create')->assertOk()->getContent();
+        $this->assertStringContainsString("divisionId: '{$user->division_id}'", $html);
+        $this->assertStringContainsString("districtId: '{$user->district_id}'", $html);
+        $this->assertStringContainsString("upazilaId: '{$user->upazila_id}'", $html);
+        $this->assertStringContainsString("unionId: '{$user->union_id}'", $html);
+        $this->assertSame($user->upazila_id, $user->fresh()->upazila_id);
     }
 
     public function test_create_gift_page_loads_location_tree_inline(): void

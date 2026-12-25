@@ -1,7 +1,37 @@
 @extends('layouts.public')
 
 @section('content')
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+  @php
+    $locationParts = collect([
+      $listing->district ? place($listing->district) : null,
+      $listing->upazila ? place($listing->upazila) : null,
+      $listing->union ? place($listing->union) : null,
+    ])->filter()->unique()->values();
+    $lightboxImage = $listing->coverUrl() ?: $listing->thumbUrl();
+    $galleryImages = collect($listing->photos ?? [])->filter()
+      ->map(fn ($path) => \App\Support\Media::url($path))->values()->all();
+    if ($lightboxImage && $galleryImages === []) $galleryImages = [$lightboxImage];
+    $photoCount = count($galleryImages);
+    $donorRole = $listing->donor->hasRole('super-admin') ? 'super-admin'
+      : ($listing->donor->hasRole('moderator') ? 'moderator'
+      : ($listing->donor->hasRole('mediator') ? 'mediator' : 'member'));
+    $donorRoleLabel = match ($donorRole) {
+      'super-admin' => __t('প্রশাসক'),
+      'moderator' => __t('মডারেটর'),
+      'mediator' => __t('মধ্যস্থতাকারী'),
+      default => __t('সদস্য'),
+    };
+    $donorRoleIcon = match ($donorRole) {
+      'super-admin' => 'admin_panel_settings',
+      'moderator' => 'shield_person',
+      'mediator' => 'volunteer_activism',
+      default => 'person',
+    };
+    $canRequest = $listing->status === 'approved' && auth()->id() !== $listing->donor_id;
+    $hasPendingRequest = auth()->check() && $canRequest && \App\Support\GiftRequestState::pending($listing, auth()->user());
+  @endphp
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-32 lg:pb-8 space-y-8">
 
     <nav class="flex items-center gap-1 font-body text-body-sm text-on-surface-variant" aria-label="{{ __t('ব্রেডক্রাম্ব') }}">
       <a href="{{ route('home') }}" class="hover:text-primary">{{ __t('হোম') }}</a>
@@ -13,14 +43,39 @@
 
     <div class="grid lg:grid-cols-[1.4fr_1fr] gap-8">
       {{-- বাম পাশ --}}
-      <div class="space-y-6">
-        <x-gift-media :listing="$listing" class="w-full h-72 sm:h-96 rounded-xl border border-outline-variant" />
+      <div class="contents lg:block lg:space-y-6">
+        <div class="order-1 relative group bg-surface-container-lowest border border-outline-variant rounded-xl p-2.5 sm:p-3.5 shadow-sm" @if ($photoCount > 1) data-gift-gallery data-gallery-images='@json($galleryImages)' data-gallery-index="0" @endif>
+          @if ($lightboxImage)
+            <div class="relative overflow-hidden rounded-lg bg-surface-container-low">
+              <button type="button" data-gift-lightbox-open data-image="{{ $lightboxImage }}" data-alt="{{ content_t($listing->title) }}"
+                      class="relative block w-full text-start cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                      aria-label="{{ __t('ছবি বড় করে দেখুন') }}">
+                <img data-gallery-main-image src="{{ $listing->thumbUrl() }}" alt="{{ content_t($listing->title) }}" class="w-full h-72 sm:h-96 object-cover" fetchpriority="high">
+                <span class="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest/95 px-3 py-2 font-label text-label-sm text-on-surface shadow">
+                  <span class="material-symbols-outlined text-[18px]">zoom_in</span>{{ __t('বড় করে দেখুন') }}
+                </span>
+              </button>
+              <span data-gallery-counter class="absolute bottom-3 left-3 inline-flex items-center gap-1 bg-inverse-surface/80 text-inverse-on-surface rounded-full px-2.5 py-1 font-label text-label-sm tabular-nums">
+                <span class="material-symbols-outlined text-[16px]">photo_camera</span><span data-gallery-count>{{ \App\Support\Locale::number(1) }}/{{ \App\Support\Locale::number($photoCount) }} {{ __t('ছবি') }}</span>
+              </span>
+              @if ($photoCount > 1)
+                <button type="button" data-gallery-prev aria-label="{{ __t('আগের ছবি') }}" class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-surface-container-lowest/90 text-on-surface p-2 shadow"><span class="material-symbols-outlined">chevron_left</span></button>
+                <button type="button" data-gallery-next aria-label="{{ __t('পরের ছবি') }}" class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-surface-container-lowest/90 text-on-surface p-2 shadow"><span class="material-symbols-outlined">chevron_right</span></button>
+              @endif
+            </div>
+          @else
+            <x-gift-media :listing="$listing" class="w-full h-72 sm:h-96 rounded-lg border border-outline-variant" />
+          @endif
+        </div>
 
-        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
+        <div class="order-2 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
           <div class="flex flex-wrap items-center gap-2">
             <x-status-chip tone="warning" icon="auto_awesome">{{ $listing->conditionLabel() }}</x-status-chip>
             <x-status-chip tone="success" icon="menu_book">{{ place($listing->category, 'সাধারণ') }}</x-status-chip>
-            <x-status-chip tone="neutral" icon="schedule">{{ __t('প্রকাশিত') }} {{ $listing->approved_at?->locale(app()->getLocale())->diffForHumans() ?? 'সদ্য' }}</x-status-chip>
+            @if ($listing->status === 'approved')
+              <x-status-chip tone="neutral" icon="check_circle">{{ __t('উপলব্ধ') }}</x-status-chip>
+            @endif
+            <x-status-chip tone="neutral" icon="schedule">{{ __t('প্রকাশিত') }} {{ \App\Support\Locale::number($listing->approved_at?->locale(app()->getLocale())->diffForHumans() ?? 'সদ্য') }}</x-status-chip>
           </div>
 
           <h1 class="font-headline text-headline-lg text-on-surface">{{ content_t($listing->title) }}</h1>
@@ -39,10 +94,10 @@
 
           @include('partials.ads-slot', ['slot' => 'article'])
 
-          <dl class="grid grid-cols-2 gap-4 pt-2 border-t border-outline-variant font-body text-body-sm">
-            <div class="col-span-2">
-              <dt class="text-on-surface-variant">{{ __t('দাতা যেভাবে দিতে চান') }}</dt>
-              <dd class="flex flex-wrap gap-1.5 mt-1">
+          <div class="space-y-3 pt-2 border-t border-outline-variant">
+            <div class="space-y-2">
+              <div class="font-label text-label-md text-on-surface-variant">{{ __t('দাতা যেভাবে দিতে চান') }}</div>
+              <div class="flex flex-wrap gap-1.5">
                 @foreach ($listing->handoverModes() as $mode)
                   @php($opt = \App\Support\GiftListingForm::handoverOptions()[$mode] ?? \App\Models\Listing::HANDOVER_OPTIONS[$mode] ?? null)
                   @if ($opt)
@@ -53,29 +108,31 @@
                 @endforeach
                 @if ($listing->supportsPersonToPerson())
                   <span class="inline-flex items-center gap-1 rounded-full bg-secondary-container/60 text-on-secondary-container px-2.5 py-1 font-label text-label-sm">
-                    <span class="material-symbols-outlined text-[15px]">handshake</span>{{ __t('ব্যক্তি-থেকে-ব্যক্তি') }}
+                    <span class="material-symbols-outlined text-[15px]">handshake</span>{{ __t('সরাসরি হস্তান্তর') }}
                   </span>
                 @endif
-              </dd>
+              </div>
             </div>
-            <div>
-              <dt class="text-on-surface-variant">{{ __t('এলাকা') }}</dt>
-              <dd class="text-on-surface font-medium">
-                {{ place($listing->district, '—') }}{{ $listing->upazila ? ', '.place($listing->upazila) : '' }}{{ $listing->union ? ', '.place($listing->union) : '' }}
-              </dd>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-surface-container-low rounded-xl p-3.5 flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-primary mt-0.5">location_on</span>
+                <div class="space-y-0.5 min-w-0">
+                  <div class="font-label text-label-sm text-on-surface-variant">{{ __t('এলাকা') }}</div>
+                  <div class="font-headline text-title-sm text-on-surface">{{ $locationParts->implode(', ') ?: '—' }}</div>
+                </div>
+              </div>
+              <div class="bg-surface-container-low rounded-xl p-3.5 flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-primary mt-0.5">verified_user</span>
+                <div class="space-y-0.5 min-w-0">
+                  <div class="font-label text-label-sm text-on-surface-variant">{{ __t('পছন্দের সেফ হাব') }}</div>
+                  <div class="font-headline text-title-sm text-on-surface">{{ place($listing->preferredHub, 'যেকোনো নিকটস্থ হাব') }}</div>
+                </div>
+              </div>
             </div>
-            <div>
-              <dt class="text-on-surface-variant">{{ __t('পছন্দের সেফ হাব') }}</dt>
-              <dd class="text-on-surface font-medium">{{ place($listing->preferredHub, 'যেকোনো নিকটস্থ হাব') }}</dd>
-            </div>
-            <div>
-              <dt class="text-on-surface-variant">{{ __t('অবস্থা') }}</dt>
-              <dd class="text-on-surface font-medium">{{ $listing->statusLabel() }}</dd>
-            </div>
-          </dl>
+          </div>
         </div>
 
-        <div class="bg-surface-container-low border border-outline-variant rounded-xl p-6 space-y-3">
+        <div class="order-4 bg-surface-container-low border border-outline-variant rounded-xl p-6 space-y-3">
           <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
             <span class="material-symbols-outlined text-primary">verified_user</span> {{ __t('নিরাপদ হস্তান্তরের অঙ্গীকার') }}
           </h2>
@@ -88,24 +145,25 @@
       </div>
 
       {{-- ডান পাশ --}}
-      <aside class="space-y-5">
-        @include('partials.ads-slot', ['slot' => 'sidebar'])
-        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
+      <aside class="contents lg:flex lg:flex-col lg:gap-5">
+        <div class="order-3 lg:order-none bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
           <div class="flex items-start gap-3">
             <x-avatar :user="$listing->donor" size="12" />
             <div class="min-w-0">
-              <a href="{{ route('donors.show', $listing->donor) }}" class="font-label text-label-lg text-on-surface truncate hover:text-primary inline-flex items-center gap-1">
-                {{ $listing->donor->name }}
-                <span class="material-symbols-outlined text-[16px] text-on-surface-variant">chevron_right</span>
-              </a>
-              <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 flex-wrap">
-                <span class="material-symbols-outlined text-[16px] text-primary">verified</span>
-                {{ $listing->donor->trustLabel() }}
+              <div class="flex flex-wrap items-center gap-1.5">
+                <a href="{{ route('donors.show', $listing->donor) }}" class="font-label text-label-lg text-on-surface truncate hover:text-primary inline-flex items-center gap-1">
+                  {{ $listing->donor->name }}
+                </a>
+                <span class="inline-flex items-center gap-1 rounded-full bg-primary-fixed text-on-primary-fixed px-2.5 py-0.5 font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[15px]">{{ $donorRoleIcon }}</span>{{ $donorRoleLabel }}
+                </span>
                 @if ($listing->donor->donorBadge())
-                  · <span class="rounded-full bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 font-label text-label-sm">{{ $listing->donor->donorBadge() }}</span>
+                  <span class="rounded-full bg-secondary-fixed text-on-secondary-fixed px-2 py-0.5 font-label text-label-sm">{{ $listing->donor->donorBadge() }}</span>
                 @endif
-              </p>
+              </div>
+              <p class="mt-0.5 font-body text-body-sm text-on-surface-variant">{{ __t('সদস্য') }} • {{ \App\Support\Locale::number($listing->donor->created_at?->locale(app()->getLocale())->translatedFormat('F Y') ?? '—') }}</p>
             </div>
+            <a href="{{ route('donors.show', $listing->donor) }}" class="shrink-0 text-on-surface-variant" aria-label="{{ __t('দাতার প্রোফাইল দেখুন') }}"><span class="material-symbols-outlined">chevron_right</span></a>
           </div>
 
           {{-- দাতার মোট দান ও দোয়ার সংখ্যা --}}
@@ -120,96 +178,75 @@
             </div>
           </div>
 
-          {{-- অনুরোধ + দোয়া --}}
-          <div class="grid grid-cols-2 gap-2">
-            @auth
-              @if (auth()->id() === $listing->donor_id)
-                <a href="{{ route('listings.edit', $listing) }}"
-                   class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container text-on-surface px-3 py-2.5 font-label text-label-md">
-                  <span class="material-symbols-outlined text-[18px]">edit</span> {{ __t('সম্পাদনা') }}
-                </a>
-              @elseif ($listing->status === 'approved')
-                @if (\App\Support\GiftRequestState::pending($listing, auth()->user()))
-                  <a href="{{ route('handovers.index') }}"
-                     class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary-fixed text-on-secondary-fixed px-3 py-2.5 font-label text-label-md">
-                    <span class="material-symbols-outlined text-[18px]">check</span> {{ __t('অনুরোধ পাঠানো') }}
-                  </a>
-                @else
-                  <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
-                        data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
-                        data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}"
-                        data-area="{{ rawurlencode(place($listing->district)) }}">
-                    @csrf
-                    <button type="submit" data-request-btn="{{ $listing->slug }}"
-                            class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md hover:bg-primary-hover">
-                      <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
-                    </button>
-                  </form>
-                @endif
-              @else
-                <span class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container text-on-surface-variant px-3 py-2.5 font-label text-label-md">
-                  <span class="material-symbols-outlined text-[18px]">info</span> {{ $listing->statusLabel() }}
-                </span>
-              @endif
-            @else
-              {{-- v25.8 — অতিথি: লগইন পাতায় নয়, পপআপ --}}
-              <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
-                 data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
-                 data-guest-giver="{{ rawurlencode(content_t($listing->donor->name ?? '', __t('প্রতিবেশী'))) }}"
-                 data-guest-area="{{ rawurlencode($listing->district->name_bn ?? '') }}"
-                 class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label text-label-md">
-                <span class="material-symbols-outlined text-[18px]">pan_tool_alt</span> {{ __t('অনুরোধ') }}
-              </a>
-            @endauth
-            @auth
-              <form method="POST" action="{{ route('thanks.toggle', $listing) }}" class="contents js-thanks"
-                    data-listing-id="{{ $listing->slug }}">
-                @csrf
-                <button type="submit" data-thanks-btn class="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 font-label text-label-md
-                        {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
-                  <span class="material-symbols-outlined text-[18px]">volunteer_activism</span>
-                  <span data-thanks-label>{{ $listing->thankedBy(auth()->user()) ? 'দোয়া হয়েছে' : 'দোয়া' }}</span>
-                </button>
-              </form>
-            @else
-              <a href="{{ route('login') }}" data-guest-open="thanks" data-guest-listing="{{ $listing->slug }}"
-                 class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 font-label text-label-md text-on-surface-variant">
-                <span class="material-symbols-outlined text-[18px]">volunteer_activism</span> {{ __t('দোয়া') }}
-              </a>
-            @endauth
-          </div>
-
           @auth
-            <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="js-save" data-listing-id="{{ $listing->slug }}">
-              @csrf
-              <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
-                <span class="material-symbols-outlined" data-save-icon>{{ $saved ? 'bookmark_remove' : 'bookmark_add' }}</span>
-                <span data-save-label>{{ $saved ? 'সংরক্ষণ থেকে সরান' : 'সংরক্ষণ করুন' }}</span>
-              </button>
-            </form>
-            @if (auth()->id() === $listing->donor_id)
-              <a href="{{ route('listings.edit', $listing) }}" class="w-full inline-flex items-center justify-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-4 py-2.5 font-label text-label-lg">
-                <span class="material-symbols-outlined">edit</span> {{ __t('তালিকা সম্পাদনা') }}
-              </a>
+            @if (auth()->id() !== $listing->donor_id && $listing->status === 'approved')
+              @if ($hasPendingRequest)
+                <a href="{{ route('handovers.index') }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-secondary-fixed text-on-secondary-fixed px-4 py-3 font-label text-label-lg">
+                  <span class="material-symbols-outlined">check</span>{{ __t('অনুরোধ পাঠানো') }}
+                </a>
+              @else
+                <form method="POST" action="{{ route('gifts.request', $listing) }}" class="js-request"
+                      data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
+                      data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}">
+                  @csrf
+                  <button type="submit" data-request-btn="{{ $listing->slug }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg hover:bg-primary-hover">
+                    <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
+                  </button>
+                </form>
+              @endif
             @endif
           @else
             <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
                data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
                data-guest-giver="{{ rawurlencode(content_t($listing->donor->name ?? '', __t('প্রতিবেশী'))) }}"
-               data-guest-area="{{ rawurlencode($listing->district->name_bn ?? '') }}"
-               class="w-full inline-flex items-center justify-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-4 py-3 font-label text-label-lg">
-              <span class="material-symbols-outlined">login</span> {{ __t('যোগাযোগের অনুরোধ পাঠান') }}
+               data-guest-area="{{ rawurlencode($locationParts->first() ?? '') }}"
+               class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg">
+              <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
             </a>
-            <p class="font-body text-body-sm text-on-surface-variant text-center">{{ __t('যোগাযোগের অনুরোধ পাঠাতে লগইন প্রয়োজন — আপনার ফোন নম্বর গোপন থাকবে।') }}</p>
           @endauth
+
+          <div class="grid grid-cols-3 gap-2">
+            @auth
+              <form method="POST" action="{{ route('thanks.toggle', $listing) }}" class="js-thanks" data-listing-id="{{ $listing->slug }}">
+                @csrf
+                <button type="submit" data-thanks-btn class="w-full inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 font-label text-label-sm {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
+                  <span class="material-symbols-outlined text-[18px]">volunteer_activism</span>
+                  <span data-thanks-label>{{ $listing->thankedBy(auth()->user()) ? __t('দোয়া পাঠানো হয়েছে') : __t('দোয়া পাঠান') }}</span>
+                </button>
+              </form>
+              <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="js-save" data-listing-id="{{ $listing->slug }}">
+                @csrf
+                <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" class="w-full inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-[18px]" data-save-icon>{{ $saved ? 'bookmark_remove' : 'bookmark_add' }}</span>
+                  <span data-save-label>{{ $saved ? __t('সেভ করা হয়েছে') : __t('সেভ করুন') }}</span>
+                </button>
+              </form>
+            @else
+              <a href="{{ route('login') }}" data-guest-open="thanks" data-guest-listing="{{ $listing->slug }}"
+                 class="inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant">
+                <span class="material-symbols-outlined text-[18px]">volunteer_activism</span>{{ __t('দোয়া পাঠান') }}
+              </a>
+              <a href="{{ route('login') }}" data-guest-open="save" data-guest-listing="{{ $listing->slug }}" class="inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant">
+                <span class="material-symbols-outlined text-[18px]">bookmark_add</span><span data-guest-save-label>{{ __t('সেভ করুন') }}</span>
+              </a>
+            @endauth
+            <button type="button" data-share-gift data-url="{{ url()->current() }}" class="inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[18px]">share</span>{{ __t('শেয়ার') }}
+            </button>
+          </div>
+          <div class="text-center pt-2 border-t border-outline-variant">
+            <a href="{{ route('safety.report') }}" class="inline-flex items-center gap-1 text-tertiary hover:underline font-label text-label-sm rounded px-2 py-1">
+              <span class="material-symbols-outlined text-[16px]">flag</span>{{ __t('সন্দেহজনক? রিপোর্ট করুন') }}
+            </a>
+          </div>
         </div>
 
-        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
+        <div class="order-5 lg:order-none bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
           <h2 class="font-headline text-title-md text-on-surface">{{ __t('পছন্দের সেফ হাব') }}</h2>
           @if ($listing->preferredHub)
             <p class="font-body text-body-sm text-on-surface-variant">
               {{ place($listing->preferredHub) }}<br>
-              {{ $listing->preferredHub->address_landmark_bn }} • {{ $listing->preferredHub->operating_hours }}
+              {{ $listing->preferredHub->address_landmark_bn }} • {{ \App\Support\Locale::number($listing->preferredHub->operating_hours ?? '') }}
             </p>
             <a href="{{ route('hubs.show', $listing->preferredHub) }}" class="inline-flex items-center gap-1 text-primary font-label text-label-lg">
               {{ __t('হাবের বিস্তারিত') }} <span class="material-symbols-outlined">arrow_forward</span>
@@ -218,12 +255,13 @@
             <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সমন্বয়ের সময় নিকটস্থ যেকোনো সেফ হাব বেছে নেওয়া যাবে।') }}</p>
           @endif
         </div>
+        <div class="order-6 lg:order-none">@include('partials.ads-slot', ['slot' => 'sidebar'])</div>
       </aside>
     </div>
 
     @if ($similar->isNotEmpty())
       <section class="space-y-4 pt-4">
-        <x-section-heading title="{{ __t('একই ধরনের উপহার') }}" subtitle="Similar gifts" :link="route('listings.explore', ['category' => $listing->category->slug ?? null])" />
+        <x-section-heading title="{{ __t('একই ধরনের উপহার') }}" :link="route('listings.explore', ['category' => $listing->category->slug ?? null])" />
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           @foreach ($similar as $item)
             <x-gift-card :listing="$item" />
@@ -232,4 +270,34 @@
       </section>
     @endif
   </div>
+
+  @if ($lightboxImage)
+    <div class="hidden fixed inset-0 z-[90] bg-black/90 p-4 sm:p-8 items-center justify-center" role="dialog" aria-modal="true" aria-label="{{ __t('উপহারের ছবি') }}" data-gift-lightbox>
+      <button type="button" data-lightbox-close class="absolute top-4 right-4 rounded-full bg-white/15 text-white p-2" aria-label="{{ __t('বন্ধ করুন') }}"><span class="material-symbols-outlined">close</span></button>
+      <img data-lightbox-image src="" alt="" class="max-h-full max-w-full object-contain rounded-lg">
+    </div>
+  @endif
+
+  @if ($canRequest && !$hasPendingRequest)
+    <div class="lg:hidden fixed inset-x-0 z-[41] bg-surface-container-lowest/95 backdrop-blur border-t border-outline-variant px-4 py-3" style="bottom: calc(4rem + env(safe-area-inset-bottom));">
+      @auth
+        <form method="POST" action="{{ route('gifts.request', $listing) }}" class="js-request max-w-3xl mx-auto"
+              data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
+              data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}">
+          @csrf
+          <button type="submit" data-request-btn="{{ $listing->slug }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg shadow">
+            <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
+          </button>
+        </form>
+      @else
+        <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
+           data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
+           data-guest-giver="{{ rawurlencode(content_t($listing->donor->name ?? '', __t('প্রতিবেশী'))) }}"
+           data-guest-area="{{ rawurlencode($locationParts->first() ?? '') }}"
+           class="max-w-3xl mx-auto w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg shadow">
+          <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
+        </a>
+      @endauth
+    </div>
+  @endif
 @endsection

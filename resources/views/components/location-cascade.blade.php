@@ -115,6 +115,25 @@
         return this.isEn ? (row.name_en || row.name_bn || '') : (row.name_bn || row.name_en || '');
       },
 
+      uniqueRows(rows) {
+        const ids = new Set();
+        const labels = new Set();
+        return (Array.isArray(rows) ? rows : []).filter((row) => {
+          const id = String(row?.id ?? '');
+          const label = String(this.pick(row) || '').normalize('NFC').replace(/\s+/gu, ' ').trim().toLocaleLowerCase();
+          if (!id || ids.has(id) || !label || labels.has(label)) return false;
+          ids.add(id);
+          labels.add(label);
+          return true;
+        });
+      },
+
+      addSelectedUnion(keep) {
+        if (!keep || !this.unionId || this.unionList.some(u => String(u.id) === String(this.unionId))) return;
+        const selected = { id: String(this.unionId), name_bn: this.detectedNames.union || __t('নির্বাচিত এলাকা') };
+        this.unionList = this.uniqueRows([selected, ...this.unionList]);
+      },
+
       async init() {
         // ১) সাথে সাথে ব্লেড থেকে আসা মান দেখাই (নেটওয়ার্কের অপেক্ষা নেই)
         this.prefill();
@@ -210,12 +229,10 @@
         if (!keep) this.unionId = '';
         if (!this.upazilaId) { this.unionList = []; return; }
 
-        // ব্লেডে দেওয়া ইউনিয়ন (সম্পাদনার সময়) থাকলে সেটাই আগে
+        // Clone + dedupe cached arrays before adding a selected-value fallback.
         if (!this._unions && (this._seed?.unions || []).length) {
-          this.unionList = this._seed.unions;
-          if (keep && this.unionId && !this.unionList.some(u => String(u.id) === String(this.unionId))) {
-            this.unionList.unshift({ id: this.unionId, name_bn: this.detectedNames.union || __t('নির্বাচিত এলাকা') });
-          }
+          this.unionList = this.uniqueRows(this._seed.unions);
+          this.addSelectedUnion(keep);
           return;
         }
 
@@ -227,10 +244,8 @@
         }
         // এর মধ্যে ব্যবহারকারী আরেক উপজেলা বেছে নিলে পুরোনো উত্তর ফেলে দিই
         if (String(this.upazilaId) !== key) return;
-        this.unionList = this._unionMemo[key] || [];
-        if (keep && this.unionId && !this.unionList.some(u => String(u.id) === String(this.unionId))) {
-          this.unionList.unshift({ id: this.unionId, name_bn: this.detectedNames.union || __t('নির্বাচিত এলাকা') });
-        }
+        this.unionList = this.uniqueRows(this._unionMemo[key]);
+        this.addSelectedUnion(keep);
       },
 
       /** শনাক্ত করা লোকেশন বসানো (lat/lng সহ) */

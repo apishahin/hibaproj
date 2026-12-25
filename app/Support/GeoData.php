@@ -53,10 +53,27 @@ class GeoData
     /** localStorage-এ পুরো ট্রি দেওয়ার জন্য (নির্বাচনের সাথে সাথেই পরের ধাপ) */
     public static function unions(): array
     {
-        return Cache::remember('geo.opt.unions', now()->addDays(self::TTL_DAYS), function () {
-            return \App\Models\Union::where('is_active', true)->orderBy('name_bn')
+        return Cache::remember('geo.opt.unions.v2', now()->addDays(self::TTL_DAYS), function () {
+            $seen = [];
+
+            return \App\Models\Union::where('is_active', true)->orderBy('name_bn')->orderBy('id')
                 ->get(['id', 'upazila_id', 'name_bn', 'name_en', 'type', 'lat', 'lng'])
-                ->map(fn ($u) => self::row($u) + ['upazila_id' => (int) $u->upazila_id, 'type' => $u->type])->all();
+                ->map(fn ($u) => self::row($u) + ['upazila_id' => (int) $u->upazila_id, 'type' => $u->type])
+                ->filter(function (array $row) use (&$seen) {
+                    // Same parent, type, and displayed name should produce a single option.
+                    $parent = $row['upazila_id'].'|'.$row['type'].'|';
+                    $keys = array_filter([
+                        $parent.mb_strtolower(trim(preg_replace('/\s+/u', ' ', $row['name_bn']))),
+                        $parent.mb_strtolower(trim(preg_replace('/\s+/u', ' ', $row['name_en']))),
+                    ]);
+                    if (array_intersect($keys, array_keys($seen))) {
+                        return false;
+                    }
+                    foreach ($keys as $key) $seen[$key] = true;
+
+                    return true;
+                })
+                ->values()->all();
         });
     }
 
@@ -80,6 +97,7 @@ class GeoData
         foreach (['divisions', 'districts', 'upazilas', 'unions'] as $k) {
             Cache::forget('geo.opt.' . $k);
         }
+        Cache::forget('geo.opt.unions.v2');
         Cache::forget('geo.upazila.points');
     }
 

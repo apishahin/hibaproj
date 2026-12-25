@@ -14,8 +14,10 @@
     $pwaBody = $pwaLocale === 'en'
         ? setting('pwa.prompt_body_en') ?: __t(setting('pwa.prompt_body_bn') ?: 'হোম স্ক্রিনে যোগ করলে দ্রুত খোলে — ইন্টারনেট দুর্বল হলেও কাজ করে।')
         : (setting('pwa.prompt_body_bn') ?: 'হোম স্ক্রিনে যোগ করলে দ্রুত খোলে — ইন্টারনেট দুর্বল হলেও কাজ করে।');
-    $pwaPosition = (string) setting('pwa.prompt_position', 'bottom');
-    $pwaStyle = (string) setting('pwa.prompt_style', 'card');
+    // Gift detail uses a compact dismissible corner toast; keep admin settings elsewhere.
+    $isGiftDetail = request()->routeIs('listings.show');
+    $pwaPosition = $isGiftDetail ? 'top-right' : (string) setting('pwa.prompt_position', 'bottom');
+    $pwaStyle = $isGiftDetail ? 'minimal' : (string) setting('pwa.prompt_style', 'card');
     $pwaWidth = (int) setting('pwa.prompt_size', 416);
     $pwaRadius = (int) setting('pwa.prompt_radius', 16);
     $pwaBg = (string) setting('pwa.prompt_bg');

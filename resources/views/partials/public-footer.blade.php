@@ -53,7 +53,7 @@
       @if (settings('site.support_email'))
         <p class="font-body text-body-sm text-on-surface-variant"><a class="text-primary" href="mailto:{{ settings('site.support_email') }}">{{ settings('site.support_email') }}</a></p>
       @endif
-      <p class="font-bilingual text-bilingual-hint text-on-surface-variant tabular-nums">{{ __t('© 2026 Hiba Civic Mutual Aid') }}</p>
+      <p class="font-bilingual text-bilingual-hint text-on-surface-variant tabular-nums pr-14 sm:pr-16">© ২০২৬ ফ্রি শেয়ার বিডি</p>
     </div>
   </div>
 </footer>
