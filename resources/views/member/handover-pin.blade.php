@@ -7,7 +7,7 @@
         <span class="material-symbols-outlined" style="font-size:32px;">pin</span>
       </div>
       <h1 class="font-headline text-headline-md text-on-surface">{{ __t('হস্তান্তর যাচাই') }}</h1>
-      <p class="font-body text-body-sm text-on-surface-variant">{{ __t('রেফারেন্স') }} {{ $handover->reference_code }} • {{ place($handover->hub, 'সেফ হাব') }}</p>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ __t('রেফারেন্স') }} {{ $handover->reference_code }} • {{ $handover->place_type === 'custom_public' ? $handover->custom_place_name : place($handover->hub, 'সেফ হাব') }}</p>
     </div>
 
     <div class="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3 font-body text-body-sm text-on-surface-variant">
@@ -51,7 +51,7 @@
         @endif
         <div class="bg-secondary-container/40 border border-secondary/20 rounded-xl p-4">
           <p class="font-body text-body-sm text-on-surface">
-            <strong class="font-label">{{ __t('মনে রাখুন') }}</strong> {{ __t('PIN কখনো টাকার বিনিময়ে দেবেন না, কারো সাথে শেয়ার করবেন না। হস্তান্তর সবসময় সেফ হাবে, মধ্যস্থতাকারীর সামনে সম্পন্ন হবে।') }}
+            <strong class="font-label">{{ __t('মনে রাখুন') }}</strong> {{ __t('PIN কখনো টাকার বিনিময়ে দেবেন না, কারো সাথে শেয়ার করবেন না। হস্তান্তর সম্মত প্রকাশ্য সেফ হাব বা কাস্টম পাবলিক স্থানে সম্পন্ন করুন।') }}
           </p>
         </div>
         <a href="{{ route('handovers.show', $handover) }}"

@@ -16,12 +16,23 @@
         @endif
         <dl class="grid sm:grid-cols-2 gap-4 font-body text-body-sm">
           <div><dt class="text-on-surface-variant">{{ __t('রেফারেন্স') }}</dt><dd class="text-on-surface font-label tabular-nums">{{ $handover->reference_code }}</dd></div>
-          <div><dt class="text-on-surface-variant">{{ __t('সেফ হাব') }}</dt><dd class="text-on-surface">{{ place($handover->hub, '—') }}</dd></div>
-          <div><dt class="text-on-surface-variant">{{ __t('সময়') }}</dt><dd class="text-on-surface tabular-nums">{{ $handover->scheduled_at?->isoFormat('D MMMM YYYY, h:mm A') ?? 'নির্ধারিত হয়নি' }}</dd></div>
+          <div><dt class="text-on-surface-variant">{{ __t('হস্তান্তরের স্থান') }}</dt><dd class="text-on-surface">{{ $handover->place_type === 'custom_public' ? $handover->custom_place_name : place($handover->hub, '—') }}</dd>
+            @if ($handover->place_type === 'custom_public' && $handover->custom_place_details)<p class="mt-1 text-on-surface-variant">{{ $handover->custom_place_details }}</p>@endif
+          </div>
+          <div><dt class="text-on-surface-variant">{{ __t('সময়') }}</dt><dd class="text-on-surface tabular-nums">{{ (int) $handover->logistics_version === 0 && $handover->scheduled_at ? __t('পুরনো, পুনরায় নিশ্চিত করতে হবে: ').$handover->scheduled_at->isoFormat('D MMMM YYYY, h:mm A') : ($handover->date_pending ? __t('তারিখ পরে ঠিক হবে') : ($handover->scheduled_at?->isoFormat('D MMMM YYYY, h:mm A') ?? __t('এখনো প্রস্তাব করা হয়নি'))) }}</dd></div>
+          <div><dt class="text-on-surface-variant">{{ __t('পরিকল্পনার সম্মতি') }}</dt><dd class="text-on-surface">{{ $handover->logisticsMutuallyConfirmed() ? __t('দুই পক্ষ সম্মত') : __t('দুই পক্ষের সম্মতি বাকি') }}</dd></div>
+          <div><dt class="text-on-surface-variant">{{ __t('দাতার বাস্তব হস্তান্তর নিশ্চিতকরণ') }}</dt><dd class="text-on-surface">{{ $handover->donor_transfer_confirmed_at ? __t('নিশ্চিত') : __t('বাকি') }}</dd></div>
+          <div><dt class="text-on-surface-variant">{{ __t('গ্রহীতার বাস্তব হস্তান্তর নিশ্চিতকরণ') }}</dt><dd class="text-on-surface">{{ $handover->recipient_transfer_confirmed_at ? __t('নিশ্চিত') : __t('বাকি') }}</dd></div>
+          <div><dt class="text-on-surface-variant">{{ __t('শেষ PIN যাচাই') }}</dt><dd class="text-on-surface">{{ $handover->verified_at ? __t('যাচাই হয়েছে') : __t('বাকি') }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('টেবিল') }}</dt><dd class="text-on-surface">{{ $handover->allocated_table ?? '—' }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('দাতা') }}</dt><dd class="text-on-surface">{{ $handover->donor->name }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('গ্রহীতা') }}</dt><dd class="text-on-surface">{{ $handover->recipient->name }}</dd></div>
         </dl>
+        @if ($handover->status === 'cancelled')
+          <div class="rounded-xl border border-error/30 bg-error/5 p-4 font-body text-body-sm text-on-surface"><strong>{{ __t('বাতিলের কারণ') }}:</strong> {{ $handover->cancellation_reason }}<p class="mt-1 text-on-surface-variant">{{ __t('বাতিল করেছেন') }}: {{ $handover->cancelledBy?->name ?? '—' }} · {{ $handover->cancelled_at?->isoFormat('D MMM YYYY, h:mm A') }}</p></div>
+        @elseif ($handover->status === 'completed')
+          <p class="rounded-xl bg-secondary-container/40 p-3 font-body text-body-sm text-on-surface-variant">{{ __t('হস্তান্তর সম্পন্ন। সাধারণ বাতিল প্রযোজ্য নয়; সমস্যা হলে সহায়তা/বিরোধ নিষ্পত্তির জন্য যোগাযোগ করুন।') }}</p>
+        @endif
 
         @if ($handover->isOpen())
           <div class="flex flex-wrap gap-2 pt-2">
@@ -41,17 +52,28 @@
                 </button>
               </form>
             @endif
-            @if ($handover->status === 'pending_acceptance' && in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true))
-              <form method="POST" action="{{ route('gifts.request.cancel', $handover) }}">
+            @if (in_array($handover->status, ['scheduled', 'at_hub'], true) && $handover->logistics_version > 0 && in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && ! $handover->logisticsConfirmedBy(auth()->user()))
+              <form method="POST" action="{{ route('handovers.logistics.confirm', $handover) }}">
                 @csrf
-                <button class="inline-flex items-center gap-2 border border-outline-variant text-on-surface-variant rounded-xl px-5 py-2.5 font-label text-label-lg hover:bg-surface-container">
-                  <span class="material-symbols-outlined">close</span> {{ __t('প্রত্যাখ্যান / বাতিল') }}
-                </button>
+                <button class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg"><span class="material-symbols-outlined">task_alt</span>{{ __t('পরিকল্পনায় সম্মতি দিন') }}</button>
               </form>
             @endif
-            <a href="{{ route('handovers.pin', $handover) }}" class="inline-flex items-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-5 py-2.5 font-label text-label-lg">
-              <span class="material-symbols-outlined">pin</span> {{ __t('PIN যাচাই পাতায় যান') }}
-            </a>
+            @if ($handover->logisticsMutuallyConfirmed() && ! $handover->date_pending && $handover->scheduled_at && in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true))
+              @php
+                $transferField = auth()->id() === $handover->donor_id
+                    ? 'donor_transfer_confirmed_at'
+                    : 'recipient_transfer_confirmed_at';
+              @endphp
+              @if (! $handover->{$transferField})
+                <form method="POST" action="{{ route('handovers.transfer.confirm', $handover) }}" onsubmit="return confirm('{{ __t('শুধু বাস্তবে হস্তান্তর সম্পন্ন হলে নিশ্চিত করুন।') }}')">
+                  @csrf
+                  <button class="inline-flex items-center gap-2 border border-primary text-primary rounded-xl px-5 py-2.5 font-label text-label-lg"><span class="material-symbols-outlined">inventory</span>{{ __t('বাস্তবে হস্তান্তর হয়েছে') }}</button>
+                </form>
+              @endif
+            @endif
+            @if (in_array($handover->status, ['scheduled', 'at_hub'], true) && $handover->donor_transfer_confirmed_at && $handover->recipient_transfer_confirmed_at)
+              <a href="{{ route('handovers.pin', $handover) }}" class="inline-flex items-center gap-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl px-5 py-2.5 font-label text-label-lg"><span class="material-symbols-outlined">pin</span>{{ __t('শেষ PIN যাচাই') }}</a>
+            @endif
           </div>
         @endif
       </section>
@@ -105,20 +127,64 @@
     </div>
 
     <aside class="space-y-5">
+      @if (in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && in_array($handover->status, ['scheduled', 'at_hub'], true))
       <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
-        <h2 class="font-headline text-title-md text-on-surface">{{ __t('সময় ও হাব নির্ধারণ') }}</h2>
+        <h2 class="font-headline text-title-md text-on-surface">{{ __t('স্থান ও সময়ের প্রস্তাব') }}</h2>
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('প্রস্তাব জমা দিলে আপনি সম্মতি দেবেন; অপর পক্ষকেও আলাদাভাবে সম্মতি জানাতে হবে। নতুন প্রস্তাব আগের সম্মতিগুলো বাতিল করবে।') }}</p>
         <form method="POST" action="{{ route('handovers.schedule', $handover) }}" class="space-y-3">
           @csrf
-          <x-form.field name="safe_hub_id" label="{{ __t('সেফ হাব') }}" type="select" required>
-            @foreach (\App\Models\SafeHub::active()->get() as $hub)
-              <option value="{{ $hub->id }}" @selected($handover->safe_hub_id === $hub->id)>{{ place($hub) }}</option>
-            @endforeach
-          </x-form.field>
-          <x-form.field name="scheduled_at" label="{{ __t('সময়') }}" type="datetime-local" required
-                        :value="$handover->scheduled_at?->format('Y-m-d\TH:i')" />
-          <button class="w-full bg-primary text-on-primary rounded-xl py-2.5 font-label text-label-lg">{{ __t('সংরক্ষণ করুন') }}</button>
+          @php
+            $allowSafeHub = setting_bool('handovers.allow_safe_hub', true);
+            $allowCustomPublicPlace = setting_bool('handovers.allow_custom_public_place', true);
+          @endphp
+          @if ($allowSafeHub)
+            <label class="block font-label text-label-md text-on-surface">{{ __t('সেফ হাব') }}
+              <select name="safe_hub_id" class="mt-1 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
+                <option value="">{{ __t('সেফ হাব ব্যবহার করলে একটি বেছে নিন') }}</option>
+                @foreach (\App\Models\SafeHub::active()->get() as $hub)
+                  @if ($allowSafeHub || ((int) $handover->safe_hub_id === (int) $hub->id && $handover->place_type === 'safe_hub'))
+                    <option value="{{ $hub->id }}" @selected((int) old('safe_hub_id', $handover->place_type === 'safe_hub' ? $handover->safe_hub_id : 0) === (int) $hub->id)>{{ place($hub) }}</option>
+                  @endif
+                @endforeach
+              </select>
+            </label>
+          @elseif ($handover->place_type === 'safe_hub' && $handover->safe_hub_id)
+            <input type="hidden" name="safe_hub_id" value="{{ $handover->safe_hub_id }}">
+            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('বর্তমান সেফ হাব') }}: {{ place($handover->hub) }}</p>
+          @endif
+          @if ($allowCustomPublicPlace)
+            <label class="block font-label text-label-md text-on-surface">{{ __t('পাবলিক স্থানের নাম') }}
+              <input name="custom_place_name" maxlength="180" value="{{ old('custom_place_name', $handover->place_type === 'custom_public' ? $handover->custom_place_name : '') }}" class="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2.5" placeholder="{{ __t('কাস্টম পাবলিক স্থান চাইলে নাম লিখুন') }}">
+            </label>
+          @elseif ($handover->place_type === 'custom_public')
+            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('বর্তমান পাবলিক স্থান') }}: {{ $handover->custom_place_name }}</p>
+          @endif
+          <p class="font-body text-xs text-on-surface-variant">{{ __t('কাস্টম পাবলিক স্থান দিতে নাম লিখুন; সেফ হাব ব্যবহার করলে তালিকা থেকে একটি বেছে নিন।') }}</p>
+          <div class="space-y-2">
+            @if (setting_bool('handovers.allow_date_pending', true))
+              <label class="flex items-center gap-2 font-body text-body-sm text-on-surface"><input type="hidden" name="date_pending" value="0"><input type="checkbox" name="date_pending" value="1" @checked($handover->date_pending)>{{ __t('তারিখ পরে ঠিক করব') }}</label>
+            @else<input type="hidden" name="date_pending" value="0">@endif
+            <label class="block font-label text-label-md text-on-surface">{{ __t('তারিখ ও সময়') }}
+              <input type="datetime-local" name="scheduled_at" value="{{ $handover->logistics_version > 0 ? $handover->scheduled_at?->format('Y-m-d\TH:i') : '' }}" class="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2.5">
+            </label>
+          </div>
+          <p class="rounded-lg bg-secondary-container/40 p-3 font-body text-xs text-on-surface-variant">{{ __t('ব্যক্তিগত বাসার ঠিকানা দেবেন না। কাস্টম স্থানটি প্রকাশ্য, নিরাপদ মিলনস্থল হতে হবে।') }}</p>
+          <button class="w-full border border-outline-variant text-on-surface rounded-xl py-2.5 font-label text-label-md hover:bg-surface-container">{{ __t('প্রস্তাব পাঠান ও নিজের সম্মতি দিন') }}</button>
         </form>
       </section>
+      @endif
+
+      @if ($handover->status === 'completed' && auth()->user()->isAdmin())
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
+          <h2 class="font-headline text-title-md text-on-surface">{{ __t('সহায়তা / বিরোধ নিষ্পত্তি') }}</h2>
+          @if ($handover->resolution_note)<p class="font-body text-body-sm text-on-surface-variant">{{ $handover->resolution_note }}</p>@endif
+          <form method="POST" action="{{ route('admin.handovers.resolve', $handover) }}" class="space-y-2">
+            @csrf
+            <textarea name="resolution_note" required minlength="5" maxlength="2000" rows="3" class="w-full rounded-xl border border-outline-variant px-3 py-2" placeholder="{{ __t('সহায়তা নোট লিখুন; এটি handover বাতিল করবে না।') }}"></textarea>
+            <button class="bg-primary text-on-primary rounded-xl px-4 py-2 font-label">{{ __t('সহায়তা নোট সংরক্ষণ') }}</button>
+          </form>
+        </section>
+      @endif
 
       <section class="bg-surface-container-low border border-outline-variant rounded-xl p-6 space-y-2">
         <h2 class="font-headline text-title-md text-on-surface">{{ __t('মধ্যস্থতাকারী') }}</h2>
@@ -126,5 +192,18 @@
         <p class="font-body text-body-sm text-on-surface-variant">{{ __t('মধ্যস্থতাকারী PIN যাচাই ও হস্তান্তর নিশ্চিত করেন।') }}</p>
       </section>
     </aside>
+
+    @if (in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && (in_array($handover->status, ['pending_acceptance', 'scheduled', 'at_hub'], true) || $handover->status === 'no_show'))
+      <section class="lg:col-span-2 border-t border-outline-variant pt-3">
+        <details class="text-sm text-on-surface-variant">
+          <summary class="cursor-pointer w-fit">{{ __t('হস্তান্তর বাতিলের বিকল্প') }}</summary>
+          <form method="POST" action="{{ route('handovers.cancel', $handover) }}" class="mt-3 flex flex-wrap items-end gap-2">
+            @csrf
+            <label class="block"><span class="block text-xs text-on-surface-variant">{{ __t('বাতিলের কারণ') }}</span><input name="reason" required minlength="5" maxlength="1000" class="rounded-xl border border-outline-variant px-3 py-2" placeholder="{{ __t('সংক্ষেপে কারণ লিখুন') }}"></label>
+            <button class="rounded-xl border border-outline-variant px-4 py-2.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container">{{ $handover->status === 'no_show' ? __t('বাতিল হিসেবে নথিভুক্ত করুন') : __t('হস্তান্তর বাতিল') }}</button>
+          </form>
+        </details>
+      </section>
+    @endif
   </div>
 @endsection

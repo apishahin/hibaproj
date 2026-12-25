@@ -24,7 +24,7 @@
                 <h2 class="font-headline text-title-md text-on-surface">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</h2>
                 <p class="font-body text-body-sm text-on-surface-variant">
                   {{ __t('রেফারেন্স') }} <span class="tabular-nums font-label text-on-surface">{{ $handover->reference_code }}</span>
-                  • {{ place($handover->hub, 'হাব নির্ধারিত হয়নি') }}
+                  • {{ $handover->place_type === 'custom_public' ? $handover->custom_place_name : place($handover->hub, 'হাব প্রস্তাব হয়নি') }}
                 </p>
               </div>
               <div class="flex flex-wrap gap-2">
@@ -37,16 +37,16 @@
             <div class="grid sm:grid-cols-3 gap-3 font-body text-body-sm">
               <div><span class="text-on-surface-variant">{{ __t('দাতা') }}</span> <span class="text-on-surface">{{ $handover->donor->name }}</span></div>
               <div><span class="text-on-surface-variant">{{ __t('গ্রহীতা') }}</span> <span class="text-on-surface">{{ $handover->recipient->name }}</span></div>
-              <div><span class="text-on-surface-variant">{{ __t('সময়') }}</span> <span class="text-on-surface tabular-nums">{{ $handover->scheduled_at?->isoFormat('D MMM YYYY, h:mm A') ?? 'নির্ধারিত হয়নি' }}</span></div>
+              <div><span class="text-on-surface-variant">{{ __t('সময়') }}</span> <span class="text-on-surface tabular-nums">{{ (int) $handover->logistics_version === 0 && $handover->scheduled_at ? __t('পুরনো সময়—আবার নিশ্চিত করুন') : ($handover->date_pending ? __t('তারিখ পরে ঠিক হবে') : ($handover->scheduled_at?->isoFormat('D MMM YYYY, h:mm A') ?? __t('প্রস্তাব হয়নি'))) }}</span></div>
             </div>
 
             <div class="flex flex-wrap gap-2 pt-1">
               <a href="{{ route('handovers.show', $handover) }}" class="inline-flex items-center gap-1.5 bg-primary text-on-primary rounded-lg px-4 py-2 font-label text-label-md">
                 <span class="material-symbols-outlined text-[16px]">visibility</span> {{ __t('বিস্তারিত') }}
               </a>
-              <a href="{{ route('handovers.pin', $handover) }}" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg px-4 py-2 font-label text-label-md">
-                <span class="material-symbols-outlined text-[16px]">pin</span> {{ __t('PIN যাচাই') }}
-              </a>
+              @if (in_array($handover->status, ['scheduled', 'at_hub'], true) && $handover->logisticsMutuallyConfirmed() && $handover->donor_transfer_confirmed_at && $handover->recipient_transfer_confirmed_at)
+                <a href="{{ route('handovers.pin', $handover) }}" class="inline-flex items-center gap-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg px-4 py-2 font-label text-label-md"><span class="material-symbols-outlined text-[16px]">pin</span>{{ __t('শেষ PIN যাচাই') }}</a>
+              @endif
             </div>
           </article>
         @endforeach

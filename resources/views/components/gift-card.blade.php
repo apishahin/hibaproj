@@ -83,6 +83,15 @@
         <a href="{{ route('listings.show', $listing) }}"
            class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary">{{ content_t($listing->title) }}</a>
       @endif
+      @if ($listing->status === 'approved')
+        @php($requesterCount = (int) ($listing->requesters_count ?? \App\Models\Handover::where('listing_id', $listing->id)->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])->count()))
+        @if ($requesterCount > 0)
+          <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1" aria-label="{{ __t('এই উপহারের অনুরোধকারী') }}">
+            <span class="material-symbols-outlined text-[14px]">groups</span>
+            {{ \App\Support\Locale::number($requesterCount) }} {{ __t('জন অনুরোধ করেছেন') }}
+          </p>
+        @endif
+      @endif
       @if ($show('card_location'))
       <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 min-w-0">
         <span class="material-symbols-outlined text-[14px] shrink-0">location_on</span>

@@ -41,6 +41,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/explore', [ListingController::class, 'explore'])->name('listings.explore');
+Route::get('/gifts/{listing}/request-count', [\App\Http\Controllers\GiftRequestController::class, 'count'])->name('gifts.request-count');
 
 // v25.2 — ক্যাটাগরি টগল বাদ দেওয়া হয়েছে, তাই পুরোনো প্রেফারেন্স রুটটি আর দরকার নেই।
 // পুরোনো ব্রাউজার/বুকমার্ক ভাঙবে না — চুপচাপ হোমপেজে ফেরত পাঠায়।
@@ -189,6 +190,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/handovers/{handover}', [HandoverController::class, 'show'])->name('handovers.show');
     Route::post('/handovers/{handover}/accept', [HandoverController::class, 'accept'])->name('handovers.accept');
     Route::post('/handovers/{handover}/schedule', [HandoverController::class, 'schedule'])->name('handovers.schedule');
+    Route::post('/handovers/{handover}/logistics/confirm', [HandoverController::class, 'confirmLogistics'])->name('handovers.logistics.confirm');
+    Route::post('/handovers/{handover}/transfer/confirm', [HandoverController::class, 'confirmTransfer'])->name('handovers.transfer.confirm');
+    Route::post('/handovers/{handover}/cancel', [HandoverController::class, 'cancel'])->name('handovers.cancel');
     Route::post('/handovers/{handover}/messages', [HandoverController::class, 'message'])->name('handovers.message');
     Route::get('/handovers/{handover}/messages', [HandoverController::class, 'messages'])->name('handovers.messages.feed');
     Route::get('/handovers/{handover}/pin', [HandoverController::class, 'pinForm'])->name('handovers.pin');
@@ -298,6 +302,7 @@ Route::middleware(['auth', 'permission:listings.approve'])->prefix('admin')->nam
     Route::post('/site-texts/purge', [\App\Http\Controllers\Admin\TextController::class, 'purge'])->name('site-texts.purge');
 
     /* ---- সেটিংস (অ্যাডমিন) ---- */
+    Route::post('/handovers/{handover}/resolve', [HandoverController::class, 'resolve'])->name('handovers.resolve');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 
     /* ---- উপহার পর্যালোচনা: যাচাই / সংশোধন / অনুমোদন (অ্যাডমিন + মোডারেটর) ---- */

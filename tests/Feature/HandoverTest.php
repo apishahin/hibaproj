@@ -29,6 +29,12 @@ class HandoverTest extends TestCase
             'recipient_id' => $recipient->id,
             'status' => 'scheduled',
             'scheduled_at' => now()->addDay(),
+            'date_pending' => false,
+            'logistics_version' => 1,
+            'donor_logistics_confirmed_version' => 1,
+            'recipient_logistics_confirmed_version' => 1,
+            'donor_transfer_confirmed_at' => now(),
+            'recipient_transfer_confirmed_at' => now(),
         ]);
 
         return [$donor, $recipient, $handover];
@@ -117,4 +123,101 @@ class HandoverTest extends TestCase
 
         $this->assertDatabaseHas('handover_messages', ['handover_id' => $handover->id]);
     }
+
+    public function test_schedule_infers_public_place_from_name_without_type_or_details(): void
+    {
+        [$donor, , $handover] = $this->makeHandover();
+
+        $this->actingAs($donor)->post(route('handovers.schedule', $handover), [
+            'custom_place_name' => 'Central public library entrance',
+            'date_pending' => '1',
+        ])->assertRedirect();
+
+        $this->assertSame('custom_public', $handover->fresh()->place_type);
+        $this->assertSame('Central public library entrance', $handover->fresh()->custom_place_name);
+        $this->assertNull($handover->fresh()->custom_place_details);
+        $this->assertTrue($handover->fresh()->date_pending);
+    }
+
+    public function test_handover_page_hides_redundant_place_fields_and_moves_cancellation_to_bottom(): void
+    {
+        [$donor, , $handover] = $this->makeHandover();
+
+        $response = $this->actingAs($donor)->get(route('handovers.show', $handover))->assertOk();
+        $response->assertDontSee('name="place_type"', false);
+        $response->assertDontSee('name="custom_place_details"', false);
+        $response->assertSee('হস্তান্তর বাতিলের বিকল্প');
+    }
+
+    public function test_custom_public_place_and_later_date_are_mutually_confirmed_separately_from_transfer(): void
+    {
+        [$donor, $recipient, $handover] = $this->makeHandover();
+        $handover->update([
+            'scheduled_at' => null, 'date_pending' => true, 'place_type' => 'custom_public',
+            'custom_place_name' => 'Central public library entrance',
+            'custom_place_details' => 'Main entrance, daytime only',
+            'logistics_version' => 0,
+            'donor_logistics_confirmed_version' => null,
+            'recipient_logistics_confirmed_version' => null,
+            'donor_transfer_confirmed_at' => null,
+            'recipient_transfer_confirmed_at' => null,
+        ]);
+
+        $this->actingAs($donor)->post(route('handovers.schedule', $handover), [
+            'place_type' => 'custom_public', 'custom_place_name' => 'Central public library entrance',
+            'custom_place_details' => 'Main entrance, daytime only', 'date_pending' => '1',
+        ])->assertRedirect();
+        $this->assertTrue($handover->fresh()->date_pending);
+        $this->assertSame(1, $handover->fresh()->donor_logistics_confirmed_version);
+        $this->assertNull($handover->fresh()->recipient_logistics_confirmed_version);
+
+        $this->actingAs($recipient)->post(route('handovers.logistics.confirm', $handover))->assertRedirect();
+        $this->assertTrue($handover->fresh()->logisticsMutuallyConfirmed());
+        $this->actingAs($donor)->get(route('handovers.pin', $handover))->assertForbidden();
+
+        $this->actingAs($recipient)->post(route('handovers.schedule', $handover), [
+            'place_type' => 'custom_public', 'custom_place_name' => 'Central public library entrance',
+            'custom_place_details' => 'Main entrance, daytime only', 'date_pending' => '0',
+            'scheduled_at' => now()->addDays(3)->format('Y-m-d\\TH:i'),
+        ])->assertRedirect();
+        $this->assertFalse($handover->fresh()->date_pending);
+        $this->actingAs($donor)->post(route('handovers.logistics.confirm', $handover))->assertRedirect();
+
+        $this->actingAs($donor)->post(route('handovers.transfer.confirm', $handover))->assertRedirect();
+        $this->actingAs($recipient)->post(route('handovers.transfer.confirm', $handover))->assertRedirect();
+        $handover->setPin('654321');
+        $handover->save();
+        $this->actingAs($donor)->post(route('handovers.pin.verify', $handover), ['pin' => '654321'])
+            ->assertRedirect(route('handovers.show', $handover));
+        $this->assertSame('completed', $handover->fresh()->status);
+    }
+
+    public function test_cancellation_by_either_party_needs_reason_invalidates_pin_and_republishes_eligible_listing(): void
+    {
+        [$donor, $recipient, $handover] = $this->makeHandover();
+        $handover->listing->update(['approved_at' => now(), 'status' => 'reserved']);
+        $originalHash = $handover->pin_hash;
+
+        $this->actingAs($recipient)->postJson(route('handovers.cancel', $handover))
+            ->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->actingAs($recipient)->postJson(route('handovers.cancel', $handover), ['reason' => 'পরিকল্পনা বদলে গেছে'])
+            ->assertOk()->assertJson(['cancelled' => true]);
+
+        $this->assertSame('cancelled', $handover->fresh()->status);
+        $this->assertSame($recipient->id, $handover->fresh()->cancelled_by);
+        $this->assertSame('পরিকল্পনা বদলে গেছে', $handover->fresh()->cancellation_reason);
+        $this->assertNotSame($originalHash, $handover->fresh()->pin_hash);
+        $this->assertNull($handover->fresh()->pin_expires_at);
+        $this->assertSame('approved', $handover->listing->fresh()->status);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'handover.cancelled', 'target_id' => $handover->id]);
+    }
+
+    public function test_completed_handover_cannot_be_ordinary_cancelled(): void
+    {
+        [$donor, , $handover] = $this->makeHandover();
+        $handover->update(['status' => 'completed', 'completed_at' => now()]);
+        $this->actingAs($donor)->post(route('handovers.cancel', $handover), ['reason' => 'এটি বাতিলের কারণ'])
+            ->assertForbidden();
+    }
+
 }

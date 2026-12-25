@@ -43,6 +43,10 @@ class SettingsController extends Controller
                 'features.chat' => ['label' => 'সমন্বয় চ্যাট', 'type' => 'bool'],
                 'features.public_ledger' => ['label' => 'সর্বজনীন লেজার', 'type' => 'bool'],
                 'features.api' => ['label' => 'API টোকেন (সদস্যদের জন্য)', 'type' => 'bool'],
+                'features.handovers' => ['label' => 'নতুন উপহার অনুরোধ / হস্তান্তর চালু', 'type' => 'bool'],
+                'handovers.allow_safe_hub' => ['label' => 'সেফ হাব পদ্ধতি চালু', 'type' => 'bool'],
+                'handovers.allow_date_pending' => ['label' => 'হস্তান্তরের তারিখ পরে ঠিক করার অনুমতি', 'type' => 'bool'],
+                'handovers.allow_custom_public_place' => ['label' => 'দুই পক্ষের সম্মতিতে কাস্টম পাবলিক স্থান', 'type' => 'bool'],
             ],
         ],
         'payment' => [
@@ -667,6 +671,12 @@ class SettingsController extends Controller
 
         if ($group === 'general' && $request->hasFile('site_favicon')) {
             $request->validate(['site_favicon' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+        }
+
+        if ($group === 'features'
+            && ! $request->boolean('handovers_allow_safe_hub')
+            && ! $request->boolean('handovers_allow_custom_public_place')) {
+            return back()->withErrors(['handovers_allow_safe_hub' => __t('অন্তত একটি স্থান-পদ্ধতি চালু রাখুন, যাতে চলমান হস্তান্তর আটকে না যায়।')])->withInput();
         }
 
         $fields = self::GROUPS[$group]['fields'];

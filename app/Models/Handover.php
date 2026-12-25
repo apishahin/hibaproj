@@ -39,6 +39,11 @@ class Handover extends Model
         'verified_at' => 'datetime',
         'completed_at' => 'datetime',
         'pin_expires_at' => 'datetime',
+        'date_pending' => 'boolean',
+        'donor_transfer_confirmed_at' => 'datetime',
+        'recipient_transfer_confirmed_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+        'resolved_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -106,30 +111,84 @@ class Handover extends Model
 
     public function verifyPin(string $pin): bool
     {
-        if ($this->pin_attempts >= 5) {
-            return false;
-        }
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($pin) {
+            // Keep lock order consistent with cancellation and listing reservation updates.
+            $listing = $this->listing_id ? Listing::whereKey($this->listing_id)->lockForUpdate()->first() : null;
+            $locked = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($locked->status, ['scheduled', 'at_hub'], true)
+                || $locked->pin_attempts >= 5
+                || $locked->date_pending
+                || ! $locked->scheduled_at
+                || ! $locked->logisticsMutuallyConfirmed()
+                || ! $locked->donor_transfer_confirmed_at
+                || ! $locked->recipient_transfer_confirmed_at) {
+                $this->setRawAttributes($locked->getAttributes(), true);
+                return false;
+            }
 
-        if (! Hash::check($pin, $this->pin_hash)) {
-            $this->increment('pin_attempts');
+            if (! Hash::check($pin, $locked->pin_hash)) {
+                $locked->increment('pin_attempts');
+                $this->setRawAttributes($locked->fresh()->getAttributes(), true);
+                return false;
+            }
 
-            return false;
-        }
+            $locked->forceFill([
+                'verified_at' => now(),
+                'pin_attempts' => 0,
+                'status' => 'completed',
+                'completed_at' => now(),
+            ])->save();
+            if ($listing) $listing->update(['status' => 'handed_over']);
+            if ($locked->wish) $locked->wish->update(['status' => 'fulfilled']);
+            $locked->donor?->increment('karma_points', 10);
+            $locked->recipient?->increment('karma_points', 2);
+            $this->setRawAttributes($locked->getAttributes(), true);
+            return true;
+        });
+    }
 
-        $this->forceFill([
-            'status' => 'completed',
-            'verified_at' => now(),
-            'completed_at' => now(),
-            'pin_attempts' => 0,
-        ])->save();
+    /** Planning agreement, real-world confirmations and PIN are separate gates. */
+    public function completeIfReady(): bool
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () {
+            $listing = $this->listing_id ? Listing::whereKey($this->listing_id)->lockForUpdate()->first() : null;
+            $locked = static::whereKey($this->id)->lockForUpdate()->firstOrFail();
+            if (! in_array($locked->status, ['scheduled', 'at_hub'], true)
+                || ! $locked->verified_at
+                || $locked->date_pending
+                || ! $locked->scheduled_at
+                || ! $locked->logisticsMutuallyConfirmed()
+                || ! $locked->donor_transfer_confirmed_at
+                || ! $locked->recipient_transfer_confirmed_at) {
+                $this->setRawAttributes($locked->getAttributes(), true);
+                return false;
+            }
 
-        $this->listing?->update(['status' => 'handed_over']);
-        $this->wish?->update(['status' => 'fulfilled']);
+            $locked->forceFill(['status' => 'completed', 'completed_at' => now()])->save();
+            if ($listing) $listing->update(['status' => 'handed_over']);
+            if ($locked->wish) $locked->wish->update(['status' => 'fulfilled']);
+            $locked->donor?->increment('karma_points', 10);
+            $locked->recipient?->increment('karma_points', 2);
+            $this->setRawAttributes($locked->getAttributes(), true);
+            return true;
+        });
+    }
 
-        $this->donor?->increment('karma_points', 10);
-        $this->recipient?->increment('karma_points', 2);
+    public function logisticsConfirmedBy(User $user): bool
+    {
+        $version = (int) $this->logistics_version;
+        return $user->id === $this->donor_id
+            ? (int) $this->donor_logistics_confirmed_version === $version && $version > 0
+            : ($user->id === $this->recipient_id
+                && (int) $this->recipient_logistics_confirmed_version === $version && $version > 0);
+    }
 
-        return true;
+    public function logisticsMutuallyConfirmed(): bool
+    {
+        $version = (int) $this->logistics_version;
+        return $version > 0
+            && (int) $this->donor_logistics_confirmed_version === $version
+            && (int) $this->recipient_logistics_confirmed_version === $version;
     }
 
     public function listing(): BelongsTo
@@ -167,6 +226,16 @@ class Handover extends Model
         return $this->belongsTo(User::class, 'verified_by_mediator_id');
     }
 
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'resolved_by');
+    }
+
     public function messages(): HasMany
     {
         return $this->hasMany(HandoverMessage::class);
@@ -174,6 +243,16 @@ class Handover extends Model
 
     public function statusLabel(): string
     {
+        if ($this->status === 'scheduled' && (int) $this->logistics_version === 0 && $this->scheduled_at) {
+            return __t('পুরনো সময়—আবার নিশ্চিত করুন');
+        }
+        if ($this->date_pending && ! $this->scheduled_at && $this->status === 'scheduled') {
+            return __t('তারিখ পরে ঠিক হবে');
+        }
+        if ($this->status === 'scheduled' && ! $this->logisticsMutuallyConfirmed()) {
+            return __t('পরিকল্পনা নিশ্চিতকরণের অপেক্ষায়');
+        }
+
         return __t(self::STATUSES[$this->status] ?? $this->status);
     }
 

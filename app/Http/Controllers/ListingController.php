@@ -20,7 +20,8 @@ class ListingController extends Controller
 {
     public function explore(Request $request)
     {
-        $query = Listing::approved()->with(['category', 'district', 'preferredHub', 'upazila', 'union']);
+        $query = Listing::approved()->with(['category', 'district', 'preferredHub', 'upazila', 'union'])
+            ->withCount(['handovers as requesters_count' => fn ($q) => $q->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])]);
 
         if ($q = trim((string) $request->query('q'))) {
             $query->where(fn ($w) => $w->where('title', 'like', "%{$q}%")->orWhere('description', 'like', "%{$q}%"));
@@ -116,6 +117,7 @@ class ListingController extends Controller
     {
         abort_unless($listing->status === 'approved' || optional(auth()->user())->id === $listing->donor_id, 404);
         $listing->increment('views_count');
+        $listing->loadCount(['handovers as requesters_count' => fn ($q) => $q->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])]);
 
         return view('public.gift-detail', [
             'title' => $listing->title.__t(' — হীবা'),

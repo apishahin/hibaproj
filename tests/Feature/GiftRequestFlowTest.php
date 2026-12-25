@@ -103,6 +103,32 @@ class GiftRequestFlowTest extends TestCase
         $this->assertSame(0, Handover::count());
     }
 
+    public function test_admin_master_switch_blocks_new_requests(): void
+    {
+        [, $asker, $listing] = $this->gifts();
+        Settings::put('features.handovers', false, 'features');
+
+        $this->actingAs($asker)->postJson(route('gifts.request', $listing), self::NOTE)
+            ->assertStatus(423)->assertJson(['requested' => false]);
+        $this->assertSame(0, Handover::count());
+    }
+
+    public function test_disabling_new_requests_does_not_strand_an_existing_handover(): void
+    {
+        [$donor, $asker, $listing] = $this->gifts();
+        $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
+        $handover = Handover::firstOrFail();
+        $this->actingAs($donor)->post(route('gifts.request.accept', $handover))->assertRedirect();
+        Settings::put('features.handovers', false, 'features');
+
+        $this->actingAs($donor)->post(route('handovers.schedule', $handover), [
+            'place_type' => 'custom_public', 'custom_place_name' => 'Central public park gate',
+            'custom_place_details' => 'Main public entrance', 'date_pending' => '1',
+        ])->assertRedirect();
+        $this->assertSame(1, $handover->fresh()->logistics_version);
+        $this->assertTrue($handover->fresh()->date_pending);
+    }
+
     public function test_duplicate_request_is_blocked(): void
     {
         [, $asker, $listing] = $this->gifts();
@@ -126,6 +152,29 @@ class GiftRequestFlowTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_accepting_one_request_closes_competitors_and_cancellation_republishes_without_conflict(): void
+    {
+        [$donor, $firstRecipient, $listing] = $this->gifts();
+        $secondRecipient = User::factory()->create(['onboarding_completed' => true]);
+        Listing::factory()->create(['donor_id' => $secondRecipient->id, 'status' => 'approved', 'approved_at' => now()]);
+
+        $this->actingAs($firstRecipient)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
+        $this->actingAs($secondRecipient)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
+        $accepted = Handover::where('listing_id', $listing->id)->where('recipient_id', $firstRecipient->id)->firstOrFail();
+        $competing = Handover::where('listing_id', $listing->id)->where('recipient_id', $secondRecipient->id)->firstOrFail();
+
+        $this->actingAs($donor)->post(route('gifts.request.accept', $accepted))->assertRedirect();
+        $this->assertSame('reserved', $listing->fresh()->status);
+        $this->assertSame('cancelled', $competing->fresh()->status);
+        $this->assertSame($donor->id, $competing->fresh()->cancelled_by);
+        $this->assertNotNull($competing->fresh()->cancellation_reason);
+
+        $this->actingAs($donor)->post(route('handovers.cancel', $accepted), ['reason' => 'পরিকল্পনা পরিবর্তিত হয়েছে'])->assertRedirect();
+        $this->assertSame('approved', $listing->fresh()->status);
+        $this->assertSame('cancelled', $accepted->fresh()->status);
+        $this->assertSame('cancelled', $competing->fresh()->status);
+    }
+
     public function test_donor_accept_reserves_gift_and_notifies_asker(): void
     {
         [$donor, $asker, $listing] = $this->gifts();
@@ -135,7 +184,8 @@ class GiftRequestFlowTest extends TestCase
         $this->actingAs($donor)->post(route('gifts.request.accept', $handover))->assertRedirect();
 
         $this->assertSame('scheduled', $handover->fresh()->status);
-        $this->assertNotNull($handover->fresh()->scheduled_at);
+        $this->assertNull($handover->fresh()->scheduled_at);
+        $this->assertTrue($handover->fresh()->date_pending);
         $this->assertSame('reserved', $listing->fresh()->status);
         $this->assertGreaterThan(0, $asker->fresh()->notifications()->count());
     }
@@ -156,7 +206,7 @@ class GiftRequestFlowTest extends TestCase
         $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE);
         $handover = Handover::firstOrFail();
 
-        $this->actingAs($asker)->postJson(route('gifts.request.cancel', $handover))
+        $this->actingAs($asker)->postJson(route('gifts.request.cancel', $handover), ['reason' => 'পরিকল্পনা বদলে গেছে'])
             ->assertOk()->assertJson(['cancelled' => true]);
 
         $this->assertSame('cancelled', $handover->fresh()->status);
@@ -178,17 +228,16 @@ class GiftRequestFlowTest extends TestCase
         $this->assertStringContainsString('অনুরোধ পাঠানো', $after->getContent());
     }
 
-    public function test_note_is_required_and_must_be_meaningful(): void
+    public function test_request_note_is_optional(): void
     {
         [, $asker, $listing] = $this->gifts();
 
         $this->actingAs($asker)->postJson(route('gifts.request', $listing), [])
-            ->assertStatus(422)->assertJsonValidationErrors('note');
+            ->assertOk()->assertJson(['requested' => true]);
 
-        $this->actingAs($asker)->postJson(route('gifts.request', $listing), ['note' => 'দরকার'])
-            ->assertStatus(422)->assertJsonValidationErrors('note');
-
-        $this->assertSame(0, Handover::count());
+        $handover = Handover::firstOrFail();
+        $this->assertNull($handover->coordination_note);
+        $this->assertDatabaseMissing('handover_messages', ['handover_id' => $handover->id]);
     }
 
     public function test_preferred_time_and_methods_are_kept_on_the_request(): void
@@ -206,17 +255,19 @@ class GiftRequestFlowTest extends TestCase
         $this->assertStringContainsString('গ্রহণের সময়:', $note);
     }
 
-    public function test_withdrawing_then_asking_again_reuses_the_same_request(): void
+    public function test_new_request_keeps_previous_cancelled_handover_and_audit_record(): void
     {
         [, $asker, $listing] = $this->gifts();
         $this->actingAs($asker)->postJson(route('gifts.request', $listing), self::NOTE)->assertOk();
         $first = Handover::firstOrFail();
-        $this->actingAs($asker)->postJson(route('gifts.request.cancel', $first))->assertOk();
+        $this->actingAs($asker)->postJson(route('gifts.request.cancel', $first), ['reason' => 'এখন নিতে পারব না'])->assertOk();
 
         $this->actingAs($asker)->postJson(route('gifts.request', $listing), self::NOTE)->assertOk();
 
-        $this->assertSame(1, Handover::count());
-        $this->assertSame('pending_acceptance', $first->fresh()->status);
+        $this->assertSame(2, Handover::count());
+        $this->assertSame('cancelled', $first->fresh()->status);
+        $this->assertSame('এখন নিতে পারব না', $first->fresh()->cancellation_reason);
+        $this->assertSame('pending_acceptance', Handover::latest('id')->firstOrFail()->status);
     }
 
     public function test_request_requires_the_admin_configured_number_of_published_gifts(): void
@@ -251,7 +302,7 @@ class GiftRequestFlowTest extends TestCase
         $this->actingAs($asker)->postJson(route('gifts.request', $first), self::NOTE)->assertOk();
         $this->actingAs($asker)->postJson(route('gifts.request', $second), self::NOTE)->assertStatus(422)->assertJsonPath('requested', false);
         $handover = Handover::where('recipient_id', $asker->id)->firstOrFail();
-        $this->actingAs($asker)->postJson(route('gifts.request.cancel', $handover))->assertOk();
+        $this->actingAs($asker)->postJson(route('gifts.request.cancel', $handover), ['reason' => 'অন্য উপহারটি চেষ্টা করব'])->assertOk();
         $this->actingAs($asker)->postJson(route('gifts.request', $second), self::NOTE)->assertOk();
 
         Settings::put('requests.max_active_per_user', 0, 'listings');

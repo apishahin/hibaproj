@@ -29,19 +29,11 @@
       @csrf
 
       <div class="flex flex-col gap-1">
-        <label for="requestMessage" class="font-label text-label-md text-on-surface font-semibold">{{ __t('প্রতিবেশীর জন্য একটি ভদ্র বার্তা লিখুন') }}</label>
-        <textarea id="requestMessage" name="note" rows="3" minlength="10" maxlength="500" required
+        <label for="requestMessage" class="font-label text-label-md text-on-surface font-semibold">{{ __t('প্রতিবেশীর জন্য একটি ভদ্র বার্তা লিখুন (ঐচ্ছিক)') }}</label>
+        <textarea id="requestMessage" name="note" rows="3" maxlength="500"
                   class="w-full rounded-xl bg-surface-container-low text-on-surface font-body text-body-sm p-3 border border-outline-variant focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="{{ __t('আসসালামু আলাইকুম। আমার ছোট বোনের পড়াশোনার জন্য এটি দরকার ছিল…') }}"></textarea>
         <span class="font-body text-bilingual-hint text-on-surface-variant">{{ __t('ফোন নম্বর বা ব্যক্তিগত তথ্য এখানে লেখার দরকার নেই।') }}</span>
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <label for="requestPreferredAt" class="font-label text-label-md text-on-surface font-semibold">{{ __t('কখন নিতে পারবেন? (ঐচ্ছিক)') }}</label>
-        <input type="datetime-local" id="requestPreferredAt" name="preferred_at"
-               min="{{ now()->addHour()->format('Y-m-d\TH:i') }}"
-               class="w-full h-11 px-3 rounded-xl bg-surface-container-low text-on-surface font-body text-body-sm border border-outline-variant focus:outline-none focus:ring-2 focus:ring-primary">
-        <span class="font-body text-bilingual-hint text-on-surface-variant">{{ __t('দাতা এই সময় দেখে হস্তান্তরের তারিখ ঠিক করবেন — না দিলেও চলবে।') }}</span>
       </div>
 
       <div class="flex flex-col gap-1">

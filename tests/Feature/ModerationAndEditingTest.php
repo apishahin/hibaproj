@@ -332,7 +332,7 @@ class ModerationAndEditingTest extends TestCase
         $handover = Handover::where('wish_id', $wish->id)->firstOrFail();
         $this->assertSame('matched', $wish->fresh()->status);
 
-        $this->actingAs($donor)->post(route('gifts.request.cancel', $handover))->assertRedirect();
+        $this->actingAs($donor)->post(route('gifts.request.cancel', $handover), ['reason' => 'এই প্রস্তাব আর চালিয়ে যাব না'])->assertRedirect();
         $this->assertSame('cancelled', $handover->fresh()->status);
         $this->assertSame('open', $wish->fresh()->status);
         $this->get('/wishes')->assertOk()->assertSee($wish->title);

@@ -29,6 +29,14 @@
         </div>
       @endif
 
+      @if ($group === 'features')
+        <div class="rounded-xl border border-secondary/30 bg-secondary-container/40 p-4 font-body text-body-sm text-on-surface space-y-1">
+          <p class="font-label text-label-md">{{ __t('হস্তান্তর বন্ধ করলে কী হবে') }}</p>
+          <p>{{ __t('এটি নতুন অনুরোধ/প্রস্তাব বন্ধ করবে। চলমান হস্তান্তর মুছবে না বা থামাবে না—পক্ষগুলো বিদ্যমান প্রস্তাব, বাতিল বা PIN যাচাই সম্পন্ন করতে পারবে। হাবের তালিকা/সক্রিয়তা আলাদা “হাব” প্যানেলে; সেফ হাব ও কাস্টম পাবলিক পদ্ধতি, তারিখ পরে ঠিক করা এখানে নিয়ন্ত্রণ করা হয়। অন্তত একটি স্থান-পদ্ধতি চালু রাখুন।') }}</p>
+          <p>{{ __t('সেটিংস সংরক্ষণের কার্যকলাপ audit log-এ রেকর্ড হয়।') }}</p>
+        </div>
+      @endif
+
       @if ($group === 'listings')
         <div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
           <p class="font-label text-label-md">{{ __t('উপহার অনুরোধের যোগ্যতা') }}</p>

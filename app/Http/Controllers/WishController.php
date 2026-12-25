@@ -217,6 +217,7 @@ class WishController extends Controller
     /** দাতা তাঁর approved listing দিয়ে wish requester-কে একটি offer/chat thread পাঠান */
     public function acceptMatch(Request $request, \App\Models\Listing $listing)
     {
+        abort_if(! setting_bool('features.handovers', true), 423, __t('নতুন হস্তান্তর সাময়িকভাবে বন্ধ।'));
         abort_unless($listing->donor_id === $request->user()->id, 403);
         abort_unless($listing->status === 'approved', 409, __t('এই উপহারটি আর প্রস্তাবের জন্য খোলা নেই।'));
 
@@ -237,7 +238,7 @@ class WishController extends Controller
                 'recipient_id' => $lockedWish->requester_id,
                 'safe_hub_id' => $data['safe_hub_id'],
                 'status' => 'pending_acceptance',
-                'scheduled_at' => now()->addDays(3),
+                'scheduled_at' => null,
                 'coordination_note' => __t('আমি আপনার চাওয়ার জন্য এই উপহারটি দিতে চাই: ') . $listing->title,
             ]);
             HandoverMessage::create([
@@ -273,6 +274,7 @@ class WishController extends Controller
     /** উইশলিস্টে সরাসরি সাহায্যের প্রস্তাব—চ্যাট thread ও প্রথম বার্তা তৈরি হয় */
     public function offer(Request $request, Wish $wish)
     {
+        abort_if(! setting_bool('features.handovers', true), 423, __t('নতুন হস্তান্তর সাময়িকভাবে বন্ধ।'));
         $data = $request->validate(['message' => ['required', 'string', 'min:10', 'max:500']]);
         $donor = $request->user();
         abort_if($donor->id === $wish->requester_id, 403);

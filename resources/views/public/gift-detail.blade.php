@@ -79,6 +79,12 @@
           </div>
 
           <h1 class="font-headline text-headline-lg text-on-surface">{{ content_t($listing->title) }}</h1>
+          @if ($listing->status === 'approved' && (int) ($listing->requesters_count ?? 0) > 0)
+            <p class="inline-flex items-center gap-1.5 rounded-full bg-secondary-fixed px-3 py-1 font-body text-body-sm text-on-secondary-fixed" aria-label="{{ __t('এই উপহারের অনুরোধকারী') }}">
+              <span class="material-symbols-outlined text-[16px]">groups</span>
+              {{ \App\Support\Locale::number($listing->requesters_count) }} {{ __t('জন এই উপহারটি অনুরোধ করেছেন') }}
+            </p>
+          @endif
           <p class="font-body text-body-lg text-on-surface-variant whitespace-pre-line">{{ content_t($listing->description) }}</p>
           @php($publicFields = \App\Support\GiftListingForm::customFields())
           @if(count($publicFields))

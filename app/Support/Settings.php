@@ -196,6 +196,10 @@ class Settings
         'features.chat' => true,
         'features.public_ledger' => true,
         'features.api' => true,
+        'features.handovers' => true,
+        'handovers.allow_safe_hub' => true,
+        'handovers.allow_date_pending' => true,
+        'handovers.allow_custom_public_place' => true,
 
         // পেমেন্ট
         'payment.live' => false,

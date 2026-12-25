@@ -719,14 +719,18 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     });
   }
 
+  window.__hibaApplyMessageCounts = (data) => {
+    if (!data || typeof data !== 'object') return;
+    window.__hibaBell = Number(data.notifications || 0);
+    paint(Number(data.messages || 0));
+  };
+
   async function refresh() {
     if (document.hidden) return;
     try {
       const res = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store' });
       if (!res.ok) return;
-      const data = await res.json();
-      window.__hibaBell = Number(data.notifications || 0);
-      paint(Number(data.messages || 0));
+      window.__hibaApplyMessageCounts(await res.json());
     } catch (e) { /* অফলাইন — চুপচাপ */ }
   }
 
@@ -985,10 +989,14 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     if (document.hidden) return;
     try {
       const token = document.querySelector('meta[name="csrf-token"]')?.content;
-      await fetch(endpoint, {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'X-CSRF-TOKEN': token, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       });
+      if (response.ok) {
+        const counts = await response.json();
+        window.__hibaApplyMessageCounts?.(counts);
+      }
     } catch (e) { /* চুপচাপ */ }
   };
 

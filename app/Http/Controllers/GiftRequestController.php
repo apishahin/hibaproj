@@ -11,25 +11,28 @@ use Illuminate\Http\Request;
  * "অনুরোধ" — যে কেউ অনুমোদিত উপহারের জন্য অনুরোধ পাঠাতে পারেন।
  * অনুরোধ = pending_acceptance অবস্থার হস্তান্তর, যেখানে হাব/সময় এখনো ঠিক হয়নি
  * এবং উপহারদাতার সম্মতির অপেক্ষা। সম্মতি দিলে (HandoverController@accept)
- * লিস্টিং reserved হয় — তখনই হাব ও সময় নির্ধারিত হয়।
+ * দাতা গ্রহণ করলেও লিস্টিং পাবলিক থাকে; দুপক্ষ স্থান ও নির্দিষ্ট সময়ে সম্মতি দিলে reserved হয়।
  */
 class GiftRequestController extends Controller
 {
     public function store(Request $request, Listing $listing)
     {
         $user = $request->user();
+        if (! setting_bool('features.handovers', true)) {
+            return $request->expectsJson()
+                ? response()->json(['requested' => false, 'message' => __t('নতুন হস্তান্তর অনুরোধ সাময়িকভাবে বন্ধ।')], 423)
+                : back()->withErrors(['request' => __t('নতুন হস্তান্তর অনুরোধ সাময়িকভাবে বন্ধ।')]);
+        }
 
         $data = $request->validate([
-            // পপআপের বার্তা (hibav2 ধাঁচে) — আবশ্যক, অন্তত ১০ অক্ষর
-            'note' => ['required', 'string', 'min:10', 'max:1000'],
+            // পপআপের বার্তা ঐচ্ছিক; চাইলে শুধু অনুরোধ পাঠানো যাবে
+            'note' => ['nullable', 'string', 'max:1000'],
             'safe_hub_id' => ['nullable', 'exists:safe_hubs,id'],
             'preferred_at' => ['nullable', 'date', 'after:now'],
             // কীভাবে নিতে চান — দাতা দেখবেন, বাধ্যতামূলক নয়
             'handover_methods' => ['nullable', 'array'],
             'handover_methods.*' => ['string', 'in:safe_hub,public_landmark,courier,self_drop,pickup'],
         ], [
-            'note.required' => __t('প্রতিবেশীর জন্য অন্তত একটি ছোট বার্তা লিখুন।'),
-            'note.min' => __t('বার্তাটি অন্তত ১০ অক্ষরের হতে হবে।'),
             'preferred_at.after' => __t('একটি ভবিষ্যতের সময় বেছে নিন।'),
         ], ['note' => __t('বার্তা'), 'preferred_at' => __t('সময়')]);
 
@@ -79,15 +82,9 @@ class GiftRequestController extends Controller
             }
         }
 
-        // আগে প্রত্যাহার/বাতিল করা অনুরোধ থাকলে সেটিই আবার জাগিয়ে দিই (নতুন সারি নয়)
-        $revivable = Handover::where('listing_id', $listing->id)
-            ->where('recipient_id', $user->id)
-            ->whereIn('status', ['cancelled', 'no_show'])
-            ->latest()
-            ->first();
-
+        // বাতিল/অনুপস্থিত হস্তান্তরের audit record অক্ষত রাখতে নতুন অনুরোধে নতুন row তৈরি করি।
         // হস্তান্তরের উপায় ও সময় — অনুরোধের নোটেই লিখে রাখি, দাতা হস্তান্তর পাতায় দেখেন
-        $note = $data['note'];
+        $note = trim($data['note'] ?? '');
         if (! empty($data['handover_methods'])) {
             $labels = [
                 'safe_hub' => __t('সেফ হাব'),
@@ -97,10 +94,10 @@ class GiftRequestController extends Controller
                 'pickup' => __t('গ্রহীতা নিজে এসে নেবেন'),
             ];
             $picked = array_filter(array_map(fn ($k) => $labels[$k] ?? null, $data['handover_methods']));
-            $note .= "\n\nপছন্দের উপায়: " . implode(', ', $picked);
+            $note .= ($note !== '' ? "\n\n" : '') . 'পছন্দের উপায়: ' . implode(', ', $picked);
         }
         if (! empty($data['preferred_at'])) {
-            $note .= "\n\nগ্রহণের সময়: " . \Illuminate\Support\Carbon::parse($data['preferred_at'])->isoFormat('D MMMM YYYY, h:mm A');
+            $note .= ($note !== '' ? "\n\n" : '') . 'গ্রহণের সময়: ' . \Illuminate\Support\Carbon::parse($data['preferred_at'])->isoFormat('D MMMM YYYY, h:mm A');
         }
 
         $attrs = [
@@ -108,21 +105,30 @@ class GiftRequestController extends Controller
             'donor_id' => $listing->donor_id,
             'recipient_id' => $user->id,
             'safe_hub_id' => $data['safe_hub_id'] ?? $listing->preferred_hub_id,
-            'coordination_note' => $note,
+            'coordination_note' => $note !== '' ? $note : null,
             'status' => 'pending_acceptance',
             'scheduled_at' => null, // উপহারদাতা সম্মতি দিলে সময় ঠিক হবে
         ];
 
-        $handover = $revivable
-            ? tap($revivable)->update($attrs)
-            : Handover::create($attrs);
+        // একই লিস্টিং লক করে অনুরোধ তৈরি করি, যাতে চূড়ান্ত সম্মতির সঙ্গে race না হয়।
+        $handover = \Illuminate\Support\Facades\DB::transaction(function () use ($listing, $user, $attrs, $note) {
+            $lockedListing = Listing::whereKey($listing->id)->lockForUpdate()->firstOrFail();
+            abort_unless($lockedListing->status === 'approved', 409, __t('এই উপহারটি এখন আর অনুরোধের জন্য খোলা নেই।'));
+            abort_if(Handover::where('listing_id', $lockedListing->id)
+                ->where('recipient_id', $user->id)
+                ->whereNotIn('status', ['cancelled', 'no_show'])->exists(), 409,
+                __t('আপনি ইতিমধ্যেই এই উপহারের জন্য অনুরোধ পাঠিয়েছেন।'));
 
-        // অনুরোধের মূল বার্তাটিও একই thread-এ রাখি, যেন দাতা চ্যাটে পড়ে উত্তর দিতে পারেন।
-        HandoverMessage::create([
-            'handover_id' => $handover->id,
-            'sender_id' => $user->id,
-            'body' => $note,
-        ]);
+            $handover = Handover::create($attrs);
+            if ($note !== '') {
+                HandoverMessage::create([
+                    'handover_id' => $handover->id,
+                    'sender_id' => $user->id,
+                    'body' => $note,
+                ]);
+            }
+            return $handover;
+        });
         foreach ([$handover->donor_id, $handover->recipient_id] as $userId) {
             \Illuminate\Support\Facades\Cache::forget('hiba.msgcounts.' . $userId);
         }
@@ -152,24 +158,37 @@ class GiftRequestController extends Controller
             ->with('status', __t('অনুরোধ পাঠানো হয়েছে। উপহারদাতা সম্মতি দিলে হাব ও সময় নির্ধারিত হবে। রেফারেন্স ') . $handover->reference_code);
     }
 
-    /** উপহারদাতা অনুরোধ গ্রহণ করলে — লিস্টিং reserved হয়, হাব ও সময় নির্ধারিত হয় */
+    /** দাতা সম্মতি দিলে request scheduled হয়; দুপক্ষের dated logistics confirmation-এ reserve হবে। */
     public function accept(Request $request, Handover $handover)
     {
         abort_unless($handover->donor_id === $request->user()->id, 403);
         abort_unless($handover->status === 'pending_acceptance', 403);
 
-        $handover->update([
-            'status' => 'scheduled',
-            'scheduled_at' => $handover->scheduled_at ?? now()->addDays(2),
-        ]);
-
-        $handover->listing?->update(['status' => 'reserved']);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($handover) {
+            $listing = $handover->listing_id
+                ? Listing::whereKey($handover->listing_id)->lockForUpdate()->firstOrFail()
+                : null;
+            $locked = Handover::whereKey($handover->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'pending_acceptance', 409);
+            if ($listing) {
+                abort_unless($listing->status === 'approved', 409, __t('এই উপহারটি ইতিমধ্যে চূড়ান্ত হয়েছে বা আর খোলা নেই।'));
+            }
+            $locked->update([
+                'status' => 'scheduled',
+                'scheduled_at' => null,
+                'date_pending' => setting_bool('handovers.allow_date_pending', true),
+                'logistics_version' => 0,
+                'donor_logistics_confirmed_version' => null,
+                'recipient_logistics_confirmed_version' => null,
+            ]);
+        });
+        $handover->refresh();
 
         \App\Services\Notify\Notifier::send(
             $handover->recipient,
             new \App\Notifications\HibaNotice(
                 __t('আপনার অনুরোধ গৃহীত হয়েছে'),
-                __t('রেফারেন্স ').$handover->reference_code.__t(' — অনুমোদিত সেফ হাবে সময়মতো আসুন।'),
+                __t('রেফারেন্স ').$handover->reference_code.__t(' — উপহারটি আপাতত সবার জন্য দৃশ্যমান থাকবে। স্থান ও সময় ঠিক করে দুপক্ষ সম্মতি দিলে চূড়ান্ত হবে।'),
                 'handshake',
                 route('handovers.show', $handover),
                 \App\Services\Notify\Notifier::TYPE_REQUEST,
@@ -177,51 +196,26 @@ class GiftRequestController extends Controller
             \App\Services\Notify\Notifier::TYPE_REQUEST,
         );
 
-        return back()->with('status', __t('অনুরোধ গৃহীত — উপহারটি সংরক্ষিত হয়েছে। হাব ও সময় নির্ধারণ করুন।'));
+        return back()->with('status', __t('অনুরোধ গৃহীত। দুপক্ষ স্থান ও নির্দিষ্ট সময়ে সম্মতি না দেওয়া পর্যন্ত উপহারটি পাবলিক থাকবে।'));
     }
 
-    /** উপহারদাতা অনুরোধ প্রত্যাখ্যান করলে */
+    /** Backward-compatible route; all cancellation policy lives in one endpoint. */
     public function cancel(Request $request, Handover $handover)
     {
-        abort_unless(
-            $handover->recipient_id === $request->user()->id || $handover->donor_id === $request->user()->id,
-            403
-        );
-        abort_unless($handover->status === 'pending_acceptance', 403);
+        return app(HandoverController::class)->cancel($request, $handover);
+    }
 
-        $handover->update(['status' => 'cancelled']);
-
-        if ($handover->listing_id) {
-            $hasOtherCommitted = Handover::where('listing_id', $handover->listing_id)
-                ->whereKeyNot($handover->id)
-                ->whereIn('status', ['scheduled', 'at_hub'])
-                ->exists();
-            if (! $hasOtherCommitted && $handover->listing?->status === 'reserved') {
-                $handover->listing->update(['status' => 'approved']);
-            }
-        }
-
-        if ($handover->wish_id && $handover->wish?->status === 'matched') {
-            $hasOtherActiveOffer = Handover::where('wish_id', $handover->wish_id)
-                ->whereKeyNot($handover->id)
-                ->whereNotIn('status', ['cancelled', 'no_show', 'completed'])
-                ->exists();
-            if (! $hasOtherActiveOffer) {
-                $handover->wish->update(['status' => 'open']);
-            }
-        }
-
-        if ($request->expectsJson()) {
-            return response()->json(['cancelled' => true, 'message' => __t('অনুরোধ প্রত্যাহার করা হয়েছে।')]);
-        }
-
-        return back()->with('status', __t('অনুরোধ প্রত্যাহার করা হয়েছে।'));
+    /** Aggregate-only public count; requester identities remain private. */
+    public function count(Listing $listing)
+    {
+        abort_unless($listing->status === 'approved', 404);
+        return response()->json(['count' => $this->pendingCount($listing)]);
     }
 
     private function pendingCount(Listing $listing): int
     {
         return Handover::where('listing_id', $listing->id)
-            ->whereNotIn('status', ['cancelled', 'no_show'])
+            ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])
             ->count();
     }
 }
