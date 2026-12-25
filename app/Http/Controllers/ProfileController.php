@@ -113,8 +113,9 @@ class ProfileController extends Controller
             'email' => ['nullable', 'email', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['required', 'regex:/^01[3-9]\d{8}$/', Rule::unique('users', 'phone')->ignore($user->id)],
             'division_id' => ['nullable', 'exists:divisions,id'],
-            'district_id' => ['nullable', 'exists:districts,id'],
-            'upazila_id' => ['nullable', 'exists:upazilas,id'],
+            'district_id' => ['nullable', Rule::exists('districts', 'id')->where('division_id', $request->input('division_id'))],
+            'upazila_id' => ['nullable', Rule::exists('upazilas', 'id')->where('district_id', $request->input('district_id'))],
+            'union_id' => ['nullable', Rule::exists('unions', 'id')->where('upazila_id', $request->input('upazila_id'))],
             'bio' => ['nullable', 'string', 'max:280'],
             'show_phone' => ['nullable', 'boolean'],
         ];
