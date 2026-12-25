@@ -744,8 +744,14 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
   const lang = document.documentElement.lang || 'bn';
 
   function renderItem(item, root) {
+    const row = document.createElement('div');
+    row.dataset.notificationRow = '1';
+    row.dataset.notificationId = item.id;
+    row.dataset.notificationRead = item.read ? '1' : '0';
+    row.className = `flex items-start gap-2 rounded-xl px-3 py-3 ${item.read ? 'hover:bg-surface-container' : 'border-l-4 border-primary bg-primary-fixed/20'}`;
+
     const card = item.url ? document.createElement('a') : document.createElement('div');
-    card.className = `flex gap-3 rounded-xl px-3 py-3 text-left ${item.read ? 'hover:bg-surface-container' : 'border-l-4 border-primary bg-primary-fixed/20 hover:bg-primary-fixed/40'}`;
+    card.className = `flex min-w-0 flex-1 gap-3 text-left ${item.url ? 'cursor-pointer' : ''}`;
     if (item.url) {
       card.href = item.url;
       card.dataset.notificationOpen = '1';
@@ -778,11 +784,72 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     card.append(content);
     if (!item.read) {
       const dot = document.createElement('span');
+      dot.dataset.notificationUnreadDot = '1';
       dot.className = 'mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary';
       dot.setAttribute('aria-label', lang === 'en' ? 'Unread' : 'অপঠিত');
       card.append(dot);
     }
-    return card;
+    row.append(card);
+
+    if (!item.read) {
+      const markButton = document.createElement('button');
+      markButton.type = 'button';
+      markButton.dataset.notificationMarkRead = '1';
+      markButton.dataset.notificationId = item.id;
+      markButton.setAttribute('aria-label', lang === 'en' ? 'Mark as read without opening' : 'নোটিফিকেশন না খুলে পঠিত হিসেবে চিহ্নিত করুন');
+      markButton.title = lang === 'en' ? 'Mark as read' : 'পঠিত হিসেবে চিহ্নিত করুন';
+      markButton.className = 'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary';
+      const markIcon = document.createElement('span');
+      markIcon.className = 'material-symbols-outlined text-[18px]';
+      markIcon.textContent = 'done';
+      markButton.append(markIcon);
+      row.append(markButton);
+    }
+    return row;
+  }
+
+  function markRowRead(row) {
+    if (!row || row.dataset.notificationRead === '1') return false;
+    row.dataset.notificationRead = '1';
+    row.classList.remove('border-l-4', 'border-primary', 'bg-primary-fixed/20');
+    row.classList.add('hover:bg-surface-container');
+    row.querySelector('[data-notification-mark-read]')?.remove();
+    row.querySelector('[data-notification-unread-dot]')?.remove();
+    return true;
+  }
+
+  function setUnreadCount(count) {
+    const value = Math.max(0, Number(count) || 0);
+    window.__hibaBell = value;
+    const english = lang === 'en';
+    const digits = (number) => english ? String(number) : String(number).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+    const display = value > 99 ? (english ? '99+' : '৯৯+') : digits(value);
+    document.querySelectorAll('[data-bell-count]').forEach((badge) => {
+      badge.textContent = display;
+      badge.classList.toggle('hidden', value === 0);
+    });
+    document.querySelectorAll('[data-bell-count-wrap]').forEach((bell) => {
+      const label = english
+        ? (value > 0 ? `${value} unread notifications` : 'Notifications')
+        : (value > 0 ? digits(value) + 'টি অপঠিত নোটিফিকেশন' : 'নোটিফিকেশন');
+      bell.dataset.hasCount = value > 0 ? '1' : '0';
+      bell.setAttribute('aria-label', label);
+      bell.setAttribute('title', label);
+    });
+    roots.forEach((notificationRoot) => {
+      notificationRoot.dataset.unreadCount = String(value);
+      const readAll = notificationRoot.querySelector('[data-notification-read-all]');
+      if (readAll) readAll.hidden = value === 0;
+    });
+  }
+
+  async function postNotificationAction(url) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    if (!response.ok) throw new Error('notification action failed');
+    return response;
   }
 
   async function loadPage(root, page, append) {
@@ -851,17 +918,47 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     root.querySelector('[data-notification-close]').addEventListener('click', () => close(root));
     more.addEventListener('click', () => loadPage(root, Number(root.dataset.page || 1) + 1, true));
 
+    const readAll = root.querySelector('[data-notification-read-all]');
+    readAll?.addEventListener('click', async () => {
+      readAll.disabled = true;
+      try {
+        await postNotificationAction(root.dataset.readAllUrl);
+        document.querySelectorAll('[data-notification-row]').forEach(markRowRead);
+        setUnreadCount(0);
+      } catch (error) {
+        readAll.disabled = false;
+        readAll.title = root.dataset.actionErrorText || 'নোটিফিকেশন পঠিত করা যায়নি। আবার চেষ্টা করুন।';
+      }
+    });
+
     root.querySelector('[data-notification-items]').addEventListener('click', async (event) => {
+      const markButton = event.target.closest('button[data-notification-mark-read]');
+      if (markButton) {
+        event.preventDefault();
+        event.stopPropagation();
+        const row = markButton.closest('[data-notification-row]');
+        markButton.disabled = true;
+        const readUrl = root.dataset.readUrlTemplate.replace('__ID__', encodeURIComponent(markButton.dataset.notificationId));
+        try {
+          await postNotificationAction(readUrl);
+          if (markRowRead(row)) {
+            const current = typeof window.__hibaBell === 'number' ? window.__hibaBell : Number(root.dataset.unreadCount || 0);
+            setUnreadCount(current - 1);
+          }
+        } catch (error) {
+          markButton.disabled = false;
+          markButton.title = root.dataset.actionErrorText || 'নোটিফিকেশন পঠিত করা যায়নি। আবার চেষ্টা করুন।';
+        }
+        return;
+      }
+
       const link = event.target.closest('a[data-notification-open]');
       if (!link) return;
       event.preventDefault();
       const destination = link.href;
       const readUrl = root.dataset.readUrlTemplate.replace('__ID__', encodeURIComponent(link.dataset.notificationId));
       try {
-        await fetch(readUrl, {
-          method: 'POST',
-          headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        });
+        await postNotificationAction(readUrl);
       } catch (error) { /* গন্তব্যে যাওয়া থামাব না */ }
       window.location.assign(destination);
     });

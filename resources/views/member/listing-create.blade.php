@@ -34,18 +34,13 @@
       <div data-gift-order="{{ $formFields['photos']['order'] }}" class="space-y-2">
         <label for="photos" class="block font-label text-label-md text-on-surface">{{ __t($formFields['photos']['label']) }} @if($photoRequired)<span class="text-error">*</span>@endif ({{ __t('সর্বোচ্চ') }} {{ $photoSettings['max_count'] }} {{ __t('টি, প্রতিটি') }} {{ number_format($photoSettings['max_size_kb'] / 1024, 1) }}MB)</label>
         <input id="photos" name="photos[]" type="file" accept="image/png,image/jpeg,image/webp" multiple @required($photoRequired)
-               data-photo-input data-gift-photo-limit data-max-count="{{ $photoUploadLimit }}" data-max-size-kb="{{ $photoSettings['max_size_kb'] }}" data-preview="photo-preview"
-               class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md file:mr-3 file:rounded-lg file:border-0 file:bg-surface-container file:px-3 file:py-1.5 file:font-label file:text-label-md">
-        {{-- v18 — সরাসরি ক্যামেরা দিয়ে তোলার অপশন --}}
-        <input id="photo-camera" type="file" accept="image/*" capture="environment" multiple class="hidden"
-               data-photo-input data-gift-photo-limit data-max-count="{{ $photoUploadLimit }}" data-max-size-kb="{{ $photoSettings['max_size_kb'] }}" data-preview="photo-preview">
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="document.getElementById('photo-camera').click()"
-                  class="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-3.5 py-2 font-label text-label-md text-on-surface hover:bg-surface-container">
-            <span class="material-symbols-outlined text-[18px] text-primary">photo_camera</span> {{ __t($photoSettings['camera_label']) }}
-          </button>
-          <span class="font-body text-[12px] text-on-surface-variant self-center">{{ __t('ছবি নিজে থেকেই ছোট হয়ে সেভ হবে — কোয়ালিটি একই থাকবে।') }}</span>
+               aria-label="{{ __t('ছবি বাছাই করুন') }}" data-gift-photo-limit data-max-count="{{ $photoUploadLimit }}" data-max-total="{{ $photoSettings['max_count'] }}" data-existing-count="0" data-photos-required="{{ $photoSettings['required'] ? '1' : '0' }}" data-max-size-kb="{{ $photoSettings['max_size_kb'] }}" data-preview="photo-preview" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+        <div data-photo-dropzone="photos" role="button" tabindex="0" aria-label="{{ __t('ছবি টেনে এনে এখানে ছাড়ুন অথবা ফাইল বাছাই করুন') }}"
+             class="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 px-4 py-4 text-center text-on-surface-variant transition-colors hover:border-primary hover:bg-primary-fixed/20">
+          <span class="material-symbols-outlined text-primary">cloud_upload</span>
+          <span class="font-label text-label-md">{{ __t('ছবি এখানে টেনে এনে ছাড়ুন, অথবা বাছাই করতে চাপ দিন') }}</span>
         </div>
+        <p data-photo-capacity-note class="font-body text-[12px] text-on-surface-variant"></p>
 
         {{-- v17 — ছবি বেছে নিলেই প্রিভিউ --}}
         <div id="photo-preview" class="grid grid-cols-4 gap-2"></div>
@@ -132,6 +127,7 @@
 @endsection
 
 @push('scripts')
-  <script>document.querySelectorAll('[data-gift-photo-limit]').forEach(input=>input.addEventListener('change',()=>{const max=Number(input.dataset.maxCount)||0, maxKb=Number(input.dataset.maxSizeKb)||0;const files=[...input.files||[]];const invalid=files.length>max||files.some(file=>file.size>maxKb*1024);if(invalid){input.setCustomValidity(files.length>max?'সর্বোচ্চ '+max+'টি ছবি বাছুন।':'প্রতিটি ছবি সর্বোচ্চ '+(maxKb/1024).toFixed(1)+'MB হতে পারবে।');input.reportValidity();input.value='';input.setCustomValidity('');}}));</script>
-  <script>(()=>{const form=document.querySelector('[data-gift-builder]');if(!form)return;[...form.querySelectorAll(':scope > [data-gift-order]')].sort((a,b)=>(Number(a.dataset.giftOrder)||0)-(Number(b.dataset.giftOrder)||0)).forEach(el=>form.append(el));const camera=document.getElementById('photo-camera'),photos=document.getElementById('photos');camera?.addEventListener('change',()=>{if(!camera.files?.length||!photos)return;const max=Number(camera.dataset.maxCount)||0, files=[...photos.files,...camera.files];if(files.length>max){alert('সর্বোচ্চ '+max+'টি ছবি বাছুন।');camera.value='';return;}const transfer=new DataTransfer();files.forEach(file=>transfer.items.add(file));photos.files=transfer.files;photos.dispatchEvent(new Event('change',{bubbles:true}));camera.value='';});})();</script>
+  <script>document.querySelectorAll('[data-gift-photo-limit]').forEach(input=>input.addEventListener('change',()=>{const max=Number(input.dataset.maxCount)||0,maxKb=Number(input.dataset.maxSizeKb)||0,files=[...input.files||[]],invalid=files.length>max||files.some(file=>file.size>maxKb*1024);if(invalid){input.setCustomValidity(files.length>max?'সর্বোচ্চ '+max+'টি নতুন ছবি বাছুন।':'প্রতিটি ছবি সর্বোচ্চ '+(maxKb/1024).toFixed(1)+'MB হতে পারবে।');input.reportValidity();input.value='';input.setCustomValidity('');}}));</script>
+  @include('member.partials.gift-photo-dropzone-script')
+  <script>(()=>{const form=document.querySelector('[data-gift-builder]');if(!form)return;[...form.querySelectorAll(':scope > [data-gift-order]')].sort((a,b)=>(Number(a.dataset.giftOrder)||0)-(Number(b.dataset.giftOrder)||0)).forEach(el=>form.append(el));})();</script>
 @endpush

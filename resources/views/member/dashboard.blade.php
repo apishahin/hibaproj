@@ -100,13 +100,36 @@
               </div>
               <h3 class="font-headline text-title-md text-on-surface">{{ content_t($listing->title) }}</h3>
               <p class="font-body text-body-sm text-on-surface-variant">{{ place($listing->category, '') }}</p>
-              <div class="flex gap-2 pt-1">
+              @if (in_array($listing->status, ['changes_requested', 'rejected'], true) && filled($listing->review_note))
+                <div class="rounded-lg border border-secondary/30 bg-secondary-container/30 px-3 py-2 font-body text-body-sm text-on-surface">
+                  <span class="font-label">{{ $listing->status === 'changes_requested' ? __t('মডারেটরের সংশোধনী') : __t('প্রত্যাখ্যানের কারণ') }}:</span>
+                  {{ $listing->review_note }}
+                </div>
+              @endif
+              <div class="flex flex-wrap gap-2 pt-1">
                 <a href="{{ route('listings.edit', $listing) }}" class="flex-1 inline-flex items-center justify-center gap-1 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg px-3 py-2 font-label text-label-md">
-                  <span class="material-symbols-outlined text-[16px]">edit</span> {{ __t('সম্পাদনা') }}
+                  <span class="material-symbols-outlined text-[16px]">edit</span>
+                  {{ in_array($listing->status, ['changes_requested', 'rejected'], true) ? __t('সংশোধন করুন') : __t('সম্পাদনা') }}
                 </a>
                 <a href="{{ route('listings.show', $listing) }}" class="flex-1 inline-flex items-center justify-center gap-1 bg-primary text-on-primary rounded-lg px-3 py-2 font-label text-label-md">
                   <span class="material-symbols-outlined text-[16px]">visibility</span> {{ __t('দেখুন') }}
                 </a>
+                @if ($listing->status === 'approved')
+                  <form method="POST" action="{{ route('listings.withdraw', $listing) }}" onsubmit="return confirm('{{ __t('উপহারটি প্রকাশ্য তালিকা থেকে সরাতে চান?') }}')" class="flex-1">
+                    @csrf
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-1 rounded-lg border border-error/40 px-3 py-2 font-label text-label-md text-error hover:bg-error-container/40">
+                      <span class="material-symbols-outlined text-[16px]">visibility_off</span> {{ __t('তালিকা সরান') }}
+                    </button>
+                  </form>
+                @elseif ($listing->status === 'withdrawn')
+                  <form method="POST" action="{{ route('listings.publish', $listing) }}" onsubmit="return confirm('{{ __t('তালিকাটি আবার জমা দিতে চান?') }}')" class="flex-1">
+                    @csrf
+                    <button type="submit" class="w-full inline-flex items-center justify-center gap-1 rounded-lg bg-secondary-container px-3 py-2 font-label text-label-md text-on-secondary-container hover:bg-secondary-container/80">
+                      <span class="material-symbols-outlined text-[16px]">{{ setting_bool('listings.auto_approve') ? 'publish' : 'send' }}</span>
+                      {{ setting_bool('listings.auto_approve') ? __t('আবার প্রকাশ করুন') : __t('আবার জমা দিন') }}
+                    </button>
+                  </form>
+                @endif
               </div>
             </article>
           @endforeach

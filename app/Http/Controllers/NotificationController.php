@@ -27,7 +27,7 @@ class NotificationController extends Controller
         ]);
     }
 
-    public function markRead(Request $request, string $notification): JsonResponse
+    public function open(Request $request, string $notification)
     {
         $record = $request->user()->notifications()->whereKey($notification)->firstOrFail();
         if ($record->read_at === null) {
@@ -35,7 +35,22 @@ class NotificationController extends Controller
             Cache::forget('hiba.msgcounts.'.$request->user()->id);
         }
 
-        return response()->json(['ok' => true]);
+        $url = $this->safeUrl($record->data['url'] ?? null, $request);
+
+        return redirect()->to($url ?? route('notifications.index'));
+    }
+
+    public function markRead(Request $request, string $notification): JsonResponse|\Illuminate\Http\RedirectResponse
+    {
+        $record = $request->user()->notifications()->whereKey($notification)->firstOrFail();
+        if ($record->read_at === null) {
+            $record->markAsRead();
+            Cache::forget('hiba.msgcounts.'.$request->user()->id);
+        }
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true])
+            : back()->with('status', __t('নোটিফিকেশন পঠিত হিসেবে চিহ্নিত হয়েছে।'));
     }
 
     private function safeUrl(mixed $url, Request $request): ?string
@@ -55,22 +70,29 @@ class NotificationController extends Controller
         return strtolower($parts['host']) === strtolower($request->getHost()) ? $url : null;
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $notifications = $request->user()->notifications()->latest()->paginate(15);
+        $notifications->getCollection()->each(function ($notification) use ($request) {
+            $notification->setAttribute('safe_url', $this->safeUrl($notification->data['url'] ?? null, $request));
+        });
+
         return view('member.notifications', [
             'title' => __t('নোটিফিকেশন — হীবা'),
             'heading' => __t('নোটিফিকেশন কেন্দ্র'),
             'subheading' => __t('সব সাম্প্রতিক খবর'),
-            'notifications' => auth()->user()->notifications()->paginate(15),
+            'notifications' => $notifications,
         ]);
     }
 
-    public function readAll()
+    public function readAll(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
     {
-        $user = auth()->user();
+        $user = $request->user();
         $user->unreadNotifications->markAsRead();
-        \Illuminate\Support\Facades\Cache::forget('hiba.msgcounts.'.$user->id);
+        Cache::forget('hiba.msgcounts.'.$user->id);
 
-        return back()->with('status', __t('সব নোটিফিকেশন পঠিত হিসেবে চিহ্নিত হয়েছে।'));
+        return $request->expectsJson()
+            ? response()->json(['ok' => true])
+            : back()->with('status', __t('সব নোটিফিকেশন পঠিত হিসেবে চিহ্নিত হয়েছে।'));
     }
 }

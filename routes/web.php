@@ -129,6 +129,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/gifts/{listing}/edit', [ListingController::class, 'edit'])->name('listings.edit');
     Route::put('/gifts/{listing}', [ListingController::class, 'update'])->name('listings.update');
     Route::delete('/gifts/{listing}', [ListingController::class, 'destroy'])->name('listings.destroy');
+    Route::post('/gifts/{listing}/withdraw', [ListingController::class, 'withdraw'])->name('listings.withdraw');
+    Route::post('/gifts/{listing}/publish', [ListingController::class, 'publish'])->name('listings.publish');
 
     Route::get('/wishes/create', [WishController::class, 'create'])->name('wishes.create');
     Route::post('/wishes', [WishController::class, 'store'])->name('wishes.store');
@@ -164,6 +166,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/feed', [NotificationController::class, 'feed'])->name('notifications.feed');
+    Route::get('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 

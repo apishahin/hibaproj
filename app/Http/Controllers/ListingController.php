@@ -218,34 +218,76 @@ class ListingController extends Controller
         $this->authorizeOwner($listing);
         $this->ensureEditable($listing);
 
-        $wasChangesRequested = $listing->status === 'changes_requested';
-        $payload = $this->withPhotos($this->normalizeIntents($this->validated($request, $listing), $request), $request, $listing);
+        $wasWithdrawn = $listing->status === 'withdrawn';
+        $validated = $this->validated($request, $listing);
+        $photosToRemove = array_values(array_intersect($listing->photos ?? [], (array) ($validated['remove_photos'] ?? [])));
+        $oldThumbPath = $listing->thumb_path;
+        $payload = $this->withPhotos($this->normalizeIntents($validated, $request), $request, $listing);
         $payload['custom_fields'] = \App\Support\GiftListingForm::normalizeInput($payload['custom_fields'] ?? [], \App\Support\GiftListingForm::customFields(), $listing->custom_fields);
         $payload['title'] = $payload['title'] ?? '';
         $payload['description'] = $payload['description'] ?? '';
 
         // সব এডিটও একই moderation policy মানে: moderation on হলে প্রকাশিত আইটেম পুনরায় pending হবে।
         $autoApprove = setting_bool('listings.auto_approve');
-        $payload['status'] = $autoApprove ? 'approved' : 'pending';
-        $payload['approved_at'] = $autoApprove ? now() : null;
+        // প্রত্যাহৃত তালিকা সম্পাদনা করলেও স্পষ্টভাবে পুনঃপ্রকাশ না করা পর্যন্ত প্রত্যাহৃতই থাকবে।
+        $payload['status'] = $wasWithdrawn ? 'withdrawn' : ($autoApprove ? 'approved' : 'pending');
+        $payload['approved_at'] = $payload['status'] === 'approved' ? now() : null;
         $payload['changes_requested_at'] = null;
         $payload['review_note'] = null;
+        $payload['rejection_reason'] = null;
 
         $listing->update($this->fillCoords($payload, $listing));
+        if ($photosToRemove !== []) {
+            $this->deleteRemovedPhotoFiles($listing, $photosToRemove, $oldThumbPath);
+        }
 
-        return redirect()->route('listings.show', $listing)->with('status', ! $autoApprove
-            ? __t('পরিবর্তন জমা হয়েছে। মডারেটর যাচাই না করা পর্যন্ত উপহারটি প্রকাশিত হবে না।')
-            : __t('তালিকা হালনাগাদ হয়েছে।'));
+        $message = $wasWithdrawn
+            ? __t('তালিকার তথ্য সংরক্ষিত হয়েছে, তবে তালিকাটি এখনো প্রত্যাহৃত আছে।')
+            : (! $autoApprove
+                ? __t('পরিবর্তন জমা হয়েছে। মডারেটর যাচাই না করা পর্যন্ত উপহারটি প্রকাশিত হবে না।')
+                : __t('তালিকা হালনাগাদ হয়েছে।'));
+
+        return redirect()->route('listings.show', $listing)->with('status', $message);
+    }
+
+    /** Member withdrawal is reversible; keep the row so it remains manageable on the dashboard. */
+    public function withdraw(Listing $listing)
+    {
+        $this->authorizeOwner($listing);
+        $this->ensureEditable($listing);
+
+        if ($listing->status !== 'withdrawn') {
+            $listing->update(['status' => 'withdrawn', 'approved_at' => null]);
+        }
+
+        return redirect()->route('dashboard')->with('status', __t('তালিকাটি প্রকাশনা থেকে সরানো হয়েছে। পরে ড্যাশবোর্ড থেকে আবার জমা দিতে পারবেন।'));
+    }
+
+    /** Re-submit a withdrawn listing; moderation settings still control public visibility. */
+    public function publish(Listing $listing)
+    {
+        $this->authorizeOwner($listing);
+        $this->ensureEditable($listing);
+        abort_unless($listing->status === 'withdrawn', 409, __t('শুধু প্রত্যাহৃত তালিকাই আবার জমা দেওয়া যাবে।'));
+
+        $autoApprove = setting_bool('listings.auto_approve');
+        $listing->update([
+            'status' => $autoApprove ? 'approved' : 'pending',
+            'approved_at' => $autoApprove ? now() : null,
+            'review_note' => null,
+            'rejection_reason' => null,
+            'changes_requested_at' => null,
+        ]);
+
+        return redirect()->route('dashboard')->with('status', $autoApprove
+            ? __t('তালিকাটি আবার প্রকাশ করা হয়েছে।')
+            : __t('তালিকাটি মডারেটরের পর্যালোচনার জন্য জমা হয়েছে। অনুমোদনের পর এটি আবার প্রকাশিত হবে।'));
     }
 
     public function destroy(Listing $listing)
     {
-        $this->authorizeOwner($listing);
-        $this->ensureEditable($listing);
-        $listing->update(['status' => 'withdrawn']);
-        $listing->delete();
-
-        return redirect()->route('dashboard')->with('status', __t('তালিকা প্রত্যাহার করা হয়েছে।'));
+        // Existing edit-page withdrawal form keeps working, but no longer soft-deletes the listing.
+        return $this->withdraw($listing);
     }
 
     /**
@@ -364,7 +406,10 @@ class ListingController extends Controller
         $handoverOptions = \App\Support\GiftListingForm::enabledHandoverOptions();
         $acceptedHandoverModes = array_values(array_unique([...array_keys($handoverOptions), ...($listing?->handoverModes() ?? [])]));
         $photoSettings = $fieldSettings['photos'];
-        $existingPhotoCount = count($listing?->photos ?? []);
+        $existingPhotos = array_values($listing?->photos ?? []);
+        $requestedRemovals = array_values(array_filter((array) $request->input('remove_photos', []), fn ($path) => is_string($path)));
+        $removedPhotos = $listing && $photoSettings['enabled'] ? array_values(array_intersect($existingPhotos, $requestedRemovals)) : [];
+        $existingPhotoCount = max(0, count($existingPhotos) - count($removedPhotos));
         $photoUploadLimit = max(0, $photoSettings['max_count'] - $existingPhotoCount);
         $photoRequired = $photoSettings['required'] && $existingPhotoCount === 0;
         $rules = [
@@ -386,6 +431,8 @@ class ListingController extends Controller
             'district_id' => ! $fieldSettings['location']['enabled'] ? ['sometimes', 'prohibited'] : ($fieldSettings['location']['required'] ? ['required', 'exists:districts,id'] : ['nullable', 'exists:districts,id']),
             'preferred_hub_id' => (! $fieldSettings['preferred_hub_id']['enabled'] || ! isset($handoverOptions['safe_hub'])) ? ['sometimes', 'prohibited'] : ($fieldSettings['preferred_hub_id']['required'] ? ['required', 'exists:safe_hubs,id'] : ['nullable', 'exists:safe_hubs,id']),
             'address_note' => ! $fieldSettings['address_note']['enabled'] ? ['sometimes', 'prohibited'] : ($fieldSettings['address_note']['required'] ? ['required', 'string', 'max:255'] : ['nullable', 'string', 'max:255']),
+            'remove_photos' => $listing && $photoSettings['enabled'] ? ['nullable', 'array'] : ['sometimes', 'prohibited'],
+            'remove_photos.*' => $listing && $photoSettings['enabled'] ? ['string', Rule::in($existingPhotos)] : ['prohibited'],
             'photos' => ! $photoSettings['enabled'] ? ['sometimes', 'prohibited'] : ($photoRequired ? ['required', 'array', 'min:1', 'max:'.$photoUploadLimit] : ['nullable', 'array', 'max:'.$photoUploadLimit]),
             'photos.*' => $photoSettings['enabled'] ? ['image', 'mimes:jpg,jpeg,png,webp', 'max:'.$photoSettings['max_size_kb']] : ['prohibited'],
             'custom_fields' => ['nullable', 'array'],
@@ -436,10 +483,16 @@ class ListingController extends Controller
      */
     private function withPhotos(array $data, Request $request, ?Listing $listing = null): array
     {
-        unset($data['photos']);
+        $existingPaths = array_values($listing?->photos ?? []);
+        $removePaths = $listing
+            ? array_values(array_intersect($existingPaths, (array) ($data['remove_photos'] ?? [])))
+            : [];
+        $paths = array_values(array_diff($existingPaths, $removePaths));
+        $hasUploads = $request->hasFile('photos');
+        $photosChanged = $listing && ($removePaths !== [] || $hasUploads);
+        unset($data['photos'], $data['remove_photos']);
 
-        if ($request->hasFile('photos')) {
-            $paths = $listing?->photos ?? [];
+        if ($hasUploads) {
             $optimizer = app(\App\Services\Media\ImageOptimizer::class);
             $maxPhotos = \App\Support\GiftListingForm::fieldSettings()['photos']['max_count'];
             $remaining = max(0, $maxPhotos - count($paths));
@@ -453,16 +506,43 @@ class ListingController extends Controller
                 }
             }
             $data['photos'] = array_slice($paths, 0, $maxPhotos);
+        } elseif ($photosChanged) {
+            $data['photos'] = $paths;
         }
 
-        // প্রথম ছবির রিসাইজ করা থাম্বনেইল (কার্ড/লিস্টে হালকা দেখানোর জন্য)
-        if (! empty($data['photos'][0] ?? null)) {
-            $data['thumb_path'] = \App\Support\ImageThumb::make($data['photos'][0], 640);
+        // ছবি বদলালে নতুন প্রথম ছবির থাম্বনেইল বানাই; সব ছবি সরালে পুরোনো থাম্বনেইলও পরিষ্কার করি।
+        if ($photosChanged || ($hasUploads && ! $listing)) {
+            $data['thumb_path'] = ! empty($data['photos'][0] ?? null)
+                ? \App\Support\ImageThumb::make($data['photos'][0], 640)
+                : null;
         } elseif ($listing && blank($listing->thumb_path) && ! empty($listing->photos[0] ?? null)) {
             $data['thumb_path'] = \App\Support\ImageThumb::make($listing->photos[0], 640);
         }
 
         return $data;
+    }
+
+    /** Remove selected files only after the listing update succeeds and no other listing references them. */
+    private function deleteRemovedPhotoFiles(Listing $listing, array $removedPaths, ?string $oldThumbPath): void
+    {
+        $currentPaths = array_values($listing->photos ?? []);
+        $candidates = $removedPaths;
+        if ($oldThumbPath && $oldThumbPath !== $listing->thumb_path) {
+            $candidates[] = $oldThumbPath;
+        }
+
+        foreach (array_unique(array_filter($candidates)) as $path) {
+            if (in_array($path, $currentPaths, true) || $path === $listing->thumb_path) {
+                continue;
+            }
+            $usedElsewhere = Listing::query()
+                ->where('id', '<>', $listing->getKey())
+                ->where(fn ($query) => $query->where('thumb_path', $path)->orWhereJsonContains('photos', $path))
+                ->exists();
+            if (! $usedElsewhere) {
+                \App\Support\Media::delete($path);
+            }
+        }
     }
 
     private function authorizeOwner(Listing $listing): void

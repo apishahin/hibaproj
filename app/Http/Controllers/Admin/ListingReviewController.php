@@ -202,7 +202,14 @@ class ListingReviewController extends Controller
 
         AuditLog::record('listing.deleted', $request->user()->id, Listing::class, $listing->id);
         $listing->delete();
-        return redirect()->route('admin.review.queue')->with('status', __t('উপহার তালিকাটি মুছে ফেলা হয়েছে।'));
+
+        $tab = in_array($request->input('tab'), ['pending', 'changes', 'approved', 'rejected', 'all'], true)
+            ? $request->input('tab') : 'pending';
+        $search = mb_substr(trim((string) $request->input('q', '')), 0, 100);
+        $query = ['tab' => $tab];
+        if ($search !== '') $query['q'] = $search;
+
+        return redirect()->route('admin.review.queue', $query)->with('status', __t('উপহার তালিকাটি মুছে ফেলা হয়েছে।'));
     }
 
     public function toggleFeatured(Request $request, Listing $listing)

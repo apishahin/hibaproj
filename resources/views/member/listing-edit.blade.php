@@ -5,12 +5,19 @@
     <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
       <div>
         <p class="font-label text-label-md text-on-surface-variant">{{ __t('বর্তমান অবস্থা') }}</p>
-        <x-status-chip :tone="$listing->status === 'approved' ? 'success' : 'warning'">{{ $listing->statusLabel() }}</x-status-chip>
+        <x-status-chip :tone="$listing->status === 'approved' ? 'success' : ($listing->status === 'rejected' ? 'danger' : 'warning')">{{ $listing->statusLabel() }}</x-status-chip>
       </div>
       <a href="{{ route('listings.show', $listing) }}" class="inline-flex items-center gap-1 text-primary font-label text-label-lg">
-        {{ __t('পাবলিক পেজ') }} <span class="material-symbols-outlined">open_in_new</span>
+        {{ __t('আমার তালিকা দেখুন') }} <span class="material-symbols-outlined">open_in_new</span>
       </a>
     </div>
+    @if (in_array($listing->status, ['changes_requested', 'rejected'], true) && filled($listing->review_note))
+      <section role="status" class="rounded-xl border border-secondary/40 bg-secondary-container/30 p-4 space-y-1">
+        <h2 class="font-label text-label-md text-on-surface">{{ $listing->status === 'changes_requested' ? __t('মডারেটর সংশোধন চেয়েছেন') : __t('মডারেটরের কারণ') }}</h2>
+        <p class="font-body text-body-md text-on-surface whitespace-pre-line">{{ $listing->review_note }}</p>
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('নিচে সংশোধন করে সেভ করুন। সেটিংস অনুযায়ী তালিকাটি আবার প্রকাশিত হবে অথবা মডারেটরের পর্যালোচনায় যাবে।') }}</p>
+      </section>
+    @endif
 
     <form method="POST" action="{{ route('listings.update', $listing) }}" enctype="multipart/form-data" data-gift-builder class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
       @csrf @method('PUT')
@@ -27,19 +34,41 @@
       @include('member._gift-custom-fields')
 
       @if (! empty($listing->photos))
-        <div class="flex flex-wrap gap-2">
-          @foreach ($listing->photos as $photo)
-            <img src="{{ asset('storage/'.$photo) }}" alt="{{ __t('বর্তমান ছবি') }}" class="w-20 h-20 rounded-lg object-cover border border-outline-variant">
-          @endforeach
+        <div class="space-y-2">
+          <p class="font-label text-label-md text-on-surface">{{ __t('বর্তমান ছবি') }}</p>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4" data-existing-photo-list>
+            @foreach ($listing->photos as $photo)
+              <figure class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low">
+                <img src="{{ \App\Support\Media::url($photo) }}" alt="{{ __t('বর্তমান ছবি') }}" class="aspect-[4/3] w-full object-cover" loading="lazy">
+                @if ($formFields['photos']['enabled'])
+                  <label class="flex min-h-10 cursor-pointer items-center gap-2 px-2 py-2 font-body text-[12px] text-error">
+                    <input type="checkbox" name="remove_photos[]" value="{{ $photo }}" data-remove-existing-photo
+                           @checked(in_array($photo, old('remove_photos', []), true)) class="h-4 w-4 rounded border-outline text-error">
+                    {{ __t('সেভ করলে ছবিটি সরাবে') }}
+                  </label>
+                @endif
+              </figure>
+            @endforeach
+          </div>
+          @error('remove_photos.*')<p class="font-body text-body-sm text-error" role="alert">{{ $message }}</p>@enderror
         </div>
       @endif
-      @if($formFields['photos']['enabled'] && $photoUploadLimit > 0)
+      @if($formFields['photos']['enabled'])
       <div data-gift-order="{{ $formFields['photos']['order'] }}" class="space-y-2">
-        <label for="photos" class="block font-label text-label-md text-on-surface">{{ __t($formFields['photos']['label']) }} @if($photoRequired)<span class="text-error">*</span>@endif — {{ __t('সর্বোচ্চ') }} {{ $photoUploadLimit }} {{ __t('টি নতুন ছবি, প্রতিটি') }} {{ number_format($photoSettings['max_size_kb'] / 1024, 1) }}MB</label>
+        <label for="photos" class="block font-label text-label-md text-on-surface">{{ __t($formFields['photos']['label']) }} @if($photoRequired)<span class="text-error">*</span>@endif — {{ __t('সর্বোচ্চ') }} {{ $photoSettings['max_count'] }} {{ __t('টি মোট ছবি; প্রতিটি') }} {{ number_format($photoSettings['max_size_kb'] / 1024, 1) }}MB</label>
         <input id="photos" name="photos[]" type="file" accept="image/png,image/jpeg,image/webp" multiple @required($photoRequired)
-               data-gift-photo-limit data-max-count="{{ $photoUploadLimit }}" data-max-size-kb="{{ $photoSettings['max_size_kb'] }}" class="w-full rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
+               aria-label="{{ __t('ছবি বাছাই করুন') }}" data-preview="photo-preview" data-gift-photo-limit data-max-count="{{ $photoUploadLimit }}" data-max-total="{{ $photoSettings['max_count'] }}" data-existing-count="{{ count($listing->photos ?? []) }}" data-photos-required="{{ $photoSettings['required'] ? '1' : '0' }}" data-max-size-kb="{{ $photoSettings['max_size_kb'] }}" class="sr-only" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+        <div data-photo-dropzone="photos" role="button" tabindex="0" aria-label="{{ __t('ছবি টেনে এনে এখানে ছাড়ুন অথবা ফাইল বাছাই করুন') }}"
+             class="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-low/50 px-4 py-4 text-center text-on-surface-variant transition-colors hover:border-primary hover:bg-primary-fixed/20">
+          <span class="material-symbols-outlined text-primary">cloud_upload</span>
+          <span class="font-label text-label-md">{{ __t('ছবি এখানে টেনে এনে ছাড়ুন, অথবা বাছাই করতে চাপ দিন') }}</span>
+        </div>
+        <p data-photo-capacity-note class="font-body text-[12px] text-on-surface-variant"></p>
+        <div id="photo-preview" class="grid grid-cols-4 gap-2"></div>
+        <p class="font-body text-body-sm text-on-surface-variant">{{ __t($formFields['photos']['hint'] ?: 'ছবি না দিলেও তালিকা জমা দেওয়া যাবে।') }}</p>
+        @error('photos')<p class="font-body text-body-sm text-error" role="alert">{{ $message }}</p>@enderror
+        @error('photos.*')<p class="font-body text-body-sm text-error" role="alert">{{ $message }}</p>@enderror
       </div>
-      @elseif($formFields['photos']['enabled'])<p class="text-sm text-on-surface-variant">{{ __t('নির্ধারিত সর্বোচ্চ ছবির সংখ্যা পূর্ণ হয়েছে।') }}</p>
       @endif
 
       <div data-gift-order="{{ $formFields['category']['order'] }}">
@@ -109,6 +138,7 @@
 @endsection
 
 @push('scripts')
-  <script>document.querySelectorAll('[data-gift-photo-limit]').forEach(input=>input.addEventListener('change',()=>{const max=Number(input.dataset.maxCount)||0, maxKb=Number(input.dataset.maxSizeKb)||0;const files=[...input.files||[]];const invalid=files.length>max||files.some(file=>file.size>maxKb*1024);if(invalid){input.setCustomValidity(files.length>max?'সর্বোচ্চ '+max+'টি ছবি বাছুন।':'প্রতিটি ছবি সর্বোচ্চ '+(maxKb/1024).toFixed(1)+'MB হতে পারবে।');input.reportValidity();input.value='';input.setCustomValidity('');}}));</script>
+  <script>document.querySelectorAll('[data-gift-photo-limit]').forEach(input=>input.addEventListener('change',()=>{const max=Number(input.dataset.maxCount)||0,maxKb=Number(input.dataset.maxSizeKb)||0,files=[...input.files||[]],invalid=files.length>max||files.some(file=>file.size>maxKb*1024);if(invalid){input.setCustomValidity(files.length>max?'সর্বোচ্চ '+max+'টি নতুন ছবি বাছুন।':'প্রতিটি ছবি সর্বোচ্চ '+(maxKb/1024).toFixed(1)+'MB হতে পারবে।');input.reportValidity();input.value='';input.setCustomValidity('');}}));</script>
+  @include('member.partials.gift-photo-dropzone-script')
   <script>(()=>{const form=document.querySelector('[data-gift-builder]');if(!form)return;[...form.querySelectorAll(':scope > [data-gift-order]')].sort((a,b)=>(Number(a.dataset.giftOrder)||0)-(Number(b.dataset.giftOrder)||0)).forEach(el=>form.append(el));})();</script>
 @endpush

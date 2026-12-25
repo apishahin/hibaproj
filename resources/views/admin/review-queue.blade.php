@@ -68,6 +68,17 @@
             </a>
             <a href="{{ route('listings.show', $listing) }}" target="_blank"
                class="inline-flex items-center gap-1.5 bg-surface-container text-on-surface rounded-lg px-3 py-2 font-label text-label-md">{{ __t('দেখুন') }}</a>
+            @can('listings.edit')
+              <form method="POST" action="{{ route('admin.review.destroy', $listing) }}"
+                    onsubmit="return confirm('{{ __t('এই উপহার তালিকাটি মুছে ফেলতে চান?') }}')">
+                @csrf @method('DELETE')
+                <input type="hidden" name="tab" value="{{ $tab }}">
+                @if($search)<input type="hidden" name="q" value="{{ $search }}">@endif
+                <button type="submit" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-error-container px-3 py-2 font-label text-label-md text-on-error-container hover:bg-error/15">
+                  <span class="material-symbols-outlined text-[17px]">delete</span> {{ __t('মুছুন') }}
+                </button>
+              </form>
+            @endcan
           </div>
         </article>
       @empty

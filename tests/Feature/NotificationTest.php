@@ -56,6 +56,7 @@ class NotificationTest extends TestCase
             route('notifications.index'),
             \App\Services\Notify\Notifier::TYPE_REQUEST,
         ));
+        $notification = $member->fresh()->notifications()->firstOrFail();
 
         $html = $this->actingAs($member)->get(route('home'))->assertOk()->getContent();
 
@@ -65,6 +66,10 @@ class NotificationTest extends TestCase
         $this->assertStringContainsString('inline-flex lg:hidden', $html);
         $this->assertStringContainsString('data-notification-root', $html);
         $this->assertStringContainsString('নতুন সহায়তার খবর', $html, 'সাম্প্রতিক নোটিফিকেশন খোলার আগেই HTML-এ থাকে');
+        $this->assertStringContainsString(route('notifications.read', ['notification' => '__ID__']), $html);
+        $this->assertStringContainsString(route('notifications.read-all'), $html);
+        $this->assertStringContainsString('data-notification-mark-read', $html);
+        $this->assertStringContainsString('data-notification-read-all', $html);
         $this->assertStringNotContainsString('data-notification-status', $html, 'প্রাথমিক notification তালিকায় loading placeholder নেই');
     }
 
@@ -126,6 +131,70 @@ class NotificationTest extends TestCase
         $this->assertNotNull($notification->fresh()->read_at);
 
         $this->actingAs($member)->postJson(route('notifications.read', $otherNotification->id))->assertNotFound();
+    }
+
+    public function test_notification_center_links_to_target_and_offers_individual_mark_read(): void
+    {
+        $member = User::factory()->create();
+        $member->notify(new \App\Notifications\HibaNotice(
+            'উপহার অনুমোদিত হয়েছে', 'আপনার গাছটি প্রকাশিত হয়েছে।', 'verified',
+            route('listings.explore'), \App\Services\Notify\Notifier::TYPE_LISTING,
+        ));
+        $notification = $member->fresh()->notifications()->firstOrFail();
+
+        $this->actingAs($member)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee(route('notifications.open', $notification->id), false)
+            ->assertSee(route('notifications.read', $notification->id), false)
+            ->assertSee('বিস্তারিত দেখুন')
+            ->assertSee('পঠিত');
+    }
+
+    public function test_opening_a_notification_marks_it_read_and_redirects_to_its_safe_target(): void
+    {
+        $member = User::factory()->create();
+        $member->notify(new \App\Notifications\HibaNotice(
+            'আপনার জন্য খবর', 'বিস্তারিত আছে।', 'notifications',
+            route('listings.explore'), \App\Services\Notify\Notifier::TYPE_GENERAL,
+        ));
+        $notification = $member->fresh()->notifications()->firstOrFail();
+
+        $this->actingAs($member)->get(route('notifications.open', $notification->id))
+            ->assertRedirect(route('listings.explore'));
+
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_member_can_mark_one_notification_read_from_the_inbox_form(): void
+    {
+        $member = User::factory()->create();
+        $member->notify(new \App\Notifications\HibaNotice(
+            'একটি খবর', 'বিস্তারিত', 'notifications', route('notifications.index'),
+            \App\Services\Notify\Notifier::TYPE_GENERAL,
+        ));
+        $notification = $member->fresh()->notifications()->firstOrFail();
+
+        $this->actingAs($member)->from(route('notifications.index'))
+            ->post(route('notifications.read', $notification->id))
+            ->assertRedirect(route('notifications.index'));
+
+        $this->assertNotNull($notification->fresh()->read_at);
+    }
+
+    public function test_header_can_mark_all_notifications_read_without_leaving_the_page(): void
+    {
+        $member = User::factory()->create();
+        foreach (['এক নম্বর খবর', 'দুই নম্বর খবর'] as $title) {
+            $member->notify(new \App\Notifications\HibaNotice(
+                $title, 'বিস্তারিত', 'notifications', route('home'),
+                \App\Services\Notify\Notifier::TYPE_GENERAL,
+            ));
+        }
+
+        $this->actingAs($member)->postJson(route('notifications.read-all'))
+            ->assertOk()->assertJson(['ok' => true]);
+
+        $this->assertSame(0, $member->fresh()->unreadNotifications->count());
     }
 
     public function test_member_can_mark_all_notifications_read(): void

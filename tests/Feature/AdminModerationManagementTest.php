@@ -30,6 +30,40 @@ class AdminModerationManagementTest extends TestCase
         return $admin;
     }
 
+    public function test_admin_can_delete_listing_from_moderation_queue(): void
+    {
+        $admin = $this->admin();
+        $listing = Listing::factory()->create(['status' => 'approved', 'approved_at' => now()]);
+
+        $this->actingAs($admin)->get(route('admin.review.queue', ['tab' => 'approved']))
+            ->assertOk()
+            ->assertSee(route('admin.review.destroy', $listing), false)
+            ->assertSee('মুছুন');
+
+        $this->delete(route('admin.review.destroy', $listing), ['tab' => 'approved'])
+            ->assertRedirect(route('admin.review.queue', ['tab' => 'approved']));
+
+        $this->assertTrue(Listing::withTrashed()->findOrFail($listing->id)->trashed());
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'listing.deleted',
+            'target_type' => Listing::class,
+            'target_id' => $listing->id,
+        ]);
+    }
+
+    public function test_admin_delete_action_rejects_reserved_listings(): void
+    {
+        $admin = $this->admin();
+        $listing = Listing::factory()->create(['status' => 'reserved']);
+
+        $this->actingAs($admin)->from(route('admin.review.queue', ['tab' => 'all']))
+            ->delete(route('admin.review.destroy', $listing), ['tab' => 'all'])
+            ->assertRedirect(route('admin.review.queue', ['tab' => 'all']))
+            ->assertSessionHasErrors('listing');
+
+        $this->assertFalse(Listing::withTrashed()->findOrFail($listing->id)->trashed());
+    }
+
     public function test_admin_can_configure_published_gift_request_gate_and_unlimited_limit(): void
     {
         $admin = $this->admin();

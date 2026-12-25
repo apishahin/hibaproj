@@ -309,6 +309,8 @@ class ListingTest extends TestCase
         $listing = Listing::factory()->create(['donor_id' => $owner->id]);
 
         $this->actingAs($other)->get('/gifts/'.$listing->slug.'/edit')->assertForbidden();
+        $this->post(route('listings.withdraw', $listing))->assertForbidden();
+        $this->post(route('listings.publish', $listing))->assertForbidden();
     }
 
     public function test_owner_does_not_see_edit_or_request_controls_on_public_detail(): void
@@ -322,9 +324,99 @@ class ListingTest extends TestCase
 
         $response = $this->actingAs($owner)->get('/gifts/'.$listing->slug)->assertOk();
         $response->assertDontSee(route('listings.edit', $listing), false);
+        $response->assertDontSee(route('listings.withdraw', $listing), false);
+        $response->assertDontSee(route('listings.publish', $listing), false);
         $response->assertDontSee('তালিকা সম্পাদনা');
         $response->assertDontSee('data-request-btn="'.$listing->slug.'"', false);
         $response->assertSee('নিজের উপহার নিজে অনুরোধ করা যাবে না।');
+    }
+
+    public function test_member_can_withdraw_and_resubmit_listing_without_deleting_it(): void
+    {
+        Settings::put('listings.auto_approve', false, 'listings');
+        $owner = User::factory()->create();
+        $listing = Listing::factory()->create([
+            'donor_id' => $owner->id,
+            'status' => 'approved',
+            'approved_at' => now(),
+        ]);
+
+        $this->actingAs($owner)->get('/dashboard')->assertOk()
+            ->assertSee(route('listings.withdraw', $listing), false);
+
+        $this->post(route('listings.withdraw', $listing))->assertRedirect(route('dashboard'));
+        $listing->refresh();
+        $this->assertSame('withdrawn', $listing->status);
+        $this->assertNull($listing->deleted_at);
+        $this->actingAs(User::factory()->create())->get('/gifts/'.$listing->slug)->assertNotFound();
+        $this->actingAs($owner)->get('/dashboard')->assertOk()
+            ->assertSee($listing->statusLabel())
+            ->assertSee(route('listings.publish', $listing), false);
+
+        $this->post(route('listings.publish', $listing))->assertRedirect(route('dashboard'));
+        $listing->refresh();
+        $this->assertSame('pending', $listing->status);
+        $this->assertNull($listing->approved_at);
+        $this->assertNull($listing->deleted_at);
+        $this->actingAs(User::factory()->create())->get('/gifts/'.$listing->slug)->assertNotFound();
+        $this->actingAs($owner);
+
+        // The existing edit-page withdrawal form must also stay reversible.
+        $this->delete(route('listings.destroy', $listing))->assertRedirect(route('dashboard'));
+        $this->assertSame('withdrawn', $listing->fresh()->status);
+        $this->assertNull($listing->fresh()->deleted_at);
+    }
+
+    public function test_republishing_with_auto_approve_enabled_publishes_with_fresh_timestamp(): void
+    {
+        Settings::put('listings.auto_approve', true, 'listings');
+        $owner = User::factory()->create();
+        $listing = Listing::factory()->create([
+            'donor_id' => $owner->id,
+            'status' => 'withdrawn',
+            'approved_at' => null,
+        ]);
+
+        $this->actingAs($owner)->post(route('listings.publish', $listing))->assertRedirect(route('dashboard'));
+
+        $this->assertSame('approved', $listing->fresh()->status);
+        $this->assertNotNull($listing->fresh()->approved_at);
+        $this->actingAs(User::factory()->create())->get('/gifts/'.$listing->slug)->assertOk();
+    }
+
+    public function test_changes_requested_note_is_shown_and_edit_returns_to_moderation(): void
+    {
+        Settings::put('listings.auto_approve', false, 'listings');
+        $fields = \App\Support\GiftListingForm::fieldSettings();
+        $fields['location']['enabled'] = false;
+        $fields['preferred_hub_id']['enabled'] = false;
+        $fields['address_note']['enabled'] = false;
+        Settings::put('listings.form_fields', $fields, 'listings');
+
+        $owner = User::factory()->create();
+        $listing = Listing::factory()->create([
+            'donor_id' => $owner->id,
+            'status' => 'changes_requested',
+            'review_note' => 'ছবিতে উপহারের পুরো অংশটি দেখান।',
+            'changes_requested_at' => now(),
+        ]);
+
+        $this->actingAs($owner)->get(route('listings.edit', $listing))->assertOk()
+            ->assertSee('মডারেটর সংশোধন চেয়েছেন')
+            ->assertSee('ছবিতে উপহারের পুরো অংশটি দেখান।');
+
+        $this->put(route('listings.update', $listing), [
+            'title' => 'সংশোধন করে জমা দেওয়া উপহার',
+            'description' => 'মডারেটরের নোট অনুসারে তালিকা সংশোধন করে আবার জমা দিচ্ছি।',
+            'category_id' => Category::firstOrFail()->id,
+            'condition' => 'good',
+            'handover_modes' => ['safe_hub'],
+        ])->assertRedirect(route('listings.show', $listing));
+
+        $listing->refresh();
+        $this->assertSame('pending', $listing->status);
+        $this->assertNull($listing->review_note);
+        $this->assertNull($listing->changes_requested_at);
     }
 
     public function test_create_rejects_union_from_a_different_upazila(): void

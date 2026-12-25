@@ -134,7 +134,7 @@ class AdminController extends Controller
         AuditLog::record('listing.rejected', $request->user()->id, Listing::class, $listing->id, $data);
         \App\Services\Notify\Notifier::send(
             $listing->donor,
-            new HibaNotice(__t('তালিকা প্রত্যাখ্যাত হয়েছে'), $listing->title.__t(' — কারণ: ').$data['reason'], 'block', route('dashboard'), \App\Services\Notify\Notifier::TYPE_LISTING),
+            new HibaNotice(__t('তালিকা প্রত্যাখ্যাত হয়েছে'), $listing->title.__t(' — কারণ: ').$data['reason'], 'block', route('listings.edit', $listing), \App\Services\Notify\Notifier::TYPE_LISTING),
             \App\Services\Notify\Notifier::TYPE_LISTING,
         );
 
