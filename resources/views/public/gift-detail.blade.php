@@ -194,6 +194,11 @@
                   </button>
                 </form>
               @endif
+            @elseif (auth()->id() === $listing->donor_id)
+              <div role="status" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-surface-container-low text-on-surface-variant px-4 py-3 font-body text-body-sm">
+                <span class="material-symbols-outlined text-[18px]">info</span>
+                {{ __t('নিজের উপহার নিজে অনুরোধ করা যাবে না।') }}
+              </div>
             @endif
           @else
             <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"

@@ -324,6 +324,7 @@ class ListingTest extends TestCase
         $response->assertDontSee(route('listings.edit', $listing), false);
         $response->assertDontSee('তালিকা সম্পাদনা');
         $response->assertDontSee('data-request-btn="'.$listing->slug.'"', false);
+        $response->assertSee('নিজের উপহার নিজে অনুরোধ করা যাবে না।');
     }
 
     public function test_create_rejects_union_from_a_different_upazila(): void
