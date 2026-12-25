@@ -226,12 +226,13 @@
        * (সব ৫,৫৪০ ইউনিয়ন একসাথে নামানো হয় না — মোবাইলের ডেটা বাঁচাতে)
        */
       async loadUnions(keep) {
-        if (!keep) this.unionId = '';
+        if (!keep) { this.unionId = ''; this.unionList = []; }
         if (!this.upazilaId) { this.unionList = []; return; }
 
-        // Clone + dedupe cached arrays before adding a selected-value fallback.
-        if (!this._unions && (this._seed?.unions || []).length) {
-          this.unionList = this.uniqueRows(this._seed.unions);
+        // Reuse Blade-seeded unions only for their original upazila; on a parent change fetch that parent's rows.
+        const seededUnions = (this._seed?.unions || []).filter(u => String(u.upazila_id) === String(this.upazilaId));
+        if (!this._unions && seededUnions.length) {
+          this.unionList = this.uniqueRows(seededUnions);
           this.addSelectedUnion(keep);
           return;
         }
