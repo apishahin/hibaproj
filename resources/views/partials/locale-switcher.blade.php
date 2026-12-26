@@ -16,8 +16,8 @@
     <button type="button" @click="open = !open" :aria-expanded="open"
             aria-haspopup="menu" aria-label="ভাষা পরিবর্তন — এখন {{ $currentLabel }}"
             title="ভাষা: {{ $currentLabel }}"
-            class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-outline-variant text-on-surface-variant hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
-      <span class="material-symbols-outlined text-[20px]">translate</span>
+            class="inline-flex items-center justify-center min-w-8 h-8 px-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
+      <span class="font-label text-[11px] font-bold tracking-wide">{{ strtoupper($current) }}</span>
     </button>
 
     <div x-show="open" x-cloak @click.outside="open = false" x-transition.opacity.duration.120ms

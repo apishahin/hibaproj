@@ -248,6 +248,23 @@ class V16FeaturesTest extends TestCase
         $this->assertSame('Noto Sans Bengali', \App\Support\Settings::DEFAULTS['font.family']);
     }
 
+    public function test_home_social_share_title_and_description_are_admin_configurable(): void
+    {
+        \App\Support\Settings::put('seo.social_title', 'ফ্রি শেয়ার বিডি — উপহার নিন, দিন', 'seo');
+        \App\Support\Settings::put('seo.social_description', 'FreeShareBD-এ বিনামূল্যে উপহার দিন ও নিন।', 'seo');
+
+        $this->actingAs($this->admin())->get('/admin/settings/seo')
+            ->assertOk()
+            ->assertSee('seo_social_title')
+            ->assertSee('seo_social_description');
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('<meta property="og:title" content="ফ্রি শেয়ার বিডি — উপহার নিন, দিন">', $html);
+        $this->assertStringContainsString('<meta name="twitter:title" content="ফ্রি শেয়ার বিডি — উপহার নিন, দিন">', $html);
+        $this->assertStringContainsString('<meta property="og:description" content="FreeShareBD-এ বিনামূল্যে উপহার দিন ও নিন।">', $html);
+        $this->assertStringContainsString('<meta name="twitter:description" content="FreeShareBD-এ বিনামূল্যে উপহার দিন ও নিন।">', $html);
+    }
+
     public function test_seo_meta_and_sitemap_are_served(): void
     {
         Listing::factory()->create(['status' => 'approved', 'approved_at' => now()]);

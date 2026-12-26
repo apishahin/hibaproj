@@ -59,7 +59,9 @@
       @auth
         <span class="inline-flex lg:hidden">@include('partials.header-notifications')</span>
       @endauth
-      {{-- v25.2 — মোবাইলে ভাষা বদলানোর আইকন হেডারে থাকবে না (নিচের নেভ/মেনুতেই আছে) --}}
+      @if (request()->routeIs('home') && \App\Support\Locale::switcherVisible('public'))
+        <span class="inline-flex lg:hidden" data-mobile-locale-switcher>@include('partials.locale-switcher', ['context' => 'public', 'compact' => true])</span>
+      @endif
       <span class="hidden lg:inline-flex">@include('partials.locale-switcher', ['context' => 'public'])</span>
       {{-- v17 — হোমপেজে লোকেশন আইকন নেই; অন্য পাতায় থাকলে হালকা লেখা, কোনো পপআপ নয় --}}
       @unless (request()->routeIs('home'))

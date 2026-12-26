@@ -138,6 +138,18 @@ class GeoLanguageTest extends TestCase
         $this->assertTrue(Locale::switcherVisible('admin'));
     }
 
+    public function test_public_language_switcher_is_compact_and_admin_controlled_on_mobile_home(): void
+    {
+        Settings::put('lang.available', 'bn,en');
+        Settings::put('lang.force', '0');
+        Settings::put('lang.switcher_public', '1');
+
+        $this->get('/')->assertOk()->assertSee('data-mobile-locale-switcher', false);
+
+        Settings::put('lang.switcher_public', '0');
+        $this->get('/')->assertOk()->assertDontSee('data-mobile-locale-switcher', false);
+    }
+
     public function test_locale_switch_url_changes_site_language(): void
     {
         $this->get('/?locale=en')->assertOk();

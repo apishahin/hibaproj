@@ -49,21 +49,113 @@ class AdminController extends Controller
         ]);
     }
 
-    public function analytics()
+    public function analytics(Request $request)
     {
+        $periods = [
+            'today' => __t('আজ'),
+            'yesterday' => __t('গতকাল'),
+            '7d' => __t('গত ৭ দিন'),
+            '30d' => __t('গত ৩০ দিন'),
+            'this_month' => __t('এই মাস'),
+            'custom' => __t('কাস্টম তারিখ'),
+        ];
+        $period = (string) $request->query('period', '30d');
+        if (! array_key_exists($period, $periods)) {
+            $period = '30d';
+        }
+
+        $today = \Illuminate\Support\Carbon::today();
+        if ($period === 'custom') {
+            $filters = $request->validate([
+                'from' => ['required', 'date_format:Y-m-d'],
+                'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from', 'before_or_equal:today'],
+            ]);
+            $fromDate = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $filters['from'])->startOfDay();
+            $toDate = \Illuminate\Support\Carbon::createFromFormat('Y-m-d', $filters['to'])->startOfDay();
+            if ($fromDate->diffInDays($toDate) > 365) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'to' => __t('কাস্টম রিপোর্ট সর্বোচ্চ এক বছরের জন্য বেছে নিন।'),
+                ]);
+            }
+        } else {
+            [$fromDate, $toDate] = match ($period) {
+                'today' => [$today, $today],
+                'yesterday' => [$today->copy()->subDay(), $today->copy()->subDay()],
+                '7d' => [$today->copy()->subDays(6), $today],
+                'this_month' => [$today->copy()->startOfMonth(), $today],
+                default => [$today->copy()->subDays(29), $today],
+            };
+        }
+        $from = $fromDate->copy()->startOfDay();
+        $to = $toDate->copy()->endOfDay();
+        $fromInput = $fromDate->toDateString();
+        $toInput = $toDate->toDateString();
+        $rangeLabel = $fromDate->isoFormat('D MMM YYYY').' — '.$toDate->isoFormat('D MMM YYYY');
+
+        $countByDay = static function ($query, string $column) use ($from, $to) {
+            return $query->whereBetween($column, [$from, $to])
+                ->selectRaw('DATE('.$column.') AS period_day, COUNT(*) AS total')
+                ->groupByRaw('DATE('.$column.')')
+                ->pluck('total', 'period_day');
+        };
+        $usersByDay = $countByDay(User::query(), 'created_at');
+        $listingsByDay = $countByDay(Listing::where('status', 'approved'), 'approved_at');
+        $handoversByDay = $countByDay(Handover::query(), 'created_at');
+        $completedByDay = $countByDay(Handover::where('status', 'completed'), 'completed_at');
+        $completedDonations = Donation::where('status', 'completed')->whereBetween('created_at', [$from, $to]);
+        $donationsByDay = $countByDay(Donation::where('status', 'completed'), 'created_at');
+        $donationAmountByDay = (clone $completedDonations)
+            ->selectRaw('DATE(created_at) AS period_day, SUM(amount) AS total')
+            ->groupByRaw('DATE(created_at)')
+            ->pluck('total', 'period_day');
+
+        $daily = collect();
+        for ($day = $fromDate->copy(); $day->lte($toDate); $day->addDay()) {
+            $key = $day->toDateString();
+            $daily->push([
+                'date' => $key,
+                'members' => (int) $usersByDay->get($key, 0),
+                'listings' => (int) $listingsByDay->get($key, 0),
+                'handovers' => (int) $handoversByDay->get($key, 0),
+                'completed' => (int) $completedByDay->get($key, 0),
+                'donations' => (int) $donationsByDay->get($key, 0),
+                'donation_amount' => (float) $donationAmountByDay->get($key, 0),
+            ]);
+        }
+
+        $savedCount = \App\Models\SavedListing::whereBetween('created_at', [$from, $to])->count();
+        $handoverCount = Handover::whereBetween('created_at', [$from, $to])->count();
+        $completedCount = Handover::where('status', 'completed')->whereBetween('completed_at', [$from, $to])->count();
+        $donationAmount = (float) (clone $completedDonations)->sum('amount');
+
         return view('admin.analytics', [
             'title' => __t('প্ল্যাটফর্ম অ্যানালিটিক্স — হীবা'),
             'activeNav' => 'admin.analytics',
-            'topCategories' => Category::withCount(['listings' => fn ($q) => $q->where('status', 'approved')])
-                ->orderByDesc('listings_count')->take(6)->get(),
-            'byDistrict' => District::withCount(['hubs'])->orderByDesc('hubs_count')->take(8)->get(),
-            'funnel' => [
-                'দেখা হয়েছে' => Listing::sum('views_count'),
-                'সংরক্ষিত' => \App\Models\SavedListing::count(),
-                'হস্তান্তর শুরু' => Handover::count(),
-                'সম্পন্ন' => Handover::where('status', 'completed')->count(),
+            'period' => $period,
+            'periods' => $periods,
+            'fromInput' => $fromInput,
+            'toInput' => $toInput,
+            'rangeLabel' => $rangeLabel,
+            'daily' => $daily,
+            'metrics' => [
+                'members' => User::whereBetween('created_at', [$from, $to])->count(),
+                'listings' => Listing::where('status', 'approved')->whereBetween('approved_at', [$from, $to])->count(),
+                'handovers' => $handoverCount,
+                'completed' => $completedCount,
+                'donations' => (clone $completedDonations)->count(),
+                'donation_amount' => $donationAmount,
+                'views_all_time' => Listing::sum('views_count'),
             ],
-            'gateways' => Donation::selectRaw('gateway, count(*) as total')->groupBy('gateway')->pluck('total', 'gateway'),
+            'topCategories' => Category::withCount(['listings' => fn ($q) => $q->where('status', 'approved')->whereBetween('approved_at', [$from, $to])])
+                ->orderByDesc('listings_count')->take(6)->get(),
+            'byDistrict' => District::withCount(['hubs' => fn ($q) => $q->whereBetween('created_at', [$from, $to])])
+                ->orderByDesc('hubs_count')->take(8)->get(),
+            'funnel' => [
+                __t('সংরক্ষিত উপহার') => $savedCount,
+                __t('হস্তান্তর শুরু') => $handoverCount,
+                __t('সম্পন্ন হস্তান্তর') => $completedCount,
+            ],
+            'gateways' => (clone $completedDonations)->selectRaw('gateway, COUNT(*) as total')->groupBy('gateway')->orderByDesc('total')->pluck('total', 'gateway'),
         ]);
     }
 

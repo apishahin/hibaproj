@@ -29,6 +29,13 @@
         </div>
       @endif
 
+      @if ($group === 'seo')
+        <div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
+          <p class="font-label text-label-md">{{ __t('সার্চ ও social share') }}</p>
+          <p>{{ __t('Title suffix ব্রাউজার ও পেজের শিরোনামে যোগ হয়। হোমপেজের social share title শুধু Open Graph/Twitter preview-তে ব্যবহৃত হয়; উপহার বা সদস্যের নিজস্ব পেজ-টাইটেল অক্ষুণ্ণ থাকে। Social description কোনো পেজের নিজস্ব বর্ণনা না থাকলে ব্যবহার হবে। WhatsApp/Facebook-সহ social preview-তে পরিবর্তন দেখাতে তাদের cache refresh বা পুনরায় scrape করতে হতে পারে।') }}</p>
+        </div>
+      @endif
+
       @if ($group === 'features')
         <div class="rounded-xl border border-secondary/30 bg-secondary-container/40 p-4 font-body text-body-sm text-on-surface space-y-1">
           <p class="font-label text-label-md">{{ __t('হস্তান্তর বন্ধ করলে কী হবে') }}</p>
