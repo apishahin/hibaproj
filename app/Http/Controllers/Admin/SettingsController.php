@@ -92,6 +92,23 @@ class SettingsController extends Controller
                 'ad.cta_url' => ['label' => 'টেক্সট স্লট — বাটনের লিংক', 'type' => 'text'],
             ],
         ],
+        'popup' => [
+            'label' => 'পপআপ ও ঘোষণা',
+            'icon' => 'campaign',
+            'fields' => [
+                'popup.enabled' => ['label' => 'ওয়েবসাইটে ঘোষণা পপআপ চালু', 'type' => 'bool'],
+                'popup.text' => ['label' => 'পপআপের লেখা', 'type' => 'textarea'],
+                'popup.link' => ['label' => 'ক্লিক করলে যে লিংকে যাবে (খালি = লিংক নেই)', 'type' => 'text'],
+                'popup.image' => ['label' => 'পপআপের ছবি আপলোড', 'type' => 'file'],
+                'popup.image_url' => ['label' => 'অথবা HTTP/HTTPS ছবির URL', 'type' => 'text'],
+                'popup.delay' => ['label' => 'কত সেকেন্ড পর দেখাবে (০–১২০)', 'type' => 'number'],
+                'popup.frequency' => ['label' => 'কত ঘন ঘন দেখাবে', 'type' => 'select', 'options' => [
+                    'always' => 'প্রতি ভিজিটে',
+                    'session' => 'ব্রাউজার সেশনে একবার',
+                    'day' => 'দিনে একবার',
+                ]],
+            ],
+        ],
         'seo' => [
             'label' => 'SEO',
             'icon' => 'travel_explore',
@@ -514,9 +531,78 @@ class SettingsController extends Controller
     /** v25.1-এর পুরোনো হেল্পার (saveHomeSections / acceptedSectionKeys) v25.2-তে বাদ —
      *  এখন প্রতি থিমের সেকশন আলাদা করে লেখা হয়, তাই “সব লেআউটের মিলন” দরকার নেই। */
 
+    private function updatePopup(Request $request)
+    {
+        $safeLink = static function (string $attribute, mixed $value, $fail): void {
+            $value = trim((string) $value);
+            if ($value === '') {
+                return;
+            }
+            $local = str_starts_with($value, '/') && ! str_starts_with($value, '//') && ! str_contains($value, '\\');
+            $external = preg_match('#^https?://#i', $value) === 1 && filter_var($value, FILTER_VALIDATE_URL) !== false;
+            if (! $local && ! $external) {
+                $fail(__t('শুধু সাইটের অভ্যন্তরীণ পথ অথবা সঠিক HTTP/HTTPS লিংক ব্যবহার করুন।'));
+            }
+        };
+        $safeImageUrl = static function (string $attribute, mixed $value, $fail): void {
+            $value = trim((string) $value);
+            if ($value !== '' && (preg_match('#^https?://#i', $value) !== 1 || filter_var($value, FILTER_VALIDATE_URL) === false)) {
+                $fail(__t('ছবির URL অবশ্যই সঠিক HTTP/HTTPS ঠিকানা হতে হবে।'));
+            }
+        };
+
+        $request->validate([
+            'popup_enabled' => ['nullable', 'boolean'],
+            'popup_text' => ['nullable', 'string', 'max:300'],
+            'popup_link' => ['nullable', 'string', 'max:300', $safeLink],
+            'popup_image_url' => ['nullable', 'string', 'max:300', $safeImageUrl],
+            'popup_image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'popup_image_clear' => ['nullable', 'boolean'],
+            'popup_delay' => ['required', 'integer', 'min:0', 'max:120'],
+            'popup_frequency' => ['required', 'in:always,session,day'],
+        ]);
+
+        $oldImage = (string) Settings::get('popup.image', '');
+        $image = $oldImage;
+        if ($request->hasFile('popup_image')) {
+            [$image, $thumb] = app(\App\Services\Media\ImageOptimizer::class)
+                ->store($request->file('popup_image'), 'settings');
+            if ($thumb) {
+                \App\Support\Media::delete($thumb);
+            }
+        } elseif ($request->boolean('popup_image_clear')) {
+            $image = '';
+        }
+
+        Settings::put('popup.enabled', $request->boolean('popup_enabled') ? '1' : '0', 'popup');
+        Settings::put('popup.text', trim((string) $request->input('popup_text', '')), 'popup');
+        Settings::put('popup.link', trim((string) $request->input('popup_link', '')), 'popup');
+        Settings::put('popup.image', $image, 'popup');
+        Settings::put('popup.image_url', trim((string) $request->input('popup_image_url', '')), 'popup');
+        Settings::put('popup.delay', (int) $request->input('popup_delay', 3), 'popup');
+        Settings::put('popup.frequency', (string) $request->input('popup_frequency', 'day'), 'popup');
+
+        if ($oldImage !== '' && $oldImage !== $image) {
+            \App\Support\Media::delete($oldImage);
+        }
+
+        AuditLog::record('settings.updated', $request->user()->id, null, null, [
+            'group' => 'popup',
+            'enabled' => $request->boolean('popup_enabled'),
+            'frequency' => (string) $request->input('popup_frequency', 'day'),
+        ]);
+
+        return redirect()->to(url('/admin/settings/popup'))
+            ->with('status', __t('পপআপ সেটিংস সংরক্ষিত হয়েছে।'));
+    }
+
     public function update(Request $request, string $group)
     {
         abort_unless(array_key_exists($group, self::GROUPS), 404);
+
+        if ($group === 'popup') {
+            return $this->updatePopup($request);
+        }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_fields') {
             return $this->saveGiftFields($request);

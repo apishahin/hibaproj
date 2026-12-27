@@ -89,6 +89,13 @@
         </div>
       @endif
 
+      @if ($group === 'popup')
+        <div class="rounded-xl border border-primary/30 bg-primary-fixed/40 p-4 font-body text-body-sm text-on-surface">
+          <p class="font-label text-label-lg">{{ __t('ঘোষণা বা প্রচারের জন্য ব্যবহার করুন — চালু না করলে দর্শকরা পপআপ দেখবেন না।') }}</p>
+          <p class="mt-1 text-on-surface-variant">{{ __t('বন্ধ, ব্যাকড্রপে ক্লিক, Escape key এবং নির্বাচিত frequency অনুযায়ী এটি নিয়ন্ত্রিত হবে।') }}</p>
+        </div>
+      @endif
+
       @foreach ($groups[$group]['fields'] as $key => $meta)
         @php($field = str_replace('.', '_', $key))
         @if ($meta['type'] === 'bool')
@@ -117,6 +124,12 @@
             <input id="{{ $field }}" name="{{ $field }}" type="file" accept="image/*"
                    class="w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 font-body text-body-sm">
             <input type="hidden" name="{{ $field }}_existing" value="{{ $values[$key] }}">
+            @if ($group === 'popup' && $key === 'popup.image' && filled($values[$key]))
+              <label class="inline-flex items-center gap-2 font-body text-body-sm text-error">
+                <input type="checkbox" name="popup_image_clear" value="1" class="rounded border-outline">
+                {{ __t('বর্তমান পপআপের ছবি সরিয়ে দিন') }}
+              </label>
+            @endif
             <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
           </div>
         @elseif ($meta['type'] === 'select')

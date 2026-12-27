@@ -26,5 +26,6 @@
   @stack('scripts')
   @include('partials.chat-dock')
   @include('partials.pwa-install')
+  @include('partials.announcement-popup')
 </body>
 </html>

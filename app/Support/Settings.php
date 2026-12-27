@@ -144,6 +144,14 @@ class Settings
         'ad.code_footer' => '',
         'ad.code_article' => '',
         'ad.grid_every' => '6',
+        // Admin-controlled announcement/promotion popup (off until configured).
+        'popup.enabled' => '0',
+        'popup.text' => '',
+        'popup.link' => '',
+        'popup.image' => '',
+        'popup.image_url' => '',
+        'popup.delay' => '3',
+        'popup.frequency' => 'day',
         // ---- লগইন পদ্ধতি (v16) ----
         'auth.password' => '1',
         'auth.otp' => '1',
