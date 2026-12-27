@@ -2,6 +2,17 @@
 
 // সাইটের ইংরেজি অভিধান — বাংলা key => English
 return [
+    'বাটনের পেছনের রং' => 'Button background colour',
+    'বাটনের লেখার রং' => 'Button text colour',
+    'বাটনের আকার' => 'Button size',
+    'ছোট বাটন' => 'Small button',
+    'মাঝারি বাটন' => 'Medium button',
+    'বড় বাটন' => 'Large button',
+    'বাটনের পেছনের রং, লেখার রং এবং ছোট/মাঝারি/বড় আকার এখান থেকেই ঠিক করুন। পড়তে সুবিধা হয় এমন দুইটি রং বেছে নিন।' => 'Set the button background colour, text colour and small/medium/large size here. Choose contrasting colours for readability.',
+    'দেখানোর সময় (সেকেন্ড; ০ = নিজে বন্ধ হবে না)' => 'Visible for (seconds; 0 = stays until manually closed)',
+    'কাস্টম বাটনের লেখা (ঐচ্ছিক)' => 'Custom button label (optional)',
+    'দেখানোর বিলম্ব হলো খোলার আগে অপেক্ষা; দেখানোর সময় হলো খোলার পর কতক্ষণ থাকবে। সময় ০ হলে দর্শক নিজে বন্ধ না করা পর্যন্ত থাকবে।' => 'Delay is the wait before opening; visible duration is how long it stays open. 0 means visitors close it manually.',
+    'কাস্টম বাটনের লেখা দিলে ছবির/লেখার বদলে আলাদা বাটনটি লিংক হবে। বাটনের লেখা খালি থাকলে আগের মতো পুরো পপআপে লিংক থাকবে। বাটন দেখাতে লিংকও দিতে হবে।' => 'With a custom button label, only the button is linked. Leave it blank to keep the whole popup clickable. A link URL is required for the button.',
     'পপআপ ও ঘোষণা' => 'Popup and announcement',
     'ওয়েবসাইটে ঘোষণা পপআপ চালু' => 'Enable announcement popup on the website',
     'পপআপের লেখা' => 'Popup text',

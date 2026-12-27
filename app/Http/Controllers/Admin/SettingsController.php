@@ -102,6 +102,15 @@ class SettingsController extends Controller
                 'popup.image' => ['label' => 'পপআপের ছবি আপলোড', 'type' => 'file'],
                 'popup.image_url' => ['label' => 'অথবা HTTP/HTTPS ছবির URL', 'type' => 'text'],
                 'popup.delay' => ['label' => 'কত সেকেন্ড পর দেখাবে (০–১২০)', 'type' => 'number'],
+                'popup.duration' => ['label' => 'দেখানোর সময় (সেকেন্ড; ০ = নিজে বন্ধ হবে না)', 'type' => 'number'],
+                'popup.button_label' => ['label' => 'কাস্টম বাটনের লেখা (ঐচ্ছিক)', 'type' => 'text'],
+                'popup.button_bg' => ['label' => 'বাটনের পেছনের রং', 'type' => 'color'],
+                'popup.button_text_color' => ['label' => 'বাটনের লেখার রং', 'type' => 'color'],
+                'popup.button_size' => ['label' => 'বাটনের আকার', 'type' => 'select', 'options' => [
+                    'sm' => 'ছোট বাটন',
+                    'md' => 'মাঝারি বাটন',
+                    'lg' => 'বড় বাটন',
+                ]],
                 'popup.frequency' => ['label' => 'কত ঘন ঘন দেখাবে', 'type' => 'select', 'options' => [
                     'always' => 'প্রতি ভিজিটে',
                     'session' => 'ব্রাউজার সেশনে একবার',
@@ -559,6 +568,11 @@ class SettingsController extends Controller
             'popup_image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'popup_image_clear' => ['nullable', 'boolean'],
             'popup_delay' => ['required', 'integer', 'min:0', 'max:120'],
+            'popup_duration' => ['nullable', 'integer', 'min:0', 'max:600'],
+            'popup_button_label' => ['nullable', 'string', 'max:60'],
+            'popup_button_bg' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'popup_button_text_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'popup_button_size' => ['nullable', 'in:sm,md,lg'],
             'popup_frequency' => ['required', 'in:always,session,day'],
         ]);
 
@@ -580,6 +594,11 @@ class SettingsController extends Controller
         Settings::put('popup.image', $image, 'popup');
         Settings::put('popup.image_url', trim((string) $request->input('popup_image_url', '')), 'popup');
         Settings::put('popup.delay', (int) $request->input('popup_delay', 3), 'popup');
+        Settings::put('popup.duration', (int) $request->input('popup_duration', 0), 'popup');
+        Settings::put('popup.button_label', trim((string) $request->input('popup_button_label', '')), 'popup');
+        Settings::put('popup.button_bg', strtolower((string) ($request->input('popup_button_bg') ?: '#005846')), 'popup');
+        Settings::put('popup.button_text_color', strtolower((string) ($request->input('popup_button_text_color') ?: '#ffffff')), 'popup');
+        Settings::put('popup.button_size', (string) $request->input('popup_button_size', 'md'), 'popup');
         Settings::put('popup.frequency', (string) $request->input('popup_frequency', 'day'), 'popup');
 
         if ($oldImage !== '' && $oldImage !== $image) {

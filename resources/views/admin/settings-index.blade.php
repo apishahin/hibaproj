@@ -92,7 +92,9 @@
       @if ($group === 'popup')
         <div class="rounded-xl border border-primary/30 bg-primary-fixed/40 p-4 font-body text-body-sm text-on-surface">
           <p class="font-label text-label-lg">{{ __t('ঘোষণা বা প্রচারের জন্য ব্যবহার করুন — চালু না করলে দর্শকরা পপআপ দেখবেন না।') }}</p>
-          <p class="mt-1 text-on-surface-variant">{{ __t('বন্ধ, ব্যাকড্রপে ক্লিক, Escape key এবং নির্বাচিত frequency অনুযায়ী এটি নিয়ন্ত্রিত হবে।') }}</p>
+          <p class="mt-1 text-on-surface-variant">{{ __t('দেখানোর বিলম্ব হলো খোলার আগে অপেক্ষা; দেখানোর সময় হলো খোলার পর কতক্ষণ থাকবে। সময় ০ হলে দর্শক নিজে বন্ধ না করা পর্যন্ত থাকবে।') }}</p>
+          <p class="mt-1 text-on-surface-variant">{{ __t('কাস্টম বাটনের লেখা দিলে ছবির/লেখার বদলে আলাদা বাটনটি লিংক হবে। বাটনের লেখা খালি থাকলে আগের মতো পুরো পপআপে লিংক থাকবে। বাটন দেখাতে লিংকও দিতে হবে।') }}</p>
+          <p class="mt-1 text-on-surface-variant">{{ __t('বাটনের পেছনের রং, লেখার রং এবং ছোট/মাঝারি/বড় আকার এখান থেকেই ঠিক করুন। পড়তে সুবিধা হয় এমন দুইটি রং বেছে নিন।') }}</p>
         </div>
       @endif
 

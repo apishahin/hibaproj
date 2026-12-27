@@ -151,6 +151,11 @@ class Settings
         'popup.image' => '',
         'popup.image_url' => '',
         'popup.delay' => '3',
+        'popup.duration' => '0',
+        'popup.button_label' => '',
+        'popup.button_bg' => '#005846',
+        'popup.button_text_color' => '#ffffff',
+        'popup.button_size' => 'md',
         'popup.frequency' => 'day',
         // ---- লগইন পদ্ধতি (v16) ----
         'auth.password' => '1',
