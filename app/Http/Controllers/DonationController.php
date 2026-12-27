@@ -13,24 +13,43 @@ class DonationController extends Controller
 
     public function create()
     {
+        $minAmount = max(1, \App\Support\PaymentConfig::minAmount());
+        $maxAmount = max($minAmount, \App\Support\PaymentConfig::maxAmount());
+
         return view('member.donate', [
             'title' => __t('তহবিলে সহযোগিতা — হীবা'),
             'heading' => __t('তহবিলে সহযোগিতা করুন'),
             'subheading' => __t('স্বচ্ছ ও যাচাইকৃত কমিউনিটি তহবিল'),
             'campaigns' => Campaign::where('status', 'active')->get(),
+            'minDonationAmount' => $minAmount,
+            'maxDonationAmount' => $maxAmount,
+            'presetDonationAmounts' => array_values(array_filter([100, 500, 1000], fn (int $amount) => $amount >= $minAmount && $amount <= $maxAmount)),
             'liveMode' => \App\Support\PaymentConfig::live(),
-            // v23 — UddoktaPay কী দেওয়া থাকলে তবেই অপশনটি দেখাই
+            'bkashAvailable' => ! \App\Support\PaymentConfig::live() || \App\Support\PaymentConfig::bkashEnabled(),
+            'sslcommerzAvailable' => ! \App\Support\PaymentConfig::live() || \App\Support\PaymentConfig::sslcommerzEnabled(),
             'uddoktaEnabled' => \App\Support\PaymentConfig::uddoktapayEnabled(),
         ]);
     }
 
     public function store(Request $request)
     {
+        if ($request->filled('custom_amount')) {
+            $request->merge(['amount' => $request->input('custom_amount')]);
+        }
+
+        $minAmount = max(1, \App\Support\PaymentConfig::minAmount());
+        $maxAmount = max($minAmount, \App\Support\PaymentConfig::maxAmount());
+
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:50', 'max:500000'],
+            'amount' => ['required', 'numeric', 'min:'.$minAmount, 'max:'.$maxAmount],
             'gateway' => ['required', 'in:bkash,sslcommerz,uddoktapay,manual'],
             'campaign_id' => ['nullable', 'exists:campaigns,id'],
             'is_anonymous' => ['nullable', 'boolean'],
+        ], [
+            'amount.required' => __t('অনুদানের পরিমাণ লিখুন বা একটি প্রস্তাবিত পরিমাণ বেছে নিন।'),
+            'amount.numeric' => __t('অনুদানের পরিমাণ সংখ্যায় লিখুন।'),
+            'amount.min' => __t('সর্বনিম্ন অনুদান ৳').number_format($minAmount).'।',
+            'amount.max' => __t('সর্বোচ্চ অনুদান ৳').number_format($maxAmount).'।',
         ]);
 
         $donation = $this->payments->createDonation($data + [

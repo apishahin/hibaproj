@@ -14,29 +14,50 @@ class BkashGatewayAdapter implements PaymentGateway
 
     public function start(Donation $donation): PaymentRedirect
     {
-        $result = $this->gateway->create(
-            $donation->reference,
-            (int) $donation->amount,
-            url(config('payment.bkash.callback')).'?ref='.$donation->reference,
-        );
+        $callback = (string) (settings('payment.bkash_callback_url') ?: config('payment.bkash.callback'));
+        $callbackUrl = str_starts_with($callback, 'http://') || str_starts_with($callback, 'https://')
+            ? $callback
+            : url('/payment/bkash/callback');
+        $callbackUrl .= (str_contains($callbackUrl, '?') ? '&' : '?').http_build_query(['reference' => $donation->reference]);
+
+        $result = $this->gateway->create($donation->reference, (int) $donation->amount, $callbackUrl);
 
         if (! ($result['ok'] ?? false) || empty($result['url'])) {
-            return new PaymentRedirect(route('donations.show', $donation->reference), $result['message'] ?? __t('bKash শুরু করা যায়নি'));
+            throw new PaymentException($result['message'] ?? __t('bKash শুরু করা যায়নি'));
         }
 
         return new PaymentRedirect($result['url'], true);
     }
 
-    public function verify(array $payload): PaymentResult
+    public function verify(array $payload, ?Donation $donation = null): PaymentResult
     {
         $paymentId = $payload['paymentID'] ?? null;
 
-        if (! $paymentId) {
-            return new PaymentResult(false, __t('paymentID পাওয়া যায়নি'), $payload);
+        if (! $paymentId || $donation === null) {
+            return PaymentResult::reject(__t('bKash paymentID বা অনুদানের তথ্য পাওয়া যায়নি।'), $payload);
         }
 
-        $ok = $this->gateway->execute($paymentId);
+        $verified = $this->gateway->execute((string) $paymentId);
+        if (! $verified || ($verified['transactionStatus'] ?? null) !== 'Completed') {
+            return PaymentResult::reject(__t('bKash পেমেন্ট যাচাই সম্পন্ন হয়নি।'), ['callback' => $payload, 'execute' => $verified ?? []]);
+        }
 
-        return new PaymentResult($ok, $ok ? __t('bKash পেমেন্ট সফল') : __t('bKash পেমেন্ট ব্যর্থ'), $payload);
+        $amountMatches = isset($verified['amount'])
+            && abs((float) $verified['amount'] - (float) $donation->amount) < 0.01;
+        $currencyMatches = strtoupper((string) ($verified['currency'] ?? '')) === 'BDT';
+        $reference = (string) ($verified['merchantInvoiceNumber'] ?? $verified['payerReference'] ?? '');
+        $referenceMatches = $reference !== '' && hash_equals($donation->reference, $reference);
+
+        if (! $amountMatches || ! $currencyMatches || ! $referenceMatches) {
+            return PaymentResult::reject(__t('bKash যাচাইকৃত reference, পরিমাণ বা মুদ্রা অনুদানের সঙ্গে মেলেনি।'), [
+                'callback' => $payload,
+                'execute' => $verified,
+            ]);
+        }
+
+        return PaymentResult::ok((string) ($verified['trxId'] ?? $verified['trxID'] ?? $verified['paymentId'] ?? $verified['paymentID'] ?? $paymentId), [
+            'callback' => $payload,
+            'verified' => $verified,
+        ]);
     }
 }

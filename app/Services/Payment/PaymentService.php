@@ -64,7 +64,11 @@ class PaymentService
             $redirect = $this->gatewayFor($donation->gateway)->start($donation);
             $donation->update([
                 'payment_url' => $redirect->url,
-                'payload' => array_merge((array) $donation->payload, ['redirect_error' => null]),
+                'payload' => array_merge((array) $donation->payload, [
+                    'redirect_error' => null,
+                    'redirect_external' => $redirect->external,
+                    ...($redirect->gatewayReference ? ['uddoktapay_invoice' => $redirect->gatewayReference] : []),
+                ]),
             ]);
         } catch (\Throwable $e) {
             Log::warning('[payment] gateway start failed for '.$donation->reference.': '.$e->getMessage());
@@ -72,6 +76,7 @@ class PaymentService
                 'payment_url' => route('donations.show', $donation->reference),
                 'payload' => array_merge((array) $donation->payload, [
                     'redirect_error' => $e->getMessage(),
+                    'redirect_external' => false,
                 ]),
             ]);
         }
@@ -82,13 +87,20 @@ class PaymentService
     /** গেটওয়ে/ডেমো থেকে ফেরত আসা পে-লোড প্রসেস করে */
     public function handleCallback(Donation $donation, array $payload): PaymentResult
     {
+        if ($donation->status === 'completed') {
+            return PaymentResult::ok($donation->gateway_trx_id, (array) $donation->payload);
+        }
+        if ($donation->status !== 'pending') {
+            return PaymentResult::reject(__t('এই অনুদানের পেমেন্ট আর অপেক্ষমাণ নেই।'), $payload);
+        }
+
         $event = WebhookEvent::record($donation->gateway, $payload);
 
-        $result = $this->gatewayFor($donation->gateway)->verify($payload);
+        $result = $this->gatewayFor($donation->gateway)->verify($payload, $donation);
 
         if ($result->success) {
             $this->markCompleted($donation, $result);
-        } else {
+        } elseif ($result->status === 'failed') {
             $this->markFailed($donation, $result->message ?? __t('পেমেন্ট ব্যর্থ হয়েছে'));
         }
 
@@ -100,12 +112,13 @@ class PaymentService
 
     public function markCompleted(Donation $donation, PaymentResult $result): Donation
     {
-        if ($donation->status === 'completed') {
-            return $donation; // আগেই সম্পন্ন — দ্বিতীয়বার ক্যাম্পেইনে টাকা যোগ হবে না
-        }
-
         DB::transaction(function () use ($donation, $result) {
-            $donation->update([
+            $locked = Donation::whereKey($donation->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== 'pending') {
+                return;
+            }
+
+            $locked->update([
                 'status' => 'completed',
                 'gateway_trx_id' => $result->gatewayTrxId,
                 'payload' => $result->raw,
@@ -113,9 +126,9 @@ class PaymentService
                 'published_to_public_ledger' => true,
             ]);
 
-            if ($donation->campaign) {
-                $donation->campaign->increment('raised_amount', (float) $donation->amount);
-                $donation->campaign->increment('current_pledges');
+            if ($locked->campaign) {
+                $locked->campaign->increment('raised_amount', (float) $locked->amount);
+                $locked->campaign->increment('current_pledges');
             }
         });
 
@@ -124,9 +137,14 @@ class PaymentService
 
     public function markFailed(Donation $donation, string $reason): Donation
     {
-        $donation->update(['status' => 'failed', 'failure_reason' => $reason]);
+        DB::transaction(function () use ($donation, $reason) {
+            $locked = Donation::whereKey($donation->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status === 'pending') {
+                $locked->update(['status' => 'failed', 'failure_reason' => $reason]);
+            }
+        });
 
-        return $donation;
+        return $donation->refresh();
     }
 
     private function uniqueReference(): string

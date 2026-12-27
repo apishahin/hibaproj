@@ -14,5 +14,5 @@ interface PaymentGateway
     public function start(Donation $donation): PaymentRedirect;
 
     /** গেটওয়ে থেকে ফেরত আসা কলব্যাক যাচাই করে */
-    public function verify(array $payload): PaymentResult;
+    public function verify(array $payload, ?Donation $donation = null): PaymentResult;
 }

@@ -127,6 +127,9 @@ class V23RefundUddoktapayTest extends TestCase
         $res->assertRedirect(route('payments.start', $donation->reference));
 
         $this->assertSame('uddoktapay', $donation->gateway);
+        $this->actingAs($user)->get(route('payments.start', $donation->reference))
+            ->assertRedirect('https://sandbox.uddoktapay.com/payment/abc123');
+        Http::assertSentCount(1); // redirect-follow করলে checkout API দ্বিতীয়বার ডাকা যাবে না
 
         // গেটওয়েতে কী পাঠানো হলো
         Http::assertSent(function (HttpRequest $req) use ($donation) {
@@ -159,6 +162,7 @@ class V23RefundUddoktapayTest extends TestCase
     public function test_verifying_a_completed_uddoktapay_payment_marks_the_donation(): void
     {
         $this->liveUddokta();
+        $donation = $this->donation(null, 'uddoktapay', 1000, 'pending');
         Http::fake([
             'sandbox.uddoktapay.com/api/verify-payment' => Http::response([
                 'status' => 'COMPLETED',
@@ -166,15 +170,33 @@ class V23RefundUddoktapayTest extends TestCase
                 'payment_method' => 'bkash',
                 'amount' => '1000',
                 'invoice_id' => 'INV-1',
+                'metadata' => ['reference' => $donation->reference],
             ], 200),
         ]);
-
-        $donation = $this->donation(null, 'uddoktapay', 1000, 'pending');
         $result = app(PaymentService::class)->handleCallback($donation, ['invoice_id' => 'INV-1']);
 
         $this->assertTrue($result->success);
         $this->assertSame('completed', $donation->fresh()->status);
         $this->assertSame('UDD-999', $donation->fresh()->gateway_trx_id);
+    }
+
+    public function test_completed_uddoktapay_payment_with_wrong_amount_is_rejected(): void
+    {
+        $this->liveUddokta();
+        Http::fake([
+            'sandbox.uddoktapay.com/api/verify-payment' => Http::response([
+                'status' => 'COMPLETED',
+                'transaction_id' => 'UDD-WRONG',
+                'amount' => '999',
+                'invoice_id' => 'INV-WRONG',
+            ], 200),
+        ]);
+
+        $donation = $this->donation(null, 'uddoktapay', 1000, 'pending');
+        $result = app(PaymentService::class)->handleCallback($donation, ['invoice_id' => 'INV-WRONG']);
+
+        $this->assertFalse($result->success);
+        $this->assertSame('pending', $donation->fresh()->status);
     }
 
     public function test_pending_gateway_status_does_not_complete_the_donation(): void
@@ -188,7 +210,7 @@ class V23RefundUddoktapayTest extends TestCase
         $result = app(PaymentService::class)->handleCallback($donation, ['invoice_id' => 'INV-2']);
 
         $this->assertFalse($result->success);
-        $this->assertSame('failed', $donation->fresh()->status);
+        $this->assertSame('pending', $donation->fresh()->status);
     }
 
     /* ---------------- রিফান্ড: নিয়ম ---------------- */

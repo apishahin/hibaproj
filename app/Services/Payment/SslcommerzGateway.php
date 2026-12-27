@@ -62,10 +62,10 @@ class SslcommerzGateway
     }
 
     /** IPN/রিডাইর পে-লোডের সত্যতা যাচাই করে (val_id দিয়ে validation API) */
-    public function validate(string $valId): bool
+    public function validate(string $valId): ?array
     {
         if (! $this->enabled() || blank($valId)) {
-            return false;
+            return null;
         }
 
         try {
@@ -78,11 +78,13 @@ class SslcommerzGateway
 
             $json = $response->json() ?? [];
 
-            return in_array(strtoupper((string) ($json['status'] ?? '')), ['VALID', 'VALIDATED'], true);
+            return in_array(strtoupper((string) ($json['status'] ?? '')), ['VALID', 'VALIDATED'], true)
+                ? $json
+                : null;
         } catch (\Throwable $e) {
             Log::error('[SSLCommerz] validate: '.$e->getMessage());
 
-            return false;
+            return null;
         }
     }
 }

@@ -21,6 +21,7 @@ class AdminExtrasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::resetFake();
         $this->seed();
     }
 
@@ -50,6 +51,60 @@ class AdminExtrasTest extends TestCase
         $this->assertSame('pending', $donation->status);
         $this->assertNotEmpty($donation->reference);
         $this->assertNotEmpty($donation->payload['redirect_error'] ?? null);
+        $this->actingAs($this->member())->get(route('donations.show', $donation->reference))
+            ->assertOk()
+            ->assertSee('পেমেন্ট শুরু করা যায়নি');
+    }
+
+    public function test_payment_amount_limits_can_exceed_999_and_are_ordered(): void
+    {
+        $this->actingAs($this->admin())->get(route('admin.settings.group', 'payment'))
+            ->assertOk()
+            ->assertSee('max="500000"', false);
+
+        $this->actingAs($this->admin())->post(route('admin.settings.update', 'payment'), [
+            'payment_min_amount' => '100',
+            'payment_max_amount' => '25000',
+        ])->assertRedirect();
+
+        $this->assertSame(100, (int) setting('payment.min_amount'));
+        $this->assertSame(25000, (int) setting('payment.max_amount'));
+
+        $this->actingAs($this->admin())->post(route('admin.settings.update', 'payment'), [
+            'payment_min_amount' => '30000',
+            'payment_max_amount' => '25000',
+        ])->assertSessionHasErrors('payment_min_amount');
+    }
+
+    public function test_payment_api_page_groups_gateways_and_never_renders_saved_secrets(): void
+    {
+        \App\Support\Settings::fake([
+            'payment.live' => false,
+            'payment.bkash_enabled' => true,
+            'payment.bkash_username' => 'merchant-name',
+            'payment.bkash_password' => 'bkash-secret-hidden',
+            'payment.bkash_app_key' => 'bkash-app-key-hidden',
+            'payment.bkash_app_secret' => 'bkash-app-secret-hidden',
+            'payment.sslcz_enabled' => true,
+            'payment.sslcz_store_id' => 'ssl-store',
+            'payment.sslcz_store_password' => 'ssl-secret-hidden',
+            'payment.uddoktapay_enabled' => true,
+            'payment.uddoktapay_api_key' => 'uddokta-secret-hidden',
+            'payment.uddoktapay_base_url' => 'https://sandbox.uddoktapay.com',
+        ]);
+
+        $this->actingAs($this->admin())->get(route('admin.settings.group', 'api'))
+            ->assertOk()
+            ->assertSee('bKash')
+            ->assertSee('SSLCommerz')
+            ->assertSee('UddoktaPay')
+            ->assertSee('লাইভ পেমেন্ট বন্ধ — ডেমো মোড')
+            ->assertSee('সংরক্ষিত আছে')
+            ->assertDontSee('bkash-secret-hidden')
+            ->assertDontSee('bkash-app-key-hidden')
+            ->assertDontSee('bkash-app-secret-hidden')
+            ->assertDontSee('ssl-secret-hidden')
+            ->assertDontSee('uddokta-secret-hidden');
     }
 
     public function test_sslcommerz_settings_are_stored_and_masked(): void
@@ -64,6 +119,9 @@ class AdminExtrasTest extends TestCase
         $this->assertTrue(setting_bool('payment.sslcz_enabled'));
         $this->assertSame('hiba_test', setting('payment.sslcz_store_id'));
         $this->assertTrue(\App\Support\PaymentConfig::sslcommerzEnabled());
+        $audit = \App\Models\AuditLog::where('action', 'settings.updated')->latest('id')->firstOrFail();
+        $this->assertSame('[REDACTED]', $audit->metadata['values']['payment.sslcz_store_password']);
+        $this->assertStringNotContainsString('secret123', json_encode($audit->metadata));
 
         // গোপন পাসওয়ার্ড না দিয়ে সেভ করলে পুরোনো মানই থাকে
         $this->actingAs($this->admin())->post(route('admin.settings.update', 'api'), [

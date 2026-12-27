@@ -45,10 +45,11 @@
               </form>
             @endif
             @if (! $handover->wish_id && $handover->listing_id && auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance')
-              <form method="POST" action="{{ route('gifts.request.accept', $handover) }}">
+              <form method="POST" action="{{ route('gifts.request.accept', $handover) }}"
+                    onsubmit="return confirm('{{ __t('এই অনুরোধটি চূড়ান্ত করে উপহারটি রিজার্ভ করবেন? অন্য সব সক্রিয় অনুরোধ বন্ধ হবে এবং অনুরোধকারীদের জানানো হবে।') }}')">
                 @csrf
                 <button class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-                  <span class="material-symbols-outlined">volunteer_activism</span> {{ __t('অনুরোধ গ্রহণ করুন') }}
+                  <span class="material-symbols-outlined">task_alt</span> {{ __t('চূড়ান্ত করুন ও রিজার্ভ করুন') }}
                 </button>
               </form>
             @endif

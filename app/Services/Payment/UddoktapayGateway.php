@@ -67,7 +67,11 @@ class UddoktapayGateway
                 'donation_id' => (string) $donation->id,
             ],
             // সফল হলে UddoktaPay এখানে invoice_id নিয়ে ফেরত পাঠায়
-            'redirect_url' => route('payment.callback', ['gateway' => 'uddoktapay']),
+            'redirect_url' => route('payment.callback', [
+                'gateway' => 'uddoktapay',
+                'reference' => $donation->reference,
+                'sig' => hash_hmac('sha256', $donation->reference, (string) config('app.key')),
+            ]),
             'return_type' => 'GET',
             'cancel_url' => route('payment.uddoktapay.cancel', $donation->reference),
             'webhook_url' => route('payment.uddoktapay.ipn'),

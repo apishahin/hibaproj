@@ -37,7 +37,10 @@ class PaymentConfig
     {
         return (bool) Settings::get('payment.bkash_enabled')
             && filled(Settings::get('payment.bkash_app_key'))
-            && filled(Settings::get('payment.bkash_app_secret'));
+            && filled(Settings::get('payment.bkash_app_secret'))
+            && filled(Settings::get('payment.bkash_username'))
+            && filled(Settings::get('payment.bkash_password'))
+            && filled(Settings::get('payment.bkash_base_url') ?: config('payment.bkash.base_url'));
     }
 
     /** @return array<string,string> */
@@ -57,7 +60,8 @@ class PaymentConfig
     public static function sslcommerzEnabled(): bool
     {
         return (bool) Settings::get('payment.sslcz_enabled')
-            && filled(Settings::get('payment.sslcz_store_id'));
+            && filled(Settings::get('payment.sslcz_store_id'))
+            && filled(Settings::get('payment.sslcz_store_password'));
     }
 
     /* ---------- v23: UddoktaPay ---------- */

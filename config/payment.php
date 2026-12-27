@@ -38,7 +38,7 @@ return [
     'bkash' => [
         'enabled'    => (bool) $setting('payment.bkash_enabled', false),
         'mode'       => (string) $setting('payment.bkash_mode', 'sandbox'),
-        'base_url'   => (string) $setting('payment.bkash_base_url', env('BKASH_BASE_URL', 'https://tokenized.sandbox.bka.sh/v1.2.0-beta')),
+        'base_url'   => (string) $setting('payment.bkash_base_url', env('BKASH_BASE_URL', 'https://tokenized.sandbox.bka.sh/v2')),
         'app_key'    => (string) $setting('payment.bkash_app_key', env('BKASH_APP_KEY')),
         'app_secret' => (string) $setting('payment.bkash_app_secret', env('BKASH_APP_SECRET')),
         'username'   => (string) $setting('payment.bkash_username', env('BKASH_USERNAME')),

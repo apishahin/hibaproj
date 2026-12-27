@@ -17,11 +17,17 @@ class PaymentController extends Controller
         abort_unless($donation->user_id === auth()->id() || (auth()->user()?->isAdmin() ?? false), 403);
         abort_unless($donation->status === 'pending', 404);
 
+        $payload = (array) $donation->payload;
+        if (filled($donation->payment_url) && array_key_exists('redirect_external', $payload)) {
+            return ($payload['redirect_external'] ?? false)
+                ? redirect()->away($donation->payment_url)
+                : redirect()->to($donation->payment_url);
+        }
+
+        // Older pending records may predate the saved redirect metadata.
         $redirect = $this->payments->gatewayFor($donation->gateway)->start($donation);
 
-        return $redirect->external
-            ? redirect()->away($redirect->url)
-            : redirect($redirect->url);
+        return $redirect->external ? redirect()->away($redirect->url) : redirect($redirect->url);
     }
 
     /** ডেমো/স্যান্ডবক্স পেমেন্ট পাতা — আসল গেটওয়ের অনুকরণ */
@@ -69,7 +75,8 @@ class PaymentController extends Controller
             return $this->uddoktapayReturn($request);
         }
 
-        $donation = Donation::where('reference', $request->input('reference'))->firstOrFail();
+        $reference = $request->input('reference') ?? $request->input('ref');
+        $donation = Donation::where('reference', $reference)->where('gateway', $gateway)->firstOrFail();
         $result = $this->payments->handleCallback($donation, $request->all());
 
         return redirect()->route('donations.show', $donation->reference)
@@ -77,7 +84,7 @@ class PaymentController extends Controller
     }
 
     /** UddoktaPay থেকে ফেরত — invoice_id যাচাই করে অনুদান সম্পন্ন করি */
-    private function udoktapayReturn(Request $request)
+    private function uddoktapayReturn(Request $request)
     {
         $invoiceId = (string) ($request->input('invoice_id') ?? '');
 
@@ -86,29 +93,24 @@ class PaymentController extends Controller
                 ->with('status', __t('পেমেন্টের তথ্য পাওয়া যায়নি — অনুদানের অবস্থা দেখে নিন।'));
         }
 
+        $reference = (string) $request->query('reference', '');
+        $signature = (string) $request->query('sig', '');
+        abort_if(blank($reference) || blank($signature), 404);
+        abort_unless(hash_equals(hash_hmac('sha256', $reference, (string) config('app.key')), $signature), 403);
+
         $donation = Donation::where('gateway', 'uddoktapay')
+            ->where('reference', $reference)
             ->where(function ($q) use ($invoiceId) {
-                $q->where('gateway_trx_id', $invoiceId)
+                $q->whereNull('gateway_trx_id')
+                    ->orWhere('gateway_trx_id', $invoiceId)
                     ->orWhere('payload->uddoktapay_invoice', $invoiceId);
             })
-            ->first();
-
-        if (! $donation) {
-            // প্রথমবার এলে invoice_id সংরক্ষণ করে দিই, যাতে পরেরবার মেলানো যায়
-            $donation = Donation::where('gateway', 'uddoktapay')
-                ->where('status', 'pending')
-                ->latest('id')
-                ->first();
-        }
-
-        abort_unless($donation, 404);
-
-        $donation->update([
-            'gateway_trx_id' => $donation->gateway_trx_id ?: $invoiceId,
-            'payload' => array_merge((array) $donation->payload, ['uddoktapay_invoice' => $invoiceId]),
-        ]);
+            ->firstOrFail();
 
         $result = $this->payments->handleCallback($donation, $request->all());
+        if ($result->success) {
+            $donation->update(['payload' => array_merge((array) $donation->payload, ['uddoktapay_invoice' => $invoiceId])]);
+        }
 
         return redirect()->route('donations.show', $donation->reference)
             ->with('status', $result->success
@@ -119,12 +121,8 @@ class PaymentController extends Controller
     /** UddoktaPay থেকে ব্যবহারকারী “বাতিল” চাপলে */
     public function uddoktapayCancel(string $reference)
     {
-        $donation = Donation::where('reference', $reference)->first();
-
-        if ($donation && $donation->status === 'pending') {
-            $this->payments->markFailed($donation, __t('ব্যবহারকারী পেমেন্ট বাতিল করেছেন।'));
-        }
-
+        // Cancellation is a browser redirect, not proof that the gateway payment failed.
+        // Keep the donation pending so a late/duplicate return cannot lock it out of retry.
         return redirect()->route('donations.show', $reference)
             ->with('status', __t('পেমেন্ট বাতিল হয়েছে — চাইলে আবার চেষ্টা করতে পারেন।'));
     }

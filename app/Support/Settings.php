@@ -258,7 +258,7 @@ class Settings
         // পেমেন্ট API (bKash / SSLCommerz) — অ্যাডমিন প্যানেল থেকে সেট
         'payment.bkash_enabled' => false,
         'payment.bkash_mode' => 'sandbox',
-        'payment.bkash_base_url' => 'https://tokenized.sandbox.bka.sh/v1.2.0-beta',
+        'payment.bkash_base_url' => 'https://tokenized.sandbox.bka.sh/v2',
         'payment.bkash_username' => '',
         'payment.bkash_password' => '',
         'payment.bkash_app_key' => '',

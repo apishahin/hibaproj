@@ -56,8 +56,8 @@ class SettingsController extends Controller
                 'payment.live' => ['label' => 'লাইভ পেমেন্ট চালু (সতর্কতা: আসল টাকা কাটবে)', 'type' => 'bool'],
                 'payment.demo_notice' => ['label' => 'ডেমো/স্যান্ডবক্স নোটিশ দেখাও', 'type' => 'bool'],
                 'payment.manual_bkash_number' => ['label' => 'ম্যানুয়াল বিকাশ নম্বর', 'type' => 'text'],
-                'payment.min_amount' => ['label' => 'সর্বনিম্ন অনুদান (৳)', 'type' => 'number'],
-                'payment.max_amount' => ['label' => 'সর্বোচ্চ অনুদান (৳)', 'type' => 'number'],
+                'payment.min_amount' => ['label' => 'সর্বনিম্ন অনুদান (৳)', 'type' => 'number', 'min' => 1, 'max' => 500000],
+                'payment.max_amount' => ['label' => 'সর্বোচ্চ অনুদান (৳)', 'type' => 'number', 'min' => 1, 'max' => 500000],
             ],
         ],
         'home' => [
@@ -498,6 +498,12 @@ class SettingsController extends Controller
                     ? false
                     : Settings::get($key)]
             )->all(),
+            'paymentLive' => \App\Support\PaymentConfig::live(),
+            'apiGatewayReady' => [
+                'bkash' => \App\Support\PaymentConfig::bkashEnabled(),
+                'sslcommerz' => \App\Support\PaymentConfig::sslcommerzEnabled(),
+                'uddoktapay' => \App\Support\PaymentConfig::uddoktapayEnabled(),
+            ],
         ]);
     }
 
@@ -786,6 +792,18 @@ class SettingsController extends Controller
             return back()->withErrors(['handovers_allow_safe_hub' => __t('অন্তত একটি স্থান-পদ্ধতি চালু রাখুন, যাতে চলমান হস্তান্তর আটকে না যায়।')])->withInput();
         }
 
+        if ($group === 'payment') {
+            $request->validate([
+                'payment_min_amount' => ['required', 'integer', 'min:1', 'max:500000', 'lte:payment_max_amount'],
+                'payment_max_amount' => ['required', 'integer', 'min:1', 'max:500000', 'gte:payment_min_amount'],
+            ], [
+                'payment_min_amount.lte' => __t('সর্বনিম্ন অনুদান সর্বোচ্চ অনুদানের চেয়ে বেশি হতে পারবে না।'),
+                'payment_max_amount.gte' => __t('সর্বোচ্চ অনুদান সর্বনিম্ন অনুদানের চেয়ে কম হতে পারবে না।'),
+                'payment_min_amount.max' => __t('অনুদানের সীমা সর্বোচ্চ ৳৫,০০,০০০ পর্যন্ত নির্ধারণ করা যাবে।'),
+                'payment_max_amount.max' => __t('অনুদানের সীমা সর্বোচ্চ ৳৫,০০,০০০ পর্যন্ত নির্ধারণ করা যাবে।'),
+            ]);
+        }
+
         $fields = self::GROUPS[$group]['fields'];
         $saved = [];
 
@@ -837,7 +855,13 @@ class SettingsController extends Controller
             $saved[$key] = $value;
         }
 
-        AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => $group, 'values' => $saved]);
+        $auditValues = $saved;
+        foreach ($fields as $key => $meta) {
+            if (($meta['type'] ?? null) === 'password' && array_key_exists($key, $auditValues)) {
+                $auditValues[$key] = '[REDACTED]';
+            }
+        }
+        AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => $group, 'values' => $auditValues]);
 
         return redirect()->to(url('/admin/settings/' . $group))
             ->with('status', self::GROUPS[$group]['label'].__t(' সেটিংস সংরক্ষিত হয়েছে।'));

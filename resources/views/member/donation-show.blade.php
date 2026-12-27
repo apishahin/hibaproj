@@ -36,6 +36,13 @@
         <div><dt class="text-on-surface-variant">{{ __t('সময়') }}</dt><dd class="text-on-surface">{{ $donation->created_at->isoFormat('D MMM YYYY, HH:mm') }}</dd></div>
       </dl>
 
+      @php($redirectError = data_get($donation->payload, 'redirect_error'))
+      @if ($donation->status === 'pending' && $donation->gateway !== 'manual' && filled($redirectError))
+        <div role="alert" class="rounded-xl border border-error/30 bg-error-container/50 p-4 font-body text-body-sm text-on-error-container">
+          {{ __t('পেমেন্ট শুরু করা যায়নি') }}: {{ $redirectError }}
+        </div>
+      @endif
+
       @if ($donation->status === 'pending' && $donation->gateway !== 'manual')
         <a href="{{ route('payments.start', $donation->reference) }}"
            class="inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">

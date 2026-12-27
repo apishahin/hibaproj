@@ -3,12 +3,12 @@
 namespace App\Services\Payment;
 
 use App\Support\PaymentConfig;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * bKash Tokenized Checkout — ক্রেডেনশিয়াল অ্যাডমিন প্যানেলের সেটিংস থেকে আসে।
- * token → create → execute ধাপ; ব্যর্থ হলে null ফেরে, কলার ডেমোতে পড়ে না।
+ * bKash Tokenized Checkout V2. Credentials are read from admin settings.
  */
 class BkashGateway
 {
@@ -29,20 +29,45 @@ class BkashGateway
             return null;
         }
 
+        $config = PaymentConfig::bkash();
+        $cacheKey = 'payment.bkash.id_token.'.hash('sha256', implode('|', [
+            $config['base_url'],
+            $config['username'],
+            $config['password'],
+            $config['app_key'],
+            $config['app_secret'],
+        ]));
+        $cachedToken = Cache::get($cacheKey);
+        if (is_string($cachedToken) && $cachedToken !== '') {
+            return $this->token = $cachedToken;
+        }
+
         try {
-            $response = Http::withHeaders([
-                'username' => PaymentConfig::bkash()['username'],
-                'password' => PaymentConfig::bkash()['password'],
-            ])->asForm()->post(rtrim(PaymentConfig::bkash()['base_url'], '/').'/tokenized/checkout/token/grant', [
-                'app_key' => PaymentConfig::bkash()['app_key'],
-                'app_secret' => PaymentConfig::bkash()['app_secret'],
+            $response = Http::acceptJson()->asJson()->withHeaders([
+                'username' => $config['username'],
+                'password' => $config['password'],
+            ])->post($this->endpoint('tokenized-checkout/auth/grant-token'), [
+                'app_key' => $config['app_key'],
+                'app_secret' => $config['app_secret'],
             ]);
 
-            $this->token = $response->json('id_token');
+            $token = $response->json('id_token');
+            if (! $response->successful() || ! is_string($token) || $token === '') {
+                Log::warning('[bKash] grant token rejected', [
+                    'http_status' => $response->status(),
+                    'status_code' => $response->json('statusCode'),
+                    'status_message' => $response->json('statusMessage'),
+                ]);
+
+                return null;
+            }
+
+            $this->token = $token;
+            Cache::put($cacheKey, $token, now()->addMinutes(55));
 
             return $this->token;
         } catch (\Throwable $e) {
-            Log::error('[bKash] token: '.$e->getMessage());
+            Log::error('[bKash] grant token request failed', ['exception' => $e::class]);
 
             return null;
         }
@@ -56,10 +81,11 @@ class BkashGateway
             return ['ok' => false, 'message' => __t('bKash টোকেন পাওয়া যায়নি — অ্যাডমিন সেটিংসে ক্রেডেনশিয়াল যাচাই করুন।')];
         }
 
+        $config = PaymentConfig::bkash();
+
         try {
-            $response = Http::withToken($token)->withHeaders(['X-App-Key' => PaymentConfig::bkash()['app_key']])
-                ->post(rtrim(PaymentConfig::bkash()['base_url'], '/').'/tokenized/checkout/create', [
-                    'mode' => '0011',
+            $response = Http::acceptJson()->asJson()->withToken($token)->withHeaders(['X-App-Key' => $config['app_key']])
+                ->post($this->endpoint('tokenized-checkout/payment/create'), [
                     'payerReference' => $reference,
                     'callbackURL' => $callbackUrl,
                     'amount' => (string) $amount,
@@ -70,33 +96,40 @@ class BkashGateway
 
             return [
                 'ok' => $response->successful(),
-                'payment_id' => $response->json('paymentID'),
-                'url' => $response->json('bkashURL'),
-                'message' => $response->json('statusMessage'),
+                'payment_id' => $response->json('paymentId') ?? $response->json('paymentID'),
+                'url' => $response->json('bkashURL') ?? $response->json('bKashURL'),
+                'message' => $response->json('errorMessageEn') ?? $response->json('statusMessage'),
             ];
         } catch (\Throwable $e) {
-            Log::error('[bKash] create: '.$e->getMessage());
+            Log::error('[bKash] create request failed', ['exception' => $e::class]);
 
             return ['ok' => false, 'message' => __t('bKash-এ সংযোগ ব্যর্থ।')];
         }
     }
 
-    public function execute(string $paymentId): bool
+    public function execute(string $paymentId): ?array
     {
         $token = $this->grantToken();
         if (! $token) {
-            return false;
+            return null;
         }
+
+        $config = PaymentConfig::bkash();
 
         try {
-            $response = Http::withToken($token)->withHeaders(['X-App-Key' => PaymentConfig::bkash()['app_key']])
-                ->post(rtrim(PaymentConfig::bkash()['base_url'], '/').'/tokenized/checkout/execute', ['paymentID' => $paymentId]);
+            $response = Http::acceptJson()->asJson()->withToken($token)->withHeaders(['X-App-Key' => $config['app_key']])
+                ->post($this->endpoint('tokenized-checkout/payment/execute'), ['paymentId' => $paymentId]);
 
-            return $response->successful() && $response->json('transactionStatus') === 'Completed';
+            return $response->successful() ? ($response->json() ?? null) : null;
         } catch (\Throwable $e) {
-            Log::error('[bKash] execute: '.$e->getMessage());
+            Log::error('[bKash] execute request failed', ['exception' => $e::class]);
 
-            return false;
+            return null;
         }
+    }
+
+    private function endpoint(string $path): string
+    {
+        return rtrim(PaymentConfig::bkash()['base_url'], '/').'/'.ltrim($path, '/');
     }
 }

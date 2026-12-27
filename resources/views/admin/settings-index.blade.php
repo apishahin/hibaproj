@@ -98,6 +98,9 @@
         </div>
       @endif
 
+      @if ($group === 'api')
+        @include('admin.settings-api-fields')
+      @else
       @foreach ($groups[$group]['fields'] as $key => $meta)
         @php($field = str_replace('.', '_', $key))
         @if ($meta['type'] === 'bool')
@@ -169,6 +172,7 @@
           </div>
         @endif
       @endforeach
+      @endif
 
       @if ($group === 'storage')
         {{-- v25 — ক্লাউড স্টোরেজ: সংযোগ পরীক্ষা ও পুরোনো ছবি স্থানান্তর --}}

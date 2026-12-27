@@ -152,7 +152,7 @@ class GiftRequestFlowTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_accepting_one_request_closes_competitors_and_cancellation_republishes_without_conflict(): void
+    public function test_donor_finalizes_one_request_and_notifies_other_requesters(): void
     {
         [$donor, $firstRecipient, $listing] = $this->gifts();
         $secondRecipient = User::factory()->create(['onboarding_completed' => true]);
@@ -160,14 +160,26 @@ class GiftRequestFlowTest extends TestCase
 
         $this->actingAs($firstRecipient)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
         $this->actingAs($secondRecipient)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
+        $this->getJson(route('gifts.request-count', $listing))->assertOk()->assertJson(['count' => 2]);
+
         $accepted = Handover::where('listing_id', $listing->id)->where('recipient_id', $firstRecipient->id)->firstOrFail();
         $competing = Handover::where('listing_id', $listing->id)->where('recipient_id', $secondRecipient->id)->firstOrFail();
+        $this->actingAs($donor)->get(route('handovers.show', $accepted))->assertOk()
+            ->assertSee('চূড়ান্ত করুন ও রিজার্ভ করুন')
+            ->assertSee('অন্য সব সক্রিয় অনুরোধ বন্ধ হবে', false);
 
         $this->actingAs($donor)->post(route('gifts.request.accept', $accepted))->assertRedirect();
         $this->assertSame('reserved', $listing->fresh()->status);
+        $this->assertSame('scheduled', $accepted->fresh()->status);
         $this->assertSame('cancelled', $competing->fresh()->status);
         $this->assertSame($donor->id, $competing->fresh()->cancelled_by);
-        $this->assertNotNull($competing->fresh()->cancellation_reason);
+        $this->assertStringContainsString('অন্য একজন অনুরোধকারীকে বেছে নিয়ে পণ্যটি reserve করেছেন', $competing->fresh()->cancellation_reason);
+
+        $otherNotice = $secondRecipient->fresh()->notifications()->latest()->first();
+        $this->assertNotNull($otherNotice);
+        $this->assertSame('এই পণ্যটি অন্য অনুরোধকারীর জন্য reserve হয়েছে', $otherNotice->data['title']);
+        $this->actingAs($secondRecipient)->get(route('handovers.index', ['role' => 'recipient']))
+            ->assertOk()->assertSee('অন্য একজন অনুরোধকারীকে বেছে নিয়ে পণ্যটি reserve করেছেন');
 
         $this->actingAs($donor)->post(route('handovers.cancel', $accepted), ['reason' => 'পরিকল্পনা পরিবর্তিত হয়েছে'])->assertRedirect();
         $this->assertSame('approved', $listing->fresh()->status);
@@ -175,7 +187,7 @@ class GiftRequestFlowTest extends TestCase
         $this->assertSame('cancelled', $competing->fresh()->status);
     }
 
-    public function test_donor_accept_reserves_gift_and_notifies_asker(): void
+    public function test_donor_finalization_reserves_gift_and_notifies_selected_requester(): void
     {
         [$donor, $asker, $listing] = $this->gifts();
         $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE);
@@ -187,7 +199,10 @@ class GiftRequestFlowTest extends TestCase
         $this->assertNull($handover->fresh()->scheduled_at);
         $this->assertTrue($handover->fresh()->date_pending);
         $this->assertSame('reserved', $listing->fresh()->status);
-        $this->assertGreaterThan(0, $asker->fresh()->notifications()->count());
+        $notice = $asker->fresh()->notifications()->latest()->first();
+        $this->assertNotNull($notice);
+        $this->assertSame('আপনার অনুরোধ চূড়ান্ত হয়েছে', $notice->data['title']);
+        $this->assertStringContainsString('উপহারটি আপনার জন্য reserve করেছেন', $notice->data['body']);
     }
 
     public function test_accept_is_forbidden_for_non_donor(): void

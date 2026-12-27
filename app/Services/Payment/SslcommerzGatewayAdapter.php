@@ -32,25 +32,43 @@ class SslcommerzGatewayAdapter implements PaymentGateway
         ]);
 
         if (! ($result['ok'] ?? false) || empty($result['url'])) {
-            return new PaymentRedirect(route('donations.show', $donation->reference), false);
+            throw new PaymentException($result['message'] ?? __t('SSLCommerz শুরু করা যায়নি।'));
         }
 
         return new PaymentRedirect($result['url'], true);
     }
 
-    public function verify(array $payload): PaymentResult
+    public function verify(array $payload, ?Donation $donation = null): PaymentResult
     {
         $status = strtolower((string) ($payload['ssl_status'] ?? $payload['status'] ?? ''));
 
         if (! in_array($status, ['success', 'valid', 'validated'], true)) {
-            return new PaymentResult(false, null, __t('SSLCommerz পেমেন্ট সম্পন্ন হয়নি (').$status.').', $payload, 'failed');
+            return PaymentResult::reject(__t('SSLCommerz পেমেন্ট সম্পন্ন হয়নি (').$status.').', $payload);
         }
 
         $valId = (string) ($payload['val_id'] ?? '');
-        if (blank($valId) || ! $this->gateway->validate($valId)) {
-            return new PaymentResult(false, null, __t('SSLCommerz যাচাই ব্যর্থ হয়েছে।'), $payload, 'failed');
+        $validated = blank($valId) ? null : $this->gateway->validate($valId);
+        if (! $validated) {
+            return PaymentResult::reject(__t('SSLCommerz যাচাই ব্যর্থ হয়েছে।'), $payload);
         }
 
-        return PaymentResult::ok((string) ($payload['bank_tran_id'] ?? $payload['tran_id'] ?? $valId), $payload);
+        $amountMatches = $donation !== null
+            && isset($validated['amount'])
+            && abs((float) $validated['amount'] - (float) $donation->amount) < 0.01;
+        $currencyMatches = strtoupper((string) ($validated['currency'] ?? '')) === 'BDT';
+        $referenceMatches = $donation !== null
+            && hash_equals($donation->reference, (string) ($validated['tran_id'] ?? ''));
+
+        if (! $amountMatches || ! $currencyMatches || ! $referenceMatches) {
+            return PaymentResult::reject(__t('SSLCommerz যাচাইকৃত reference, পরিমাণ বা মুদ্রা অনুদানের সঙ্গে মেলেনি।'), [
+                'callback' => $payload,
+                'validated' => $validated,
+            ]);
+        }
+
+        return PaymentResult::ok((string) ($validated['bank_tran_id'] ?? $validated['tran_id'] ?? $valId), [
+            'callback' => $payload,
+            'validated' => $validated,
+        ]);
     }
 }

@@ -19,7 +19,7 @@ class DemoGateway implements PaymentGateway
         return new PaymentRedirect(route('payment.demo.show', $donation->reference), false);
     }
 
-    public function verify(array $payload): PaymentResult
+    public function verify(array $payload, ?Donation $donation = null): PaymentResult
     {
         // ডেমোতে ব্যবহারকারী "বাতিল" চাপলে ব্যর্থ ধরা হয় — আসল গেটওয়ের মতোই
         if (($payload['outcome'] ?? 'success') === 'fail') {

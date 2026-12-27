@@ -9,5 +9,6 @@ class PaymentRedirect
         public string $url,
         public bool $external = false,
         public string $method = 'GET',
+        public ?string $gatewayReference = null,
     ) {}
 }

@@ -15,7 +15,7 @@
       <fieldset class="space-y-3">
         <legend class="font-label text-label-md text-on-surface">{{ __t('সহযোগিতার পরিমাণ নির্বাচন করুন') }}</legend>
         <div class="grid grid-cols-3 gap-2">
-          @foreach ([100 => __t('প্রাথমিক'), 500 => __t('জনপ্রিয়'), 1000 => __t('পরিবার কিট')] as $amount => $label)
+          @foreach (array_intersect_key([100 => __t('প্রাথমিক'), 500 => __t('জনপ্রিয়'), 1000 => __t('পরিবার কিট')], array_flip($presetDonationAmounts)) as $amount => $label)
             <label class="border border-outline-variant rounded-xl p-4 text-center cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-fixed">
               <input type="radio" name="amount" value="{{ $amount }}" @checked(old('amount') == $amount) class="sr-only">
               <span class="block font-display text-title-md text-on-surface tabular-nums">৳ {{ $amount }}</span>
@@ -23,7 +23,8 @@
             </label>
           @endforeach
         </div>
-        <x-form.field name="custom_amount" label="{{ __t('কাস্টম পরিমাণ (BDT)') }}" type="number" hint="{{ __t('উপরের কোনোটি না চাইলে এখানে লিখুন — সার্ভারে amount হিসেবে পাঠানো হবে।') }}" />
+        <x-form.field name="custom_amount" label="{{ __t('কাস্টম পরিমাণ (BDT)') }}" type="number" :min="$minDonationAmount" :max="$maxDonationAmount" step="1"
+                      :hint="__t('সর্বনিম্ন ৳') . number_format($minDonationAmount) . __t(' থেকে সর্বোচ্চ ৳') . number_format($maxDonationAmount) . __t(' পর্যন্ত দিন।')" />
       </fieldset>
 
       <x-form.field name="gateway" label="{{ __t('পেমেন্ট মাধ্যম') }}" type="select" required
@@ -31,8 +32,12 @@
         @if ($uddoktaEnabled)
           <option value="uddoktapay" @selected(old('gateway') === 'uddoktapay')>{{ __t('UddoktaPay — বিকাশ / নগদ / রকেট / উপায় / ব্যাংক') }}</option>
         @endif
-        <option value="bkash">{{ __t('বিকাশ (সরাসরি)') }}</option>
-        <option value="sslcommerz">{{ __t('SSLCommerz (কার্ড/নেট ব্যাংকিং)') }}</option>
+        @if ($bkashAvailable)
+          <option value="bkash" @selected(old('gateway') === 'bkash')>{{ __t('বিকাশ (সরাসরি)') }}</option>
+        @endif
+        @if ($sslcommerzAvailable)
+          <option value="sslcommerz" @selected(old('gateway') === 'sslcommerz')>{{ __t('SSLCommerz (কার্ড/নেট ব্যাংকিং)') }}</option>
+        @endif
         <option value="manual">{{ __t('বিকাশে সরাসরি পাঠাব (ম্যানুয়াল যাচাই)') }}</option>
       </x-form.field>
 

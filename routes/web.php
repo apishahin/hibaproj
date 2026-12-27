@@ -56,7 +56,7 @@ Route::post('/payment/uddoktapay/ipn', [PaymentController::class, 'uddoktapayIpn
     ->name('payment.uddoktapay.ipn');
 
 Route::match(['get', 'post'], '/payment/{gateway}/callback', [PaymentController::class, 'callback'])
-    ->whereIn('gateway', ['bkash', 'sslcommerz'])
+    ->whereIn('gateway', ['bkash', 'sslcommerz', 'uddoktapay'])
     ->name('payment.callback');
 
 Route::get('/wishes', [WishController::class, 'index'])->name('wishes.index');

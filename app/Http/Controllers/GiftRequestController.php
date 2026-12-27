@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 /**
  * "অনুরোধ" — যে কেউ অনুমোদিত উপহারের জন্য অনুরোধ পাঠাতে পারেন।
  * অনুরোধ = pending_acceptance অবস্থার হস্তান্তর, যেখানে হাব/সময় এখনো ঠিক হয়নি
- * এবং উপহারদাতার সম্মতির অপেক্ষা। সম্মতি দিলে (HandoverController@accept)
- * দাতা গ্রহণ করলেও লিস্টিং পাবলিক থাকে; দুপক্ষ স্থান ও নির্দিষ্ট সময়ে সম্মতি দিলে reserved হয়।
+ * এবং উপহারদাতার চূড়ান্ত নির্বাচনের অপেক্ষা। দাতা একটি অনুরোধ চূড়ান্ত করলে
+ * পণ্য reserve হয়; অন্য অনুরোধগুলো বন্ধ ও সংশ্লিষ্টদের notify করা হয়।
  */
 class GiftRequestController extends Controller
 {
@@ -158,21 +158,23 @@ class GiftRequestController extends Controller
             ->with('status', __t('অনুরোধ পাঠানো হয়েছে। উপহারদাতা সম্মতি দিলে হাব ও সময় নির্ধারিত হবে। রেফারেন্স ') . $handover->reference_code);
     }
 
-    /** দাতা সম্মতি দিলে request scheduled হয়; দুপক্ষের dated logistics confirmation-এ reserve হবে। */
+    /** দাতা অনুরোধটি চূড়ান্ত করলে পণ্য reserve হয় এবং বাকি অনুরোধগুলো বন্ধ হয়। */
     public function accept(Request $request, Handover $handover)
     {
         abort_unless($handover->donor_id === $request->user()->id, 403);
         abort_unless($handover->status === 'pending_acceptance', 403);
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($handover) {
-            $listing = $handover->listing_id
-                ? Listing::whereKey($handover->listing_id)->lockForUpdate()->firstOrFail()
-                : null;
+        $closedRequestIds = [];
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover, &$closedRequestIds) {
+            abort_unless($handover->listing_id, 409, __t('এই অনুরোধের সঙ্গে উপহারটি যুক্ত নেই।'));
+
+            // Same listing-first lock order as request creation, cancellation and reservation.
+            $listing = Listing::whereKey($handover->listing_id)->lockForUpdate()->firstOrFail();
             $locked = Handover::whereKey($handover->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->donor_id === $request->user()->id, 403);
             abort_unless($locked->status === 'pending_acceptance', 409);
-            if ($listing) {
-                abort_unless($listing->status === 'approved', 409, __t('এই উপহারটি ইতিমধ্যে চূড়ান্ত হয়েছে বা আর খোলা নেই।'));
-            }
+            abort_unless($listing->status === 'approved', 409, __t('এই উপহারটি ইতিমধ্যে অন্য অনুরোধকারীর জন্য reserve হয়েছে বা আর খোলা নেই।'));
+
             $locked->update([
                 'status' => 'scheduled',
                 'scheduled_at' => null,
@@ -181,14 +183,39 @@ class GiftRequestController extends Controller
                 'donor_logistics_confirmed_version' => null,
                 'recipient_logistics_confirmed_version' => null,
             ]);
+            $listing->update(['status' => 'reserved']);
+
+            $reason = __t('দাতা অন্য একজন অনুরোধকারীকে বেছে নিয়ে পণ্যটি reserve করেছেন। আপনার অনুরোধটি বন্ধ করা হয়েছে।');
+            $competing = Handover::where('listing_id', $listing->id)
+                ->whereKeyNot($locked->id)
+                ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])
+                ->lockForUpdate()->get();
+
+            foreach ($competing as $other) {
+                $other->forceFill([
+                    'status' => 'cancelled',
+                    'cancelled_by' => $request->user()->id,
+                    'cancelled_at' => now(),
+                    'cancellation_reason' => $reason,
+                    'pin_hash' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(40)),
+                    'pin_plain' => null,
+                    'pin_expires_at' => null,
+                    'pin_attempts' => 0,
+                ])->save();
+                $closedRequestIds[] = $other->id;
+                \App\Models\AuditLog::record('handover.competing_request_closed', $request->user()->id, 'handover', $other->id, [
+                    'finalized_handover' => $locked->id,
+                    'reason' => $reason,
+                ]);
+            }
         });
         $handover->refresh();
 
         \App\Services\Notify\Notifier::send(
             $handover->recipient,
             new \App\Notifications\HibaNotice(
-                __t('আপনার অনুরোধ গৃহীত হয়েছে'),
-                __t('রেফারেন্স ').$handover->reference_code.__t(' — উপহারটি আপাতত সবার জন্য দৃশ্যমান থাকবে। স্থান ও সময় ঠিক করে দুপক্ষ সম্মতি দিলে চূড়ান্ত হবে।'),
+                __t('আপনার অনুরোধ চূড়ান্ত হয়েছে'),
+                __t('দাতা আপনার অনুরোধটি বেছে নিয়ে উপহারটি আপনার জন্য reserve করেছেন। রেফারেন্স ').$handover->reference_code.__t(' — এখন স্থান ও সময় সমন্বয় করুন।'),
                 'handshake',
                 route('handovers.show', $handover),
                 \App\Services\Notify\Notifier::TYPE_REQUEST,
@@ -196,7 +223,24 @@ class GiftRequestController extends Controller
             \App\Services\Notify\Notifier::TYPE_REQUEST,
         );
 
-        return back()->with('status', __t('অনুরোধ গৃহীত। দুপক্ষ স্থান ও নির্দিষ্ট সময়ে সম্মতি না দেওয়া পর্যন্ত উপহারটি পাবলিক থাকবে।'));
+        foreach ($closedRequestIds as $closedId) {
+            $closed = Handover::with('recipient')->find($closedId);
+            if ($closed?->recipient) {
+                \App\Services\Notify\Notifier::send(
+                    $closed->recipient,
+                    new \App\Notifications\HibaNotice(
+                        __t('এই পণ্যটি অন্য অনুরোধকারীর জন্য reserve হয়েছে'),
+                        (string) $closed->cancellation_reason,
+                        'info',
+                        route('handovers.show', $closed),
+                        \App\Services\Notify\Notifier::TYPE_REQUEST,
+                    ),
+                    \App\Services\Notify\Notifier::TYPE_REQUEST,
+                );
+            }
+        }
+
+        return back()->with('status', __t('অনুরোধটি চূড়ান্ত হয়েছে। উপহারটি reserve করা হয়েছে এবং অন্য অনুরোধকারীদের জানানো হয়েছে।'));
     }
 
     /** Backward-compatible route; all cancellation policy lives in one endpoint. */

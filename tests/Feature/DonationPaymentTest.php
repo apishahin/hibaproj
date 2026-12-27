@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,6 +16,7 @@ class DonationPaymentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Settings::resetFake();
         $this->seed(\Database\Seeders\RolePermissionSeeder::class);
     }
 
@@ -38,6 +40,75 @@ class DonationPaymentTest extends TestCase
         $this->assertSame('pending', $donation->status);
         $this->assertStringStartsWith('HB-D-', $donation->reference);
         $this->assertNotNull($donation->payment_url);
+    }
+
+    public function test_live_donation_form_hides_unconfigured_api_gateways(): void
+    {
+        Settings::fake([
+            'payment.live' => true,
+            'payment.bkash_enabled' => false,
+            'payment.sslcz_enabled' => false,
+            'payment.uddoktapay_enabled' => false,
+        ]);
+
+        $this->actingAs($this->member())->get(route('donations.create'))
+            ->assertOk()
+            ->assertDontSee('value="bkash"', false)
+            ->assertDontSee('value="sslcommerz"', false)
+            ->assertDontSee('value="uddoktapay"', false)
+            ->assertSee('value="manual"', false);
+    }
+
+    public function test_custom_amount_input_shows_current_minimum_and_maximum(): void
+    {
+        Settings::fake(['payment.min_amount' => 75, 'payment.max_amount' => 12000]);
+
+        $this->actingAs($this->member())->get(route('donations.create'))
+            ->assertOk()
+            ->assertSee('name="custom_amount"', false)
+            ->assertSee('min="75"', false)
+            ->assertSee('max="12000"', false)
+            ->assertSee('সর্বনিম্ন ৳75 থেকে সর্বোচ্চ ৳12,000 পর্যন্ত দিন।');
+    }
+
+    public function test_custom_amount_is_used_as_the_donation_amount(): void
+    {
+        $user = $this->member();
+
+        $this->actingAs($user)->post(route('donations.store'), [
+            'custom_amount' => 725,
+            'gateway' => 'manual',
+        ])->assertRedirect();
+
+        $this->assertSame('725.00', Donation::latest('id')->firstOrFail()->amount);
+    }
+
+    public function test_amount_below_configured_minimum_shows_clear_message(): void
+    {
+        Settings::fake(['payment.min_amount' => 50, 'payment.max_amount' => 250000]);
+        $user = $this->member();
+
+        $response = $this->actingAs($user)
+            ->from(route('donations.create'))
+            ->post(route('donations.store'), ['custom_amount' => 20, 'gateway' => 'manual']);
+        $response->assertRedirect(route('donations.create'))->assertSessionHasErrors('amount');
+        $this->assertSame('সর্বনিম্ন অনুদান ৳50।', session('errors')->getBag('default')->first('amount'));
+
+        $this->assertSame(0, Donation::count());
+    }
+
+    public function test_amount_above_configured_maximum_shows_clear_message(): void
+    {
+        Settings::fake(['payment.min_amount' => 50, 'payment.max_amount' => 250000]);
+        $user = $this->member();
+
+        $response = $this->actingAs($user)
+            ->from(route('donations.create'))
+            ->post(route('donations.store'), ['custom_amount' => 250001, 'gateway' => 'manual']);
+        $response->assertRedirect(route('donations.create'))->assertSessionHasErrors('amount');
+        $this->assertSame('সর্বোচ্চ অনুদান ৳250,000।', session('errors')->getBag('default')->first('amount'));
+
+        $this->assertSame(0, Donation::count());
     }
 
     public function test_demo_payment_success_marks_completed_and_updates_campaign(): void
