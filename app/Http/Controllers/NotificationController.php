@@ -10,7 +10,10 @@ class NotificationController extends Controller
 {
     public function feed(Request $request): JsonResponse
     {
-        $page = $request->user()->notifications()->latest()->paginate(20);
+        $page = $request->user()->notifications()
+            ->where(fn ($q) => $q->whereNull('data->icon')->orWhere('data->icon', '!=', 'forum'))
+            ->latest()->paginate(20);
+        $newAfter = now()->subDay();
 
         return response()->json([
             'items' => $page->getCollection()->map(fn ($notification) => [
@@ -20,6 +23,7 @@ class NotificationController extends Controller
                 'icon' => (string) ($notification->data['icon'] ?? 'notifications'),
                 'url' => $this->safeUrl($notification->data['url'] ?? null, $request),
                 'created_at' => $notification->created_at?->locale(app()->getLocale())->diffForHumans(),
+                'is_new' => $notification->created_at?->greaterThanOrEqualTo($newAfter) ?? false,
                 'read' => $notification->read_at !== null,
             ])->values(),
             'current_page' => $page->currentPage(),
@@ -72,7 +76,9 @@ class NotificationController extends Controller
 
     public function index(Request $request)
     {
-        $notifications = $request->user()->notifications()->latest()->paginate(15);
+        $notifications = $request->user()->notifications()
+            ->where(fn ($q) => $q->whereNull('data->icon')->orWhere('data->icon', '!=', 'forum'))
+            ->latest()->paginate(15);
         $notifications->getCollection()->each(function ($notification) use ($request) {
             $notification->setAttribute('safe_url', $this->safeUrl($notification->data['url'] ?? null, $request));
         });
@@ -88,7 +94,10 @@ class NotificationController extends Controller
     public function readAll(Request $request): JsonResponse|\Illuminate\Http\RedirectResponse
     {
         $user = $request->user();
-        $user->unreadNotifications->markAsRead();
+        $user->unreadNotifications()
+            ->where(fn ($q) => $q->whereNull('data->icon')->orWhere('data->icon', '!=', 'forum'))
+            ->get()
+            ->each(fn ($notification) => $notification->markAsRead());
         Cache::forget('hiba.msgcounts.'.$user->id);
 
         return $request->expectsJson()

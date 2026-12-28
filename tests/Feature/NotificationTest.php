@@ -65,6 +65,7 @@ class NotificationTest extends TestCase
         $this->assertStringContainsString('data-has-count="1"', $html);
         $this->assertStringContainsString('inline-flex lg:hidden', $html);
         $this->assertStringContainsString('data-notification-root', $html);
+        $this->assertStringContainsString('data-notification-filter="unread"', $html);
         $this->assertStringContainsString('নতুন সহায়তার খবর', $html, 'সাম্প্রতিক নোটিফিকেশন খোলার আগেই HTML-এ থাকে');
         $this->assertStringContainsString(route('notifications.read', ['notification' => '__ID__']), $html);
         $this->assertStringContainsString(route('notifications.read-all'), $html);
@@ -124,6 +125,7 @@ class NotificationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('items.0.id', (string) $notification->id)
             ->assertJsonPath('items.0.title', 'আপনার জন্য নতুন খবর')
+            ->assertJsonPath('items.0.is_new', true)
             ->assertJsonPath('items.0.read', false);
 
         $this->actingAs($member)->postJson(route('notifications.read', $notification->id))
@@ -131,6 +133,35 @@ class NotificationTest extends TestCase
         $this->assertNotNull($notification->fresh()->read_at);
 
         $this->actingAs($member)->postJson(route('notifications.read', $otherNotification->id))->assertNotFound();
+    }
+
+    public function test_chat_message_alerts_stay_out_of_the_notification_center(): void
+    {
+        $member = User::factory()->create();
+        $member->notify(new \App\Notifications\HibaNotice(
+            'নতুন বার্তা — আরিফ', 'আপনার চ্যাটে একটি বার্তা এসেছে।', 'forum',
+            route('home'), \App\Services\Notify\Notifier::TYPE_MESSAGE,
+        ));
+        $member->notify(new \App\Notifications\HibaNotice(
+            'উপহারের অনুরোধ গৃহীত হয়েছে', 'হস্তান্তরের সময় ঠিক করুন।', 'handshake',
+            route('notifications.index'), \App\Services\Notify\Notifier::TYPE_HANDOVER,
+        ));
+
+        $this->actingAs($member)->getJson(route('notifications.feed'))
+            ->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.title', 'উপহারের অনুরোধ গৃহীত হয়েছে');
+
+        $this->actingAs($member)->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('উপহারের অনুরোধ গৃহীত হয়েছে')
+            ->assertDontSee('নতুন বার্তা — আরিফ');
+
+        $chatAlert = $member->fresh()->notifications()->where('data->icon', 'forum')->firstOrFail();
+        $siteAlert = $member->fresh()->notifications()->where('data->icon', 'handshake')->firstOrFail();
+        $this->actingAs($member)->postJson(route('notifications.read-all'))->assertOk();
+        $this->assertNull($chatAlert->fresh()->read_at, 'চ্যাটের alert বার্তা-পড়ার অবস্থাকে বদলাবে না');
+        $this->assertNotNull($siteAlert->fresh()->read_at, 'Read all শুধু notification পড়া হিসেবে চিহ্নিত করবে');
     }
 
     public function test_notification_center_links_to_target_and_offers_individual_mark_read(): void
@@ -204,6 +235,9 @@ class NotificationTest extends TestCase
 
         $this->actingAs($member)->post(route('notifications.read-all'))->assertRedirect();
 
-        $this->assertSame(0, $member->fresh()->unreadNotifications->count());
+        $remainingVisibleNotifications = $member->fresh()->unreadNotifications()
+            ->where(fn ($query) => $query->whereNull('data->icon')->orWhere('data->icon', '!=', 'forum'))
+            ->count();
+        $this->assertSame(0, $remainingVisibleNotifications);
     }
 }

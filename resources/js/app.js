@@ -752,7 +752,8 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     row.dataset.notificationRow = '1';
     row.dataset.notificationId = item.id;
     row.dataset.notificationRead = item.read ? '1' : '0';
-    row.className = `flex items-start gap-2 rounded-xl px-3 py-3 ${item.read ? 'hover:bg-surface-container' : 'border-l-4 border-primary bg-primary-fixed/20'}`;
+    row.dataset.notificationIsNew = item.is_new ? '1' : '0';
+    row.className = `mb-2 flex items-start gap-2 rounded-2xl px-2 py-2.5 transition-colors ${item.read ? 'hover:bg-surface-container' : 'bg-primary-fixed/20 hover:bg-primary-fixed/40'}`;
 
     const card = item.url ? document.createElement('a') : document.createElement('div');
     card.className = `flex min-w-0 flex-1 gap-3 text-left ${item.url ? 'cursor-pointer' : ''}`;
@@ -762,10 +763,13 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
       card.dataset.notificationId = item.id;
     }
 
+    const avatar = document.createElement('span');
+    avatar.className = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-container-low';
     const icon = document.createElement('span');
-    icon.className = 'material-symbols-outlined mt-0.5 shrink-0 text-primary';
+    icon.className = 'material-symbols-outlined text-[22px] text-primary';
     icon.textContent = item.icon || 'notifications';
-    card.append(icon);
+    avatar.append(icon);
+    card.append(avatar);
 
     const content = document.createElement('span');
     content.className = 'min-w-0 flex-1';
@@ -812,10 +816,57 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     return row;
   }
 
+  function updateListView(root) {
+    const list = root.querySelector('[data-notification-items]');
+    const rows = [...list.querySelectorAll('[data-notification-row]')];
+    list.querySelectorAll('[data-notification-group-heading]').forEach((heading) => heading.remove());
+
+    let filterEmpty = list.querySelector('[data-notification-filter-empty]');
+    if (!filterEmpty) {
+      filterEmpty = document.createElement('p');
+      filterEmpty.dataset.notificationFilterEmpty = '1';
+      filterEmpty.className = 'px-3 py-6 text-center font-body text-body-sm text-on-surface-variant';
+      list.append(filterEmpty);
+    }
+
+    const filter = root.dataset.notificationFilter || 'all';
+    const visibleRows = [];
+    rows.forEach((row) => {
+      const visible = filter !== 'unread' || row.dataset.notificationRead !== '1';
+      row.hidden = !visible;
+      if (visible) visibleRows.push(row);
+    });
+
+    filterEmpty.textContent = root.dataset.unreadEmptyText || (lang === 'en' ? 'No unread notifications' : 'অপঠিত নোটিফিকেশন নেই');
+    filterEmpty.hidden = !(rows.length > 0 && visibleRows.length === 0);
+
+    let previousGroup = '';
+    visibleRows.forEach((row) => {
+      const group = row.dataset.notificationIsNew === '1' ? 'new' : 'earlier';
+      if (group === previousGroup) return;
+      const heading = document.createElement('h3');
+      heading.dataset.notificationGroupHeading = group;
+      heading.className = 'px-3 pb-1 pt-3 font-label text-label-md text-on-surface';
+      heading.textContent = group === 'new'
+        ? (root.dataset.newGroupText || (lang === 'en' ? 'New' : 'নতুন'))
+        : (root.dataset.earlierGroupText || (lang === 'en' ? 'Earlier' : 'আগে'));
+      list.insertBefore(heading, row);
+      previousGroup = group;
+    });
+
+    root.querySelectorAll('[data-notification-filter]').forEach((tab) => {
+      const active = tab.dataset.notificationFilter === filter;
+      tab.setAttribute('aria-pressed', String(active));
+      tab.classList.toggle('bg-primary-fixed', active);
+      tab.classList.toggle('text-primary', active);
+      tab.classList.toggle('text-on-surface-variant', !active);
+    });
+  }
+
   function markRowRead(row) {
     if (!row || row.dataset.notificationRead === '1') return false;
     row.dataset.notificationRead = '1';
-    row.classList.remove('border-l-4', 'border-primary', 'bg-primary-fixed/20');
+    row.classList.remove('bg-primary-fixed/20', 'hover:bg-primary-fixed/40');
     row.classList.add('hover:bg-surface-container');
     row.querySelector('[data-notification-mark-read]')?.remove();
     row.querySelector('[data-notification-unread-dot]')?.remove();
@@ -844,6 +895,7 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
       notificationRoot.dataset.unreadCount = String(value);
       const readAll = notificationRoot.querySelector('[data-notification-read-all]');
       if (readAll) readAll.hidden = value === 0;
+      updateListView(notificationRoot);
     });
   }
 
@@ -884,6 +936,7 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
       root.dataset.page = String(data.current_page || page);
       root.dataset.loaded = '1';
       more.hidden = !data.has_more;
+      updateListView(root);
     } catch (error) {
       if (!append && Number(root.dataset.initialCount || 0) === 0) {
         const status = document.createElement('p');
@@ -909,6 +962,14 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     const toggle = root.querySelector('[data-notification-toggle]');
     const panel = root.querySelector('[data-notification-panel]');
     const more = root.querySelector('[data-notification-more]');
+    root.dataset.notificationFilter = 'all';
+    updateListView(root);
+    root.querySelectorAll('[data-notification-filter]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        root.dataset.notificationFilter = tab.dataset.notificationFilter;
+        updateListView(root);
+      });
+    });
 
     toggle.addEventListener('click', () => {
       const opening = panel.hidden;

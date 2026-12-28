@@ -5,7 +5,9 @@
     $notificationLabel = $notificationCount > 0
       ? \App\Support\Locale::number($notificationCount).__t('টি অপঠিত নোটিফিকেশন')
       : __t('নোটিফিকেশন');
-    $headerNotifications = auth()->user()->notifications()->latest()->limit(6)->get();
+    $headerNotifications = auth()->user()->notifications()
+      ->where(fn ($q) => $q->whereNull('data->icon')->orWhere('data->icon', '!=', 'forum'))
+      ->latest()->limit(20)->get();
     $notificationSafeUrl = function ($url) {
       if (! is_string($url) || trim($url) === '') return null;
       if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) return $url;
@@ -21,7 +23,10 @@
        data-loading-text="{{ __t('নোটিফিকেশন লোড হচ্ছে…') }}"
        data-empty-text="{{ __t('এখনো কোনো নোটিফিকেশন নেই') }}"
        data-error-text="{{ __t('নোটিফিকেশন আনা যায়নি। আবার চেষ্টা করুন।') }}"
-       data-action-error-text="{{ __t('নোটিফিকেশন পঠিত করা যায়নি। আবার চেষ্টা করুন।') }}">
+       data-action-error-text="{{ __t('নোটিফিকেশন পঠিত করা যায়নি। আবার চেষ্টা করুন।') }}"
+       data-unread-empty-text="{{ __t('অপঠিত নোটিফিকেশন নেই') }}"
+       data-new-group-text="{{ __t('নতুন') }}"
+       data-earlier-group-text="{{ __t('আগে') }}">
     <button type="button" aria-label="{{ $notificationLabel }}" title="{{ $notificationLabel }}"
             aria-expanded="false" data-notification-toggle data-bell-count-wrap
             data-has-count="{{ $notificationCount > 0 ? '1' : '0' }}"
@@ -31,28 +36,39 @@
     </button>
 
     <section data-notification-panel hidden role="region" aria-label="{{ __t('নোটিফিকেশন তালিকা') }}"
-             class="absolute right-0 top-[calc(100%+0.5rem)] z-[80] w-[min(22rem,calc(100vw-1.5rem))] max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-16 max-sm:w-auto max-sm:max-w-none overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl">
-      <div class="flex items-center justify-between gap-3 border-b border-outline-variant px-4 py-3">
-        <div class="min-w-0"><h2 class="font-headline text-title-sm text-on-surface">{{ __t('নোটিফিকেশন') }}</h2><p class="font-body text-[11px] text-on-surface-variant">{{ __t('যেটি খুলতে চান সেটিতে চাপ দিন') }}</p></div>
-        <button type="button" data-notification-close aria-label="{{ __t('বন্ধ করুন') }}" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container"><span class="material-symbols-outlined">close</span></button>
+             class="fixed z-[80] flex flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl"
+             style="top:4.5rem;right:1rem;width:min(22rem,calc(100vw - 2rem));max-height:min(82vh,36rem)">
+      <div class="flex items-center justify-between gap-3 border-b border-outline-variant px-4 pb-3 pt-4">
+        <h2 class="font-headline text-title-md text-on-surface">{{ __t('নোটিফিকেশন') }}</h2>
+        <div class="flex items-center gap-1">
+          <button type="button" data-notification-read-all @if($notificationCount === 0) hidden @endif
+                  aria-label="{{ __t('সব নোটিফিকেশন পঠিত করুন') }}" title="{{ __t('সব পঠিত করুন') }}"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container">
+            <span class="material-symbols-outlined">more_horiz</span>
+          </button>
+          <button type="button" data-notification-close aria-label="{{ __t('বন্ধ করুন') }}" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container"><span class="material-symbols-outlined">close</span></button>
+        </div>
       </div>
-      <div class="flex justify-end border-b border-outline-variant px-3 py-2">
-        <button type="button" data-notification-read-all @if($notificationCount === 0) hidden @endif
-                class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-label text-label-sm text-primary hover:bg-primary-fixed/40">
-          <span class="material-symbols-outlined text-[17px]">done_all</span> {{ __t('সব পঠিত করুন') }}
-        </button>
+      <div class="border-b border-outline-variant px-3 py-2">
+        <div class="flex items-center gap-2" role="tablist" aria-label="{{ __t('নোটিফিকেশন ফিল্টার') }}">
+          <button type="button" data-notification-filter="all" aria-pressed="true" class="rounded-full bg-primary-fixed px-4 py-2 font-label text-label-sm text-primary">{{ __t('সব') }}</button>
+          <button type="button" data-notification-filter="unread" aria-pressed="false" class="rounded-full px-4 py-2 font-label text-label-sm text-on-surface-variant hover:bg-surface-container">{{ __t('অপঠিত') }}</button>
+        </div>
       </div>
-      <div data-notification-items class="max-h-[min(65vh,30rem)] overflow-y-auto p-2">
+      <div data-notification-items class="overflow-y-auto p-2" style="max-height:min(65vh,30rem)">
         @forelse($headerNotifications as $notification)
           @php
             $notificationUrl = $notificationSafeUrl($notification->data['url'] ?? null);
             $notificationUnread = $notification->read_at === null;
-            $notificationItemClass = 'flex items-start gap-2 rounded-xl px-3 py-3 '.($notificationUnread ? 'border-l-4 border-primary bg-primary-fixed/20' : 'hover:bg-surface-container');
+            $notificationIsNew = $notification->created_at?->greaterThanOrEqualTo(now()->subDay()) ?? false;
+            $notificationItemClass = 'mb-2 flex items-start gap-2 rounded-2xl px-2 py-2.5 transition-colors '.($notificationUnread ? 'bg-primary-fixed/20 hover:bg-primary-fixed/40' : 'hover:bg-surface-container');
             $notificationContentClass = 'flex min-w-0 flex-1 gap-3 text-left '.($notificationUrl ? 'cursor-pointer' : '');
           @endphp
-          <div data-notification-row data-notification-id="{{ $notification->id }}" data-notification-read="{{ $notificationUnread ? '0' : '1' }}" class="{{ $notificationItemClass }}">
+          <div data-notification-row data-notification-id="{{ $notification->id }}" data-notification-read="{{ $notificationUnread ? '0' : '1' }}" data-notification-is-new="{{ $notificationIsNew ? '1' : '0' }}" class="{{ $notificationItemClass }}">
             @if($notificationUrl)<a href="{{ $notificationUrl }}" data-notification-open data-notification-id="{{ $notification->id }}" class="{{ $notificationContentClass }}">@else<div class="{{ $notificationContentClass }}">@endif
-              <span class="material-symbols-outlined mt-0.5 shrink-0 text-primary">{{ $notification->data['icon'] ?? 'notifications' }}</span>
+              <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-container-low">
+                <span class="material-symbols-outlined text-[22px] text-primary">{{ $notification->data['icon'] ?? 'notifications' }}</span>
+              </span>
               <span class="min-w-0 flex-1"><span class="block font-label text-label-md text-on-surface">{{ $notification->data['title'] ?? __t('নোটিফিকেশন') }}</span>@if(!empty($notification->data['body']))<span class="mt-0.5 line-clamp-2 block font-body text-body-sm text-on-surface-variant">{{ $notification->data['body'] }}</span>@endif<span class="mt-1 block font-body text-[11px] text-on-surface-variant">{{ $notification->created_at?->locale(app()->getLocale())->diffForHumans() }}</span></span>
               @if($notificationUnread)<span data-notification-unread-dot class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="{{ __t('অপঠিত') }}"></span>@endif
             @if($notificationUrl)</a>@else</div>@endif
@@ -67,8 +83,12 @@
         @empty
           <p class="px-3 py-6 text-center font-body text-body-sm text-on-surface-variant">{{ __t('এখনো কোনো নোটিফিকেশন নেই') }}</p>
         @endforelse
+        <p data-notification-filter-empty hidden class="px-3 py-6 text-center font-body text-body-sm text-on-surface-variant">{{ __t('অপঠিত নোটিফিকেশন নেই') }}</p>
       </div>
-      <div class="border-t border-outline-variant p-2"><button type="button" data-notification-more hidden class="w-full rounded-xl px-3 py-2 font-label text-label-md text-primary hover:bg-primary-fixed/40">{{ __t('আরও নোটিফিকেশন দেখুন') }}</button></div>
+      <div class="space-y-1 border-t border-outline-variant p-2">
+        <button type="button" data-notification-more hidden class="w-full rounded-xl px-3 py-2 font-label text-label-md text-primary hover:bg-primary-fixed/40">{{ __t('আগের নোটিফিকেশন দেখুন') }}</button>
+        <a href="{{ route('notifications.index') }}" class="block rounded-xl bg-surface-container px-3 py-2 text-center font-label text-label-md text-on-surface hover:bg-surface-container-high">{{ __t('আগের সব নোটিফিকেশন দেখুন') }}</a>
+      </div>
     </section>
   </div>
 @endauth
