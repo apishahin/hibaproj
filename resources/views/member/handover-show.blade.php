@@ -1,20 +1,296 @@
 @extends('layouts.member')
 
 @section('content')
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid lg:grid-cols-[1.5fr_1fr] gap-6">
-    <div class="space-y-5">
-      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h1 class="font-headline text-headline-sm text-on-surface">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</h1>
-          <x-status-chip :tone="$handover->status === 'completed' ? 'success' : 'warning'">{{ $handover->statusLabel() }}</x-status-chip>
+<div class="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
+  <header class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <a href="{{ route('handovers.index') }}" class="inline-flex min-h-8 items-center gap-1 font-label text-label-sm text-primary hover:underline">{{ __t('সব হস্তান্তর') }}</a>
+      <h1 class="font-headline text-headline-sm text-on-surface">{{ content_t($handover->listing->title ?? $handover->wish->title ?? __t('উপহার')) }}</h1>
+      <p class="font-body text-body-sm text-on-surface-variant">{{ $handover->donor->name }} ({{ __t('দাতা') }}) · {{ $handover->recipient->name }} ({{ __t('প্রাপক') }}) · {{ $handover->reference_code }}</p>
+    </div>
+    <x-status-chip :tone="$handover->status === 'completed' ? 'success' : (in_array($handover->status, ['cancelled', 'no_show'], true) ? 'danger' : 'warning')">{{ $handover->statusLabel() }}</x-status-chip>
+  </header>
+  @if (! in_array($handover->status, ['cancelled', 'no_show'], true) && ! ($handover->listing_id && ! $handover->wish_id && auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance'))
+    @php
+      $progressStep = match (true) {
+          $handover->status === 'completed' => 4,
+          $handover->status === 'pending_acceptance' => 1,
+          in_array($handover->status, ['scheduled', 'at_hub'], true)
+              && $handover->logistics_version > 0
+              && $handover->logisticsMutuallyConfirmed()
+              && ! $handover->date_pending
+              && $handover->scheduled_at => 4,
+          in_array($handover->status, ['scheduled', 'at_hub'], true)
+              && $handover->logistics_version > 0 => 3,
+          default => 2,
+      };
+    @endphp
+    <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 sm:p-4" aria-label="{{ __t('হস্তান্তরের অগ্রগতি') }}">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-headline text-title-sm text-on-surface">{{ __t('হস্তান্তরের ধাপ') }}</h2>
+        <span class="font-label text-label-sm text-on-surface-variant">{{ $handover->statusLabel() }} <span aria-hidden="true">·</span> {{ __t('রেফারেন্স') }} {{ $handover->reference_code }}</span>
+      </div>
+      <ol class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        @foreach ([__t('অনুরোধ'), __t('স্থান ও সময়'), __t('দুজনের সম্মতি'), __t('হস্তান্তর ও PIN')] as $index => $label)
+          @php
+            $step = $index + 1;
+            $done = $handover->status === 'completed' || $step < $progressStep;
+            $current = $handover->status !== 'completed' && $step === $progressStep;
+          @endphp
+          <li class="flex min-w-0 items-center gap-2 rounded-xl p-2 {{ $done ? 'bg-primary-fixed/30' : ($current ? 'border border-amber-300 bg-amber-50' : 'bg-surface-container-low') }}" @if ($current) aria-current="step" @endif>
+            <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full {{ $done ? 'bg-primary-fixed text-primary' : ($current ? 'bg-amber-100 text-amber-900' : 'bg-surface-container-high text-on-surface-variant') }} font-label text-label-sm">{{ $done ? '✓' : $step }}</span>
+            <span class="min-w-0 font-label text-label-sm text-on-surface">{{ $label }}</span>
+          </li>
+        @endforeach
+      </ol>
+    </section>
+  @endif
+
+  <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3 sm:gap-6">
+    <main class="min-w-0 space-y-4 sm:space-y-5 lg:col-span-2">
+      @if ($handover->listing_id && ! $handover->wish_id && auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance')
+        <section class="min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-6 space-y-4 sm:space-y-5" aria-labelledby="finalize-heading">
+          <div class="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 sm:p-4" role="status">
+            <span class="material-symbols-outlined mt-0.5 shrink-0 rounded-full bg-amber-100 p-2 text-amber-800" aria-hidden="true">warning_amber</span>
+            <div class="min-w-0">
+              <h2 id="finalize-heading" class="font-headline text-title-md sm:text-headline-sm text-amber-950">{{ __t('চূড়ান্ত করার আগে নিশ্চিত হোন') }}</h2>
+              <p class="mt-1 font-body text-body-sm text-amber-950/90">{{ __t('এখনো রিজার্ভ করা হয়নি। শুধু চ্যাট শুরু হয়েছে বলে চূড়ান্ত করবেন না—দাতা ও গ্রহীতার সব আলোচনা, পণ্য নেওয়ার সম্মতি এবং প্রয়োজনীয় শর্ত ঠিক হওয়ার পরেই রিজার্ভ করুন।') }}</p>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-outline-variant p-3 sm:p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-label text-label-sm text-on-surface-variant">{{ __t('এই অনুরোধটি চূড়ান্ত করবেন?') }}</p>
+                <h2 class="mt-1 break-words font-headline text-title-lg sm:text-headline-sm text-on-surface">{{ content_t($handover->listing->title ?? 'উপহার') }}</h2>
+              </div>
+              <span class="inline-flex shrink-0 rounded-full bg-amber-100 px-3 py-1 font-label text-label-sm text-amber-900">{{ __t('সিদ্ধান্ত বাকি') }}</span>
+            </div>
+
+            <div class="mt-4 flex min-w-0 items-center gap-3 rounded-xl bg-surface-container-low p-3">
+              <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary font-label text-title-sm" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) $handover->recipient->name, 0, 1)) }}</span>
+              <div class="min-w-0">
+                <p class="break-words font-label text-label-lg text-on-surface">{{ $handover->recipient->name }}</p>
+                <p class="font-body text-body-sm text-on-surface-variant">{{ __t('গ্রহীতা · আপনার উপহারটি নেওয়ার অনুরোধ করেছেন') }}</p>
+              </div>
+            </div>
+
+            @if ($handover->coordination_note)
+              <div class="mt-3 rounded-xl border border-primary/20 bg-primary-fixed/30 p-3 font-body text-body-sm text-on-surface whitespace-pre-line break-words"><strong>{{ __t('অনুরোধ/সমঝোতার নোট') }}:</strong> {{ content_t($handover->coordination_note) }}</div>
+            @endif
+
+            <ol class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3" aria-label="{{ __t('হস্তান্তরের ধাপ') }}">
+              <li class="flex items-center gap-2 rounded-lg bg-primary-fixed/30 p-2.5 sm:block">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary font-label text-label-sm">✓</span>
+                <span><span class="block font-label text-label-sm text-on-surface">{{ __t('অনুরোধ এসেছে') }}</span><span class="block font-body text-[11px] text-on-surface-variant">{{ __t('চ্যাটে কথা বলুন') }}</span></span>
+              </li>
+              <li class="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 sm:block">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-900 font-label text-label-sm">২</span>
+                <span><span class="block font-label text-label-sm text-on-surface">{{ __t('সমঝোতা চূড়ান্ত') }}</span><span class="block font-body text-[11px] text-on-surface-variant">{{ __t('দাতা সিদ্ধান্ত নেবেন') }}</span></span>
+              </li>
+              <li class="flex items-center gap-2 rounded-lg bg-surface-container-low p-2.5 sm:block">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm">৩</span>
+                <span><span class="block font-label text-label-sm text-on-surface">{{ __t('রিজার্ভ ও হস্তান্তর') }}</span><span class="block font-body text-[11px] text-on-surface-variant">{{ __t('এরপর স্থান/সময় সমন্বয়') }}</span></span>
+              </li>
+            </ol>
+          </div>
+
+          <div class="rounded-xl border border-outline-variant p-3 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-headline text-title-sm sm:text-title-md text-on-surface">{{ __t('চূড়ান্ত করার আগে তথ্য মিলিয়ে নিন') }}</h2>
+              <span class="rounded-full bg-blue-50 px-3 py-1 font-label text-label-sm text-blue-900">{{ __t('চ্যাটে যাচাই করুন') }}</span>
+            </div>
+            <dl class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
+              <div class="min-w-0 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 p-3"><dt class="font-body text-xs text-on-surface-variant">{{ __t('পণ্য') }}</dt><dd class="mt-1 break-words font-label text-label-md text-on-surface">{{ content_t($handover->listing->title ?? 'উপহার') }}</dd></div>
+              <div class="min-w-0 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 p-3"><dt class="font-body text-xs text-on-surface-variant">{{ __t('গ্রহীতা') }}</dt><dd class="mt-1 break-words font-label text-label-md text-on-surface">{{ $handover->recipient->name }}</dd></div>
+              <div class="min-w-0 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 p-3"><dt class="font-body text-xs text-on-surface-variant">{{ __t('হস্তান্তরের স্থান') }}</dt><dd class="mt-1 break-words font-label text-label-md {{ $handover->place_type === 'custom_public' || $handover->safe_hub_id ? 'text-on-surface' : 'text-amber-800' }}">{{ $handover->place_type === 'custom_public' ? $handover->custom_place_name : ($handover->safe_hub_id ? place($handover->hub) : __t('এখনো ঠিক হয়নি')) }}</dd></div>
+              <div class="min-w-0 rounded-lg border border-outline-variant/70 bg-surface-container-low/50 p-3"><dt class="font-body text-xs text-on-surface-variant">{{ __t('নির্দিষ্ট সময়') }}</dt><dd class="mt-1 break-words font-label text-label-md {{ $handover->scheduled_at ? 'text-on-surface' : 'text-amber-800' }}">{{ $handover->scheduled_at?->isoFormat('D MMMM YYYY, h:mm A') ?? __t('এখনো ঠিক হয়নি') }}</dd></div>
+            </dl>
+            <p class="mt-3 rounded-lg bg-secondary-container/40 p-3 font-body text-body-sm text-on-surface-variant">{{ __t('স্থান বা সময় পরে সমন্বয় করা গেলেও, রিজার্ভের আগে গ্রহীতার সঙ্গে পণ্য নেওয়ার বিষয়ে সব প্রয়োজনীয় কথা ও শর্ত চূড়ান্ত হয়েছে নিশ্চিত করুন।') }}</p>
+          </div>
+
+          <div class="rounded-xl border border-error/30 bg-error/5 p-3 sm:p-4">
+            <h2 class="font-headline text-title-sm text-error">{{ __t('রিজার্ভ করলে যা হবে') }}</h2>
+            <ul class="mt-2 space-y-2 font-body text-body-sm text-on-surface">
+              <li class="flex items-start gap-2"><span class="material-symbols-outlined mt-0.5 text-primary" aria-hidden="true">check_circle</span><span>{{ __t('পণ্যটি এই গ্রহীতার জন্য রিজার্ভ হবে; এরপর নতুন অনুরোধ বন্ধ হবে।') }}</span></li>
+              <li class="flex items-start gap-2"><span class="material-symbols-outlined mt-0.5 text-primary" aria-hidden="true">notifications_active</span><span>{{ __t('অন্য সক্রিয় অনুরোধগুলো বন্ধ হবে। প্রত্যেক অনুরোধকারী notification এবং নিজের অনুরোধের তালিকায় কারণটি দেখবেন।') }}</span></li>
+            </ul>
+          </div>
+
+          <form method="POST" action="{{ route('gifts.request.accept', $handover) }}" class="rounded-xl border border-primary/30 bg-primary-fixed/20 p-3 sm:p-5" data-finalize-reservation>
+            @csrf
+            <h2 class="font-headline text-title-sm sm:text-title-md text-on-surface">{{ __t('চূড়ান্ত confirmation') }}</h2>
+            <label class="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-primary/20 bg-surface-container-lowest p-3 sm:p-4">
+              <input type="checkbox" name="finalization_ack" value="1" required data-finalization-ack class="mt-1 h-5 w-5 shrink-0 accent-primary">
+              <span class="font-label text-label-md text-on-surface">{{ __t('আমি নিশ্চিত—গ্রহীতার সঙ্গে সব কথা ও শর্ত চূড়ান্ত হয়েছে। এখন এই পণ্যটি তাঁর জন্য রিজার্ভ করতে চাই।') }}</span>
+            </label>
+            @error('finalization_ack')<p class="mt-2 font-body text-body-sm text-error">{{ $message }}</p>@enderror
+            <p class="mt-2 pl-8 font-body text-xs text-on-surface-variant">{{ __t('এই বাক্সে টিক না দিলে রিজার্ভ করার বাটন সক্রিয় হবে না।') }}</p>
+            <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <a href="#chat-box" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-label-md text-on-surface hover:bg-surface-container">{{ __t('এখন নয়—চ্যাট চালিয়ে যাব') }}</a>
+              <button type="submit" data-finalization-submit disabled class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>{{ __t('চূড়ান্ত করুন ও রিজার্ভ করুন') }}</button>
+            </div>
+            <p class="mt-3 text-center font-body text-[11px] text-on-surface-variant">{{ __t('Confirmation-এর আগে পণ্য বা অন্য অনুরোধে কোনো পরিবর্তন হবে না।') }}</p>
+          </form>
+        </section>
+        <script>
+          (() => {
+            const form = document.querySelector('[data-finalize-reservation]');
+            if (!form) return;
+            const checkbox = form.querySelector('[data-finalization-ack]');
+            const button = form.querySelector('[data-finalization-submit]');
+            const sync = () => { button.disabled = !checkbox.checked; };
+            checkbox.addEventListener('change', sync);
+            sync();
+          })();
+        </script>
+      @else
+      @if (in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && in_array($handover->status, ['scheduled', 'at_hub'], true))
+        @php
+          $allowSafeHub = setting_bool('handovers.allow_safe_hub', true);
+          $allowCustomPublicPlace = setting_bool('handovers.allow_custom_public_place', true);
+          $initialPlace = old('place_choice', old('custom_place_name') ? 'custom_public' : ($handover->place_type === 'custom_public' ? 'custom_public' : 'safe_hub'));
+          if (! in_array($initialPlace, ['safe_hub', 'custom_public'], true)) $initialPlace = 'safe_hub';
+        @endphp
+        <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="font-headline text-title-md text-on-surface">{{ __t('কোথায় ও কখন দেখা করবেন?') }}</h2>
+            <p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('প্রস্তাব পাঠালে আপনার সম্মতি ধরা হবে। অপর পক্ষ রাজি হলে পরিকল্পনাটি চূড়ান্ত হবে।') }}</p>
+          </div>
+          <form method="POST" action="{{ route('handovers.schedule', $handover) }}" class="space-y-4" data-handover-schedule data-initial-place="{{ $initialPlace }}">
+            @csrf
+            @if ($allowSafeHub && $allowCustomPublicPlace)
+              <fieldset>
+                <legend class="mb-2 font-label text-label-md text-on-surface">{{ __t('১. স্থান') }}</legend>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label class="flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 {{ $initialPlace === 'safe_hub' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}">
+                    <input type="radio" name="place_choice" value="safe_hub" data-place-choice="safe_hub" @checked($initialPlace === 'safe_hub') class="mt-1 h-4 w-4 accent-primary">
+                    <span><strong class="block font-label text-label-sm text-on-surface">{{ __t('সেফ হাব (প্রস্তাবিত)') }}</strong><small class="font-body text-xs text-on-surface-variant">{{ __t('যাচাইকৃত নিরাপদ স্থান') }}</small></span>
+                  </label>
+                  <label class="flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 {{ $initialPlace === 'custom_public' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}">
+                    <input type="radio" name="place_choice" value="custom_public" data-place-choice="custom_public" @checked($initialPlace === 'custom_public') class="mt-1 h-4 w-4 accent-primary">
+                    <span><strong class="block font-label text-label-sm text-on-surface">{{ __t('পাবলিক স্থান') }}</strong><small class="font-body text-xs text-on-surface-variant">{{ __t('জনসমাগমের পরিচিত জায়গা') }}</small></span>
+                  </label>
+                </div>
+              </fieldset>
+            @endif
+
+            @if ($allowSafeHub)
+              <div @if ($allowCustomPublicPlace) data-place-panel="safe_hub" @endif @if ($allowCustomPublicPlace && $initialPlace !== 'safe_hub') hidden @endif>
+                <label class="block font-label text-label-sm text-on-surface">{{ __t('সেফ হাব বেছে নিন') }}
+                  <select name="safe_hub_id" @if ($allowSafeHub && $allowCustomPublicPlace) data-place-control="safe_hub" @if ($initialPlace === 'safe_hub') required @else disabled @endif @elseif ($handover->place_type !== 'custom_public') required @endif class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
+                    <option value="">{{ __t('একটি সেফ হাব বেছে নিন') }}</option>
+                    @foreach (\App\Models\SafeHub::active()->get() as $hub)
+                      <option value="{{ $hub->id }}" @selected((int) old('safe_hub_id', $handover->place_type === 'safe_hub' ? $handover->safe_hub_id : 0) === (int) $hub->id)>{{ place($hub) }}</option>
+                    @endforeach
+                  </select>
+                </label>
+              </div>
+            @elseif ($handover->place_type === 'safe_hub' && $handover->safe_hub_id)
+              <input type="hidden" name="safe_hub_id" value="{{ $handover->safe_hub_id }}">
+              <p class="rounded-xl bg-surface-container-low p-3 font-body text-body-sm text-on-surface-variant" data-existing-place>{{ __t('বর্তমান সেফ হাব') }}: {{ place($handover->hub) }}</p>
+            @endif
+
+            @if ($allowCustomPublicPlace)
+              <div @if ($allowSafeHub && $allowCustomPublicPlace) data-place-panel="custom_public" @endif @if ($allowSafeHub && $initialPlace !== 'custom_public') hidden @endif>
+                <label class="block font-label text-label-sm text-on-surface">{{ __t('পাবলিক স্থানের নাম') }}
+                  <input name="custom_place_name" @if ($allowSafeHub && $allowCustomPublicPlace) data-place-control="custom_public" @if ($initialPlace === 'custom_public') required @else disabled @endif @elseif (! ($handover->place_type === 'safe_hub' && $handover->safe_hub_id)) required @endif maxlength="180" value="{{ old('custom_place_name', $handover->place_type === 'custom_public' ? $handover->custom_place_name : '') }}" class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5" placeholder="{{ __t('যেমন: পরিচিত মেট্রো স্টেশন বা জনসমাগমের স্থান') }}">
+                </label>
+              </div>
+            @elseif ($handover->place_type === 'custom_public')
+              <p class="rounded-xl bg-surface-container-low p-3 font-body text-body-sm text-on-surface-variant" data-existing-place>{{ __t('বর্তমান পাবলিক স্থান') }}: {{ $handover->custom_place_name }}</p>
+            @endif
+            @error('safe_hub_id')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
+            @error('custom_place_name')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
+
+            <fieldset>
+              <legend class="mb-2 font-label text-label-md text-on-surface">{{ __t('২. সময়') }}</legend>
+              <div class="flex flex-wrap gap-2">
+                @foreach ([[1, 11, __t('আগামীকাল ১১টা')], [1, 17, __t('আগামীকাল বিকেল ৫টা')], [2, 17, __t('পরশু বিকেল ৫টা')]] as [$days, $hour, $text])
+                  <button type="button" data-quick-day="{{ $days }}" data-quick-hour="{{ $hour }}" class="min-h-10 rounded-xl border border-outline-variant px-3 py-2 font-label text-label-sm text-on-surface hover:border-primary hover:bg-primary-fixed/20">{{ $text }}</button>
+                @endforeach
+              </div>
+              <label class="mt-3 block font-label text-label-sm text-on-surface">{{ __t('তারিখ ও সময়') }}
+                <input type="datetime-local" name="scheduled_at" data-scheduled-at @if (! old('date_pending', $handover->date_pending)) required @endif value="{{ old('scheduled_at', $handover->logistics_version > 0 ? $handover->scheduled_at?->format('Y-m-d\TH:i') : '') }}" class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
+              </label>
+              @error('scheduled_at')<p class="mt-1 font-body text-body-sm text-error">{{ $message }}</p>@enderror
+              @if (setting_bool('handovers.allow_date_pending', true))
+                <label class="mt-3 flex cursor-pointer items-start gap-2 font-body text-body-sm text-on-surface"><input type="hidden" name="date_pending" value="0"><input type="checkbox" name="date_pending" value="1" data-date-pending @checked(old('date_pending', $handover->date_pending)) class="mt-0.5 h-4 w-4 accent-primary"><span>{{ __t('সময় পরে ঠিক করব') }}</span></label>
+              @else
+                <input type="hidden" name="date_pending" value="0">
+              @endif
+              @error('date_pending')<p class="mt-1 font-body text-body-sm text-error">{{ $message }}</p>@enderror
+            </fieldset>
+            <p class="rounded-xl bg-primary-fixed/30 p-3 font-body text-body-sm text-on-surface-variant">{{ __t('বাসার ঠিকানা বা ফোন নম্বর দেবেন না। দিনের আলোতে, জনসমাগমে দেখা করুন।') }}</p>
+            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary/90">{{ __t('প্রস্তাব দেখে পাঠান') }}</button>
+          </form>
+        </section>
+      @endif
+      @endif
+
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6 space-y-4" id="chat-box-card">
+        <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary">forum</span> {{ __t('সমন্বয় চ্যাট') }}
+        </h2>
+        {{-- v20 — লাইভ চ্যাট: ৭ সেকেন্ডে নিজে নিজে নতুন বার্তা এসে যায়, পেজ রিফ্রেশ লাগে না --}}
+        <div id="chat-box" class="space-y-3 max-h-80 overflow-y-auto pr-1"
+             data-chat-endpoint="{{ route('handovers.messages.feed', $handover) }}"
+             data-read-url="{{ route('handovers.messages.read', $handover) }}"
+             data-chat-last="{{ $handover->messages->max('id') ?? 0 }}">
+          @forelse ($handover->messages as $message)
+            @include('member.partials.chat-message', ['message' => $message])
+          @empty
+            <p class="font-body text-body-sm text-on-surface-variant" data-chat-empty>{{ __t('এখনো কোনো বার্তা নেই — প্রথম বার্তাটি আপনিই পাঠান।') }}</p>
+          @endforelse
         </div>
+        <div class="flex flex-wrap gap-2" aria-label="{{ __t('দ্রুত বার্তার নমুনা') }}">
+          <button type="button" data-chat-quick="{{ __t('কখন আপনার সুবিধা হবে?') }}" class="min-h-9 rounded-full border border-outline-variant px-3 py-1.5 font-body text-xs text-on-surface-variant hover:bg-surface-container">{{ __t('কখন আপনার সুবিধা হবে?') }}</button>
+          <button type="button" data-chat-quick="{{ __t('কোন সেফ হাব কাছে হয়?') }}" class="min-h-9 rounded-full border border-outline-variant px-3 py-1.5 font-body text-xs text-on-surface-variant hover:bg-surface-container">{{ __t('কোন সেফ হাব কাছে হয়?') }}</button>
+        </div>
+        <form method="POST" action="{{ route('handovers.message', $handover) }}" class="space-y-2"
+              enctype="multipart/form-data" data-chat-form>
+          @csrf
+          <div id="chat-attach-preview" class="hidden items-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-3 py-2">
+            <img id="chat-attach-thumb" src="" alt="" class="h-12 w-12 rounded-lg object-cover border border-outline-variant">
+            <span id="chat-attach-name" class="flex-1 min-w-0 truncate font-body text-body-sm text-on-surface-variant"></span>
+            <button type="button" data-chat-attach-clear class="text-on-surface-variant hover:text-error" aria-label="{{ __t('সংযুক্তি বাদ দিন') }}">
+              <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+          <div class="flex min-w-0 items-center gap-2">
+            <input type="file" name="attachment" accept="image/*" class="hidden" id="chat-attach-input" data-chat-attach>
+            <button type="button" data-chat-attach-open aria-label="{{ __t('ছবি সংযুক্ত করুন') }}"
+                    class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-outline-variant text-on-surface-variant hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[20px]">add_photo_alternate</span>
+            </button>
+            <input name="body" maxlength="1000" placeholder="{{ __t('বার্তা লিখুন… ফোন নম্বর শেয়ার করবেন না') }}"
+                   data-chat-input autocomplete="off"
+                   class="min-w-0 flex-1 rounded-xl border border-outline-variant bg-surface px-3 py-2.5 font-body text-body-md">
+            <button class="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap bg-primary text-on-primary rounded-xl px-3 py-2.5 font-label text-label-sm">
+              <span class="material-symbols-outlined">send</span> {{ __t('পাঠান') }}
+            </button>
+          </div>
+        </form>
+        <p class="font-body text-[12px] text-on-surface-variant inline-flex items-center gap-1" data-chat-status>
+          <span class="material-symbols-outlined text-[14px]">bolt</span> {{ __t('লাইভ — নতুন বার্তা নিজে নিজেই দেখা যাবে') }}
+        </p>
+        <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1">
+          <span class="material-symbols-outlined text-[16px]">lock</span> {{ __t('নিরাপত্তার জন্য ফোন নম্বর বা ঠিকানা চ্যাটে শেয়ার করা নিষিদ্ধ।') }}
+        </p>
+      </section>
+    </main>
+
+    <aside class="min-w-0 space-y-4 sm:space-y-5 lg:sticky" style="top:1rem">
+      <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 space-y-4">
+        <h2 class="font-headline text-title-md text-on-surface">{{ __t('আপনাদের পরিকল্পনা') }}</h2>
         @if ($handover->wish)
           <p class="font-body text-body-sm text-on-surface-variant">{{ __t('উইশলিস্টের চাওয়া') }}: <a href="{{ route('wishes.show', $handover->wish) }}" class="text-primary hover:underline">{{ content_t($handover->wish->title) }}</a></p>
         @endif
         @if ($handover->coordination_note)
           <div class="rounded-xl border border-primary/20 bg-primary-fixed/40 p-3 font-body text-body-sm text-on-surface"><strong>{{ __t('প্রস্তাব/অনুরোধের বার্তা') }}:</strong> {{ content_t($handover->coordination_note) }}</div>
         @endif
-        <dl class="grid sm:grid-cols-2 gap-4 font-body text-body-sm">
+        <dl class="grid grid-cols-1 gap-3 font-body text-body-sm">
+          <div><dt class="text-on-surface-variant">{{ __t('পণ্য') }}</dt><dd class="text-on-surface font-label">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('রেফারেন্স') }}</dt><dd class="text-on-surface font-label tabular-nums">{{ $handover->reference_code }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('হস্তান্তরের স্থান') }}</dt><dd class="text-on-surface">{{ $handover->place_type === 'custom_public' ? $handover->custom_place_name : place($handover->hub, '—') }}</dd>
             @if ($handover->place_type === 'custom_public' && $handover->custom_place_details)<p class="mt-1 text-on-surface-variant">{{ $handover->custom_place_details }}</p>@endif
@@ -28,6 +304,16 @@
           <div><dt class="text-on-surface-variant">{{ __t('দাতা') }}</dt><dd class="text-on-surface">{{ $handover->donor->name }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('গ্রহীতা') }}</dt><dd class="text-on-surface">{{ $handover->recipient->name }}</dd></div>
         </dl>
+        @if (in_array($handover->status, ['scheduled', 'at_hub'], true))
+          <div class="border-t border-outline-variant pt-3">
+            <h3 class="font-label text-label-md text-on-surface">{{ __t('দুই পক্ষের সম্মতি') }}</h3>
+            <div class="mt-2 space-y-2">
+              <p class="flex items-center justify-between gap-3 rounded-xl bg-surface-container-low p-3 font-body text-body-sm"><span>{{ $handover->donor->name }} · {{ __t('দাতা') }}</span><span class="font-label {{ $handover->logisticsConfirmedBy($handover->donor) ? 'text-primary' : 'text-amber-800' }}">{{ $handover->logisticsConfirmedBy($handover->donor) ? __t('সম্মতি দিয়েছেন') : __t('অপেক্ষায়') }}</span></p>
+              <p class="flex items-center justify-between gap-3 rounded-xl bg-surface-container-low p-3 font-body text-body-sm"><span>{{ $handover->recipient->name }} · {{ __t('প্রাপক') }}</span><span class="font-label {{ $handover->logisticsConfirmedBy($handover->recipient) ? 'text-primary' : 'text-amber-800' }}">{{ $handover->logisticsConfirmedBy($handover->recipient) ? __t('সম্মতি দিয়েছেন') : __t('অপেক্ষায়') }}</span></p>
+            </div>
+          </div>
+        @endif
+
         @if ($handover->status === 'cancelled')
           <div class="rounded-xl border border-error/30 bg-error/5 p-4 font-body text-body-sm text-on-surface"><strong>{{ __t('বাতিলের কারণ') }}:</strong> {{ $handover->cancellation_reason }}<p class="mt-1 text-on-surface-variant">{{ __t('বাতিল করেছেন') }}: {{ $handover->cancelledBy?->name ?? '—' }} · {{ $handover->cancelled_at?->isoFormat('D MMM YYYY, h:mm A') }}</p></div>
         @elseif ($handover->status === 'completed')
@@ -44,15 +330,6 @@
                 </button>
               </form>
             @endif
-            @if (! $handover->wish_id && $handover->listing_id && auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance')
-              <form method="POST" action="{{ route('gifts.request.accept', $handover) }}"
-                    onsubmit="return confirm('{{ __t('এই অনুরোধটি চূড়ান্ত করে উপহারটি রিজার্ভ করবেন? অন্য সব সক্রিয় অনুরোধ বন্ধ হবে এবং অনুরোধকারীদের জানানো হবে।') }}')">
-                @csrf
-                <button class="inline-flex items-center gap-2 bg-primary text-on-primary rounded-xl px-5 py-2.5 font-label text-label-lg">
-                  <span class="material-symbols-outlined">task_alt</span> {{ __t('চূড়ান্ত করুন ও রিজার্ভ করুন') }}
-                </button>
-              </form>
-            @endif
             @if (in_array($handover->status, ['scheduled', 'at_hub'], true) && $handover->logistics_version > 0 && in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && ! $handover->logisticsConfirmedBy(auth()->user()))
               <form method="POST" action="{{ route('handovers.logistics.confirm', $handover) }}">
                 @csrf
@@ -60,12 +337,7 @@
               </form>
             @endif
             @if ($handover->logisticsMutuallyConfirmed() && ! $handover->date_pending && $handover->scheduled_at && in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true))
-              @php
-                $transferField = auth()->id() === $handover->donor_id
-                    ? 'donor_transfer_confirmed_at'
-                    : 'recipient_transfer_confirmed_at';
-              @endphp
-              @if (! $handover->{$transferField})
+              @if (!(auth()->id() === $handover->donor_id ? $handover->donor_transfer_confirmed_at : $handover->recipient_transfer_confirmed_at))
                 <form method="POST" action="{{ route('handovers.transfer.confirm', $handover) }}" onsubmit="return confirm('{{ __t('শুধু বাস্তবে হস্তান্তর সম্পন্ন হলে নিশ্চিত করুন।') }}')">
                   @csrf
                   <button class="inline-flex items-center gap-2 border border-primary text-primary rounded-xl px-5 py-2.5 font-label text-label-lg"><span class="material-symbols-outlined">inventory</span>{{ __t('বাস্তবে হস্তান্তর হয়েছে') }}</button>
@@ -77,108 +349,24 @@
             @endif
           </div>
         @endif
-      </section>
 
-      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-4">
-        <h2 class="font-headline text-title-md text-on-surface inline-flex items-center gap-2">
-          <span class="material-symbols-outlined text-primary">forum</span> {{ __t('সমন্বয় চ্যাট') }}
-        </h2>
-        {{-- v20 — লাইভ চ্যাট: ৭ সেকেন্ডে নিজে নিজে নতুন বার্তা এসে যায়, পেজ রিফ্রেশ লাগে না --}}
-        <div id="chat-box" class="space-y-3 max-h-80 overflow-y-auto pr-1"
-             data-chat-endpoint="{{ route('handovers.messages.feed', $handover) }}"
-             data-read-url="{{ route('handovers.messages.read', $handover) }}"
-             data-chat-last="{{ $handover->messages->max('id') ?? 0 }}">
-          @forelse ($handover->messages as $message)
-            @include('member.partials.chat-message', ['message' => $message])
-          @empty
-            <p class="font-body text-body-sm text-on-surface-variant" data-chat-empty>{{ __t('এখনো কোনো বার্তা নেই — প্রথম বার্তাটি আপনিই পাঠান।') }}</p>
-          @endforelse
-        </div>
-        <form method="POST" action="{{ route('handovers.message', $handover) }}" class="space-y-2"
-              enctype="multipart/form-data" data-chat-form>
-          @csrf
-          <div id="chat-attach-preview" class="hidden items-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-3 py-2">
-            <img id="chat-attach-thumb" src="" alt="" class="h-12 w-12 rounded-lg object-cover border border-outline-variant">
-            <span id="chat-attach-name" class="flex-1 min-w-0 truncate font-body text-body-sm text-on-surface-variant"></span>
-            <button type="button" data-chat-attach-clear class="text-on-surface-variant hover:text-error" aria-label="{{ __t('সংযুক্তি বাদ দিন') }}">
-              <span class="material-symbols-outlined text-[18px]">close</span>
-            </button>
-          </div>
-          <div class="flex gap-2">
-            <input type="file" name="attachment" accept="image/*" class="hidden" id="chat-attach-input" data-chat-attach>
-            <button type="button" data-chat-attach-open aria-label="{{ __t('ছবি সংযুক্ত করুন') }}"
-                    class="inline-flex items-center justify-center w-11 shrink-0 rounded-xl border border-outline-variant text-on-surface-variant hover:bg-surface-container">
-              <span class="material-symbols-outlined text-[20px]">add_photo_alternate</span>
-            </button>
-            <input name="body" maxlength="1000" placeholder="{{ __t('বার্তা লিখুন… ফোন নম্বর শেয়ার করবেন না') }}"
-                   data-chat-input autocomplete="off"
-                   class="flex-1 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md">
-            <button class="inline-flex items-center gap-1.5 bg-primary text-on-primary rounded-xl px-4 py-2.5 font-label text-label-lg">
-              <span class="material-symbols-outlined">send</span> {{ __t('পাঠান') }}
-            </button>
-          </div>
-        </form>
-        <p class="font-body text-[12px] text-on-surface-variant inline-flex items-center gap-1" data-chat-status>
-          <span class="material-symbols-outlined text-[14px]">bolt</span> {{ __t('লাইভ — নতুন বার্তা নিজে নিজেই দেখা যাবে') }}
-        </p>
-        <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1">
-          <span class="material-symbols-outlined text-[16px]">lock</span> {{ __t('নিরাপত্তার জন্য ফোন নম্বর বা ঠিকানা চ্যাটে শেয়ার করা নিষিদ্ধ।') }}
-        </p>
       </section>
-    </div>
-
-    <aside class="space-y-5">
-      @if (in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && in_array($handover->status, ['scheduled', 'at_hub'], true))
-      <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-3">
-        <h2 class="font-headline text-title-md text-on-surface">{{ __t('স্থান ও সময়ের প্রস্তাব') }}</h2>
-        <p class="font-body text-body-sm text-on-surface-variant">{{ __t('প্রস্তাব জমা দিলে আপনি সম্মতি দেবেন; অপর পক্ষকেও আলাদাভাবে সম্মতি জানাতে হবে। নতুন প্রস্তাব আগের সম্মতিগুলো বাতিল করবে।') }}</p>
-        <form method="POST" action="{{ route('handovers.schedule', $handover) }}" class="space-y-3">
-          @csrf
-          @php
-            $allowSafeHub = setting_bool('handovers.allow_safe_hub', true);
-            $allowCustomPublicPlace = setting_bool('handovers.allow_custom_public_place', true);
-          @endphp
-          @if ($allowSafeHub && $allowCustomPublicPlace)
-            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সেফ হাব বেছে নিন অথবা আপনার পছন্দের পাবলিক জায়গার নাম লিখুন।') }}</p>
-          @elseif ($allowSafeHub)
-            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('সেফ হাবের তালিকা থেকে একটি বেছে নিন।') }}</p>
-          @elseif ($allowCustomPublicPlace)
-            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('আপনার পছন্দের পাবলিক জায়গার নাম লিখুন।') }}</p>
-          @endif
-          @if ($allowSafeHub)
-            <label class="block font-label text-label-md text-on-surface">{{ __t('সেফ হাব') }}
-              <select name="safe_hub_id" class="mt-1 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
-                <option value="">{{ __t('সেফ হাব ব্যবহার করলে একটি বেছে নিন') }}</option>
-                @foreach (\App\Models\SafeHub::active()->get() as $hub)
-                  @if ($allowSafeHub || ((int) $handover->safe_hub_id === (int) $hub->id && $handover->place_type === 'safe_hub'))
-                    <option value="{{ $hub->id }}" @selected((int) old('safe_hub_id', $handover->place_type === 'safe_hub' ? $handover->safe_hub_id : 0) === (int) $hub->id)>{{ place($hub) }}</option>
-                  @endif
-                @endforeach
-              </select>
-            </label>
-          @elseif ($handover->place_type === 'safe_hub' && $handover->safe_hub_id)
-            <input type="hidden" name="safe_hub_id" value="{{ $handover->safe_hub_id }}">
-            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('বর্তমান সেফ হাব') }}: {{ place($handover->hub) }}</p>
-          @endif
-          @if ($allowCustomPublicPlace)
-            <label class="block font-label text-label-md text-on-surface">{{ __t('পাবলিক স্থানের নাম') }}
-              <input name="custom_place_name" maxlength="180" value="{{ old('custom_place_name', $handover->place_type === 'custom_public' ? $handover->custom_place_name : '') }}" class="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2.5" placeholder="{{ __t('কাস্টম পাবলিক স্থান চাইলে নাম লিখুন') }}">
-            </label>
-          @elseif ($handover->place_type === 'custom_public')
-            <p class="font-body text-body-sm text-on-surface-variant">{{ __t('বর্তমান পাবলিক স্থান') }}: {{ $handover->custom_place_name }}</p>
-          @endif
-          <div class="space-y-2">
-            @if (setting_bool('handovers.allow_date_pending', true))
-              <label class="flex items-center gap-2 font-body text-body-sm text-on-surface"><input type="hidden" name="date_pending" value="0"><input type="checkbox" name="date_pending" value="1" @checked($handover->date_pending)>{{ __t('তারিখ পরে ঠিক করব') }}</label>
-            @else<input type="hidden" name="date_pending" value="0">@endif
-            <label class="block font-label text-label-md text-on-surface">{{ __t('তারিখ ও সময়') }}
-              <input type="datetime-local" name="scheduled_at" value="{{ $handover->logistics_version > 0 ? $handover->scheduled_at?->format('Y-m-d\TH:i') : '' }}" class="mt-1 w-full rounded-xl border border-outline-variant px-3 py-2.5">
-            </label>
+      @if ($handover->listing_id && ! $handover->wish_id && auth()->id() === $handover->donor_id && $handover->status === 'pending_acceptance')
+        <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 space-y-3">
+          <h2 class="font-headline text-title-md text-on-surface">{{ __t('রিজার্ভের আগে') }}</h2>
+          <div class="flex items-start gap-3 rounded-xl bg-surface-container-low p-3">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-fixed text-primary font-label">১</span>
+            <p class="font-body text-body-sm text-on-surface">{{ __t('চ্যাটে পণ্য নেওয়া ও হস্তান্তরের সব প্রয়োজনীয় শর্ত মিলিয়ে নিন।') }}</p>
           </div>
-          <p class="rounded-lg bg-secondary-container/40 p-3 font-body text-xs text-on-surface-variant">{{ __t('ব্যক্তিগত বাসার ঠিকানা দেবেন না। কাস্টম স্থানটি প্রকাশ্য, নিরাপদ মিলনস্থল হতে হবে।') }}</p>
-          <button class="w-full bg-primary text-on-primary rounded-xl py-2.5 font-label text-label-lg hover:bg-primary/90">{{ __t('প্রস্তাব পাঠান ও নিজের সম্মতি দিন') }}</button>
-        </form>
-      </section>
+          <div class="flex items-start gap-3 rounded-xl bg-surface-container-low p-3">
+            <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-fixed text-primary font-label">২</span>
+            <p class="font-body text-body-sm text-on-surface">{{ __t('নিশ্চিত না হলে রিজার্ভ করবেন না—চ্যাট চালিয়ে যান।') }}</p>
+          </div>
+        </section>
+        <section class="rounded-2xl border border-error/30 bg-error/5 p-4 sm:p-5 space-y-3">
+          <h2 class="font-headline text-title-md text-error">{{ __t('এটি চূড়ান্ত পদক্ষেপ') }}</h2>
+          <p class="font-body text-body-sm text-on-surface">{{ __t('রিজার্ভ করলে অন্য সক্রিয় অনুরোধ বন্ধ হবে এবং তাঁদের notification যাবে। পরে নির্বাচিত হস্তান্তর বাতিল হলে পণ্য আবার উপলভ্য হতে পারে, কিন্তু আগের অনুরোধগুলো নিজে থেকে চালু হবে না।') }}</p>
+        </section>
       @endif
 
       @if ($handover->status === 'completed' && auth()->user()->isAdmin())
@@ -198,19 +386,118 @@
         <p class="font-body text-body-sm text-on-surface-variant">{{ $handover->mediator->name ?? 'শীঘ্রই নির্ধারিত হবে' }}</p>
         <p class="font-body text-body-sm text-on-surface-variant">{{ __t('মধ্যস্থতাকারী PIN যাচাই ও হস্তান্তর নিশ্চিত করেন।') }}</p>
       </section>
-    </aside>
 
-    @if (in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && (in_array($handover->status, ['pending_acceptance', 'scheduled', 'at_hub'], true) || $handover->status === 'no_show'))
-      <section class="lg:col-span-2 border-t border-outline-variant pt-3">
-        <details class="text-sm text-on-surface-variant">
-          <summary class="cursor-pointer w-fit">{{ __t('হস্তান্তর বাতিলের বিকল্প') }}</summary>
-          <form method="POST" action="{{ route('handovers.cancel', $handover) }}" class="mt-3 flex flex-wrap items-end gap-2">
+      @if (in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && (in_array($handover->status, ['pending_acceptance', 'scheduled', 'at_hub'], true) || $handover->status === 'no_show'))
+        <details class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
+          <summary class="cursor-pointer font-label text-label-md text-on-surface">{{ __t('হস্তান্তর বাতিলের বিকল্প') }}</summary>
+          <form method="POST" action="{{ route('handovers.cancel', $handover) }}" class="mt-3 flex flex-col gap-3">
             @csrf
-            <label class="block"><span class="block text-xs text-on-surface-variant">{{ __t('বাতিলের কারণ') }}</span><input name="reason" required minlength="5" maxlength="1000" class="rounded-xl border border-outline-variant px-3 py-2" placeholder="{{ __t('সংক্ষেপে কারণ লিখুন') }}"></label>
-            <button class="rounded-xl border border-outline-variant px-4 py-2.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container">{{ $handover->status === 'no_show' ? __t('বাতিল হিসেবে নথিভুক্ত করুন') : __t('হস্তান্তর বাতিল') }}</button>
+            <label class="block"><span class="mb-1 block font-label text-label-sm text-on-surface-variant">{{ __t('বাতিলের কারণ') }}</span><input name="reason" required minlength="5" maxlength="1000" class="min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3" placeholder="{{ __t('সংক্ষেপে কারণ লিখুন') }}"></label>
+            <button class="inline-flex min-h-11 items-center justify-center rounded-xl border border-outline-variant px-4 font-label text-label-sm text-on-surface hover:bg-surface-container">{{ $handover->status === 'no_show' ? __t('বাতিল হিসেবে নথিভুক্ত করুন') : __t('হস্তান্তর বাতিল') }}</button>
           </form>
         </details>
-      </section>
-    @endif
+      @endif
+    </aside>
   </div>
+
+</div>
+
+<dialog id="handover-proposal-dialog" data-later-text="{{ __t('সময় পরে ঠিক হবে') }}" class="w-full max-w-md rounded-2xl border-0 bg-surface-container-lowest p-5 text-on-surface shadow-xl" style="position:fixed; inset:0; margin:auto; width:min(28rem, calc(100vw - 2rem)); max-width:calc(100vw - 2rem);">
+  <h2 class="font-headline text-title-md text-on-surface">{{ __t('প্রস্তাবটি পাঠাবেন?') }}</h2>
+  <p class="mt-2 font-body text-body-sm text-on-surface-variant" data-proposal-review></p>
+  <p class="mt-2 font-body text-body-sm text-on-surface-variant">{{ __t('পরে বদলালে দুজনের সম্মতি আবার লাগবে।') }}</p>
+  <div class="mt-4 flex justify-end gap-2">
+    <button type="button" data-proposal-back class="min-h-11 rounded-xl border border-outline-variant px-4 font-label text-label-sm text-on-surface">{{ __t('ফিরে যান') }}</button>
+    <button type="button" data-proposal-confirm class="min-h-11 rounded-xl bg-primary px-4 font-label text-label-sm text-on-primary">{{ __t('পাঠান ও সম্মতি দিন') }}</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const form = document.querySelector('[data-handover-schedule]');
+  const dialog = document.getElementById('handover-proposal-dialog');
+  if (form) {
+    const choices = [...form.querySelectorAll('[data-place-choice]')];
+    const panels = [...form.querySelectorAll('[data-place-panel]')];
+    const syncPlace = (type) => {
+      choices.forEach((radio) => {
+        radio.checked = radio.value === type;
+        const label = radio.closest('label');
+        if (label) {
+          label.classList.toggle('border-primary', radio.checked);
+          label.classList.toggle('bg-primary-fixed/30', radio.checked);
+          label.classList.toggle('border-outline-variant', !radio.checked);
+          label.classList.toggle('bg-surface', !radio.checked);
+        }
+      });
+      panels.forEach((panel) => {
+        const active = panel.dataset.placePanel === type;
+        panel.hidden = !active;
+        panel.querySelectorAll('[data-place-control]').forEach((control) => {
+          control.disabled = !active;
+          control.required = active;
+        });
+      });
+    };
+    if (choices.length) {
+      const initial = choices.find((radio) => radio.checked)?.value || form.dataset.initialPlace;
+      syncPlace(initial);
+      choices.forEach((radio) => radio.addEventListener('change', () => syncPlace(radio.value)));
+    }
+    const date = form.querySelector('[data-scheduled-at]');
+    const later = form.querySelector('[data-date-pending]');
+    const syncDate = () => {
+      if (!date) return;
+      date.disabled = Boolean(later?.checked);
+      date.required = !later?.checked;
+      if (date.disabled) date.value = '';
+    };
+    if (date) {
+      const localNow = new Date();
+      localNow.setMinutes(localNow.getMinutes() - localNow.getTimezoneOffset());
+      date.min = localNow.toISOString().slice(0, 16);
+    }
+    later?.addEventListener('change', syncDate);
+    syncDate();
+    form.querySelectorAll('[data-quick-day]').forEach((button) => button.addEventListener('click', () => {
+      if (!date) return;
+      const localTime = new Date();
+      localTime.setDate(localTime.getDate() + Number(button.dataset.quickDay));
+      localTime.setHours(Number(button.dataset.quickHour), 0, 0, 0);
+      const localValue = new Date(localTime.getTime() - localTime.getTimezoneOffset() * 60000);
+      date.value = localValue.toISOString().slice(0, 16);
+      if (later) later.checked = false;
+      syncDate();
+      date.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    form.addEventListener('submit', (event) => {
+      if (!dialog || typeof dialog.showModal !== 'function') return;
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const selected = form.querySelector('[data-place-choice]:checked')?.value;
+      const custom = form.querySelector('[name="custom_place_name"]');
+      const hub = form.querySelector('[name="safe_hub_id"]');
+      const placeLabel = selected === 'custom_public' || (custom && !custom.disabled && custom.value.trim())
+        ? (custom?.value.trim() || form.querySelector('[data-existing-place]')?.textContent.trim() || '')
+        : (hub?.selectedOptions?.[0]?.textContent.trim() || form.querySelector('[data-existing-place]')?.textContent.trim() || '');
+      const timeLabel = later?.checked ? dialog.dataset.laterText : (date?.value ? new Date(date.value).toLocaleString(document.documentElement.lang || 'bn-BD', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+      dialog.querySelector('[data-proposal-review]').textContent = [placeLabel, timeLabel].filter(Boolean).join(' · ');
+      dialog.showModal();
+    });
+  }
+  if (dialog && form) {
+    dialog.querySelector('[data-proposal-back]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-proposal-confirm]')?.addEventListener('click', () => {
+      dialog.close();
+      HTMLFormElement.prototype.submit.call(form);
+    });
+  }
+  document.querySelectorAll('[data-chat-quick]').forEach((button) => button.addEventListener('click', () => {
+    const input = button.closest('section')?.querySelector('[data-chat-input]');
+    if (!input) return;
+    input.value = button.dataset.chatQuick;
+    input.focus();
+  }));
+})();
+</script>
 @endsection

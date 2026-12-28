@@ -163,6 +163,9 @@ class GiftRequestController extends Controller
     {
         abort_unless($handover->donor_id === $request->user()->id, 403);
         abort_unless($handover->status === 'pending_acceptance', 403);
+        $request->validate([
+            'finalization_ack' => ['required', 'accepted'],
+        ]);
 
         $closedRequestIds = [];
         \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover, &$closedRequestIds) {

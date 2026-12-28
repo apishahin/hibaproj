@@ -118,7 +118,7 @@ class GiftRequestFlowTest extends TestCase
         [$donor, $asker, $listing] = $this->gifts();
         $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
         $handover = Handover::firstOrFail();
-        $this->actingAs($donor)->post(route('gifts.request.accept', $handover))->assertRedirect();
+        $this->actingAs($donor)->post(route('gifts.request.accept', $handover), ['finalization_ack' => '1'])->assertRedirect();
         Settings::put('features.handovers', false, 'features');
 
         $this->actingAs($donor)->post(route('handovers.schedule', $handover), [
@@ -166,9 +166,10 @@ class GiftRequestFlowTest extends TestCase
         $competing = Handover::where('listing_id', $listing->id)->where('recipient_id', $secondRecipient->id)->firstOrFail();
         $this->actingAs($donor)->get(route('handovers.show', $accepted))->assertOk()
             ->assertSee('চূড়ান্ত করুন ও রিজার্ভ করুন')
-            ->assertSee('অন্য সব সক্রিয় অনুরোধ বন্ধ হবে', false);
+            ->assertSee('name="finalization_ack"', false)
+            ->assertSee('অন্য সক্রিয় অনুরোধগুলো বন্ধ হবে', false);
 
-        $this->actingAs($donor)->post(route('gifts.request.accept', $accepted))->assertRedirect();
+        $this->actingAs($donor)->post(route('gifts.request.accept', $accepted), ['finalization_ack' => '1'])->assertRedirect();
         $this->assertSame('reserved', $listing->fresh()->status);
         $this->assertSame('scheduled', $accepted->fresh()->status);
         $this->assertSame('cancelled', $competing->fresh()->status);
@@ -187,13 +188,29 @@ class GiftRequestFlowTest extends TestCase
         $this->assertSame('cancelled', $competing->fresh()->status);
     }
 
+    public function test_donor_cannot_finalize_without_explicit_confirmation(): void
+    {
+        [$donor, $asker, $listing] = $this->gifts();
+        $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
+        $handover = Handover::firstOrFail();
+
+        $this->actingAs($donor)
+            ->from(route('handovers.show', $handover))
+            ->post(route('gifts.request.accept', $handover))
+            ->assertRedirect(route('handovers.show', $handover))
+            ->assertSessionHasErrors('finalization_ack');
+
+        $this->assertSame('approved', $listing->fresh()->status);
+        $this->assertSame('pending_acceptance', $handover->fresh()->status);
+    }
+
     public function test_donor_finalization_reserves_gift_and_notifies_selected_requester(): void
     {
         [$donor, $asker, $listing] = $this->gifts();
         $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE);
         $handover = Handover::firstOrFail();
 
-        $this->actingAs($donor)->post(route('gifts.request.accept', $handover))->assertRedirect();
+        $this->actingAs($donor)->post(route('gifts.request.accept', $handover), ['finalization_ack' => '1'])->assertRedirect();
 
         $this->assertSame('scheduled', $handover->fresh()->status);
         $this->assertNull($handover->fresh()->scheduled_at);
