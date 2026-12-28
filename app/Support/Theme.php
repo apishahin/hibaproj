@@ -11,12 +11,12 @@ class Theme
 {
     /** ব্যবহারযোগ্য প্রিসেট — নাম, প্রাইমারি, সেকেন্ডারি, পটভূমি */
     public const PRESETS = [
-        'hiba' => ['label' => 'হীবা (সবুজ)', 'primary' => '#005846', 'secondary' => '#904d00', 'surface' => '#f9f9ff'],
-        'sea' => ['label' => 'সমুদ্র (নীল)', 'primary' => '#0b4f8a', 'secondary' => '#0d7d76', 'surface' => '#f6f9ff'],
-        'sunrise' => ['label' => 'ভোর (কমলা)', 'primary' => '#8a3d00', 'secondary' => '#0b6b53', 'surface' => '#fffaf5'],
-        'royal' => ['label' => 'রাজকীয় (বেগুনি)', 'primary' => '#4b2a86', 'secondary' => '#8a5a00', 'surface' => '#faf8ff'],
-        'rose' => ['label' => 'গোলাপ (লাল)', 'primary' => '#9d002c', 'secondary' => '#005846', 'surface' => '#fff8f9'],
-        'mono' => ['label' => 'সাদাকালো', 'primary' => '#1f2937', 'secondary' => '#4b5563', 'surface' => '#f8fafc'],
+        'hiba' => ['label' => 'সহমর্মিতা — হীবা', 'meaning' => 'দান, আস্থা ও নিরাপদ ভাগাভাগি', 'primary' => '#005846', 'primary_hover' => '#0f836a', 'on_primary' => '#ffffff', 'secondary' => '#8a4b08', 'surface' => '#f7faf8'],
+        'sea' => ['label' => 'আস্থা — নিরাপদ ভাগাভাগি', 'meaning' => 'বিশ্বাসযোগ্যতা ও স্বচ্ছতার অনুভব', 'primary' => '#145a52', 'primary_hover' => '#0f766e', 'on_primary' => '#ffffff', 'secondary' => '#b45309', 'surface' => '#f5faf9'],
+        'sunrise' => ['label' => 'নতুন আশা — নতুন শুরু', 'meaning' => 'আশাবাদী নীলের সঙ্গে সহায়তার teal', 'primary' => '#1e40af', 'primary_hover' => '#1d4ed8', 'on_primary' => '#ffffff', 'secondary' => '#0f766e', 'surface' => '#f6f9ff'],
+        'royal' => ['label' => 'মর্যাদা — সবার জন্য', 'meaning' => 'অন্তর্ভুক্তি, সম্মান ও সমান সুযোগ', 'primary' => '#5b3a8c', 'primary_hover' => '#6d4aa1', 'on_primary' => '#ffffff', 'secondary' => '#8a5a00', 'surface' => '#faf8ff'],
+        'rose' => ['label' => 'মমতা — যত্নের বন্ধন', 'meaning' => 'মানবিক উষ্ণতা ও পারস্পরিক যত্ন', 'primary' => '#9f1239', 'primary_hover' => '#be123c', 'on_primary' => '#ffffff', 'secondary' => '#047857', 'surface' => '#fff8fa'],
+        'mono' => ['label' => 'সহজতা — নিরপেক্ষ', 'meaning' => 'শান্ত, পরিষ্কার ও সহজপাঠ্য', 'primary' => '#263445', 'primary_hover' => '#334155', 'on_primary' => '#ffffff', 'secondary' => '#51616e', 'surface' => '#f8fafc'],
     ];
 
     /** অ্যাডমিন সেটিংসের সম্পাদনযোগ্য ফিল্ড */
@@ -159,7 +159,8 @@ class Theme
 
         return $p ? [
             'theme.primary' => $p['primary'],
-            'theme.primary_hover' => $p['primary'],
+            'theme.on_primary' => $p['on_primary'] ?? '#ffffff',
+            'theme.primary_hover' => $p['primary_hover'] ?? $p['primary'],
             'theme.secondary' => $p['secondary'],
             'theme.surface' => $p['surface'],
         ] : null;

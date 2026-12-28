@@ -12,7 +12,7 @@
       @endforeach
     </div>
 
-    <form method="POST" action="{{ url('/admin/settings/' . $group) }}" enctype="multipart/form-data"
+    <form method="POST" action="{{ url('/admin/settings/' . $group) }}" enctype="multipart/form-data" data-theme-preview-form
           class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">
       @csrf
       @method('PUT')
@@ -75,6 +75,35 @@
         <div class="rounded-xl border border-error/30 bg-error/5 p-4 font-body text-body-sm text-on-surface" role="alert">
           {{ __t('নিরাপত্তার জন্য লাইভ সাইটে ডেমো OTP বাধ্যতামূলকভাবে বন্ধ। কোড শুধু কনফিগার করা SMS/ইমেইল চ্যানেলে যাবে; স্ক্রিন বা API-তে প্রকাশ হবে না।') }}
         </div>
+      @endif
+
+      @if ($group === 'theme')
+
+      <section data-theme-preview aria-live="polite" class="md:col-span-2 rounded-2xl border border-outline-variant p-4 sm:p-5" style="--preview-primary:#005846;--preview-on-primary:#ffffff;--preview-primary-hover:#0f836a;--preview-secondary:#8a4b08;--preview-surface:#f7faf8;background:var(--preview-surface)">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-headline text-title-md text-on-surface">{{ __t('লাইভ রঙের প্রিভিউ') }}</h3>
+            <p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('রঙ বদলালে এখানে সঙ্গে সঙ্গে নমুনা দেখাবে; সংরক্ষণ না করা পর্যন্ত সাইটে পরিবর্তন হবে না।') }}</p>
+          </div>
+          <span class="rounded-full px-3 py-1 font-label text-label-sm" data-preview-secondary style="background:var(--preview-secondary);color:#fff">{{ __t('সহযোগিতার রং') }}</span>
+        </div>
+        <article class="mt-4 rounded-xl border border-outline-variant bg-white p-4 sm:p-5">
+          <div class="flex items-start gap-3">
+            <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-label text-label-lg" data-preview-primary style="background:var(--preview-primary);color:var(--preview-on-primary)">হী</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-label text-label-sm text-on-surface-variant">{{ __t('একটি পণ্য ভাগাভাগি') }}</p>
+              <h4 class="mt-1 font-headline text-title-md text-on-surface">{{ __t('আপনার অপ্রয়োজনীয় জিনিস, কারও নতুন শুরু') }}</h4>
+              <p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('উপহারটি বিনামূল্যে দিন, যত্নের সঙ্গে গ্রহণ করুন।') }}</p>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <button type="button" data-preview-button class="rounded-xl px-4 py-2 font-label text-label-md" style="background:var(--preview-primary);color:var(--preview-on-primary)">{{ __t('উপহার দেখুন') }}</button>
+            <button type="button" data-preview-hover class="rounded-xl px-4 py-2 font-label text-label-md" style="background:var(--preview-primary-hover);color:var(--preview-on-primary)">{{ __t('হোভার অবস্থা') }}</button>
+            <button type="button" class="rounded-xl border border-outline-variant bg-white px-4 py-2 font-label text-label-md text-on-surface">{{ __t('বিস্তারিত') }}</button>
+            <span class="ml-auto font-mono text-[11px] text-on-surface-variant" data-preview-values></span>
+          </div>
+        </article>
+      </section>
       @endif
 
       @if ($group === 'notify')
@@ -161,6 +190,17 @@
             </div>
             <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
           </div>
+        @elseif ($group === 'theme' && in_array($key, ['theme.primary', 'theme.on_primary', 'theme.primary_hover', 'theme.secondary', 'theme.surface'], true))
+          <div class="space-y-1">
+            <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ __t($meta['label']) }}</label>
+            <div class="flex items-center gap-2">
+              <input id="{{ $field }}" name="{{ $field }}" type="text" value="{{ $values[$key] }}" data-theme-color-value="{{ $field }}"
+                     class="flex-1 rounded-xl border border-outline-variant bg-surface px-4 py-2.5 font-mono text-[13px]">
+              <input type="color" value="{{ preg_match('/^#(?:[0-9a-fA-F]{3}){1,2}$/', (string) $values[$key]) ? $values[$key] : $meta['default'] }}"
+                     data-theme-color-picker="{{ $field }}" aria-label="{{ __t('রঙ বাছুন') }}" class="w-12 h-11 rounded-lg border border-outline-variant bg-surface p-1">
+            </div>
+            <code class="block font-mono text-[11px] text-on-surface-variant">{{ $key }}</code>
+          </div>
         @else
           <div class="space-y-1">
             <label for="{{ $field }}" class="block font-label text-label-md text-on-surface">{{ __t($meta['label']) }}</label>
@@ -223,4 +263,49 @@
       </p>
     </form>
   </div>
+
+@if ($group === 'theme')
+@push('scripts')
+<script>
+(() => {
+  const form = document.querySelector('[data-theme-preview-form]');
+  if (!form) return;
+  const preview = form.querySelector('[data-theme-preview]');
+  const validHex = (value) => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
+  const normalize = (value) => value.length === 4 ? '#' + [...value.slice(1)].map((c) => c + c).join('') : value;
+  const keys = ['theme_primary', 'theme_on_primary', 'theme_primary_hover', 'theme_secondary', 'theme_surface'];
+  const refresh = (key, source) => {
+    const text = form.querySelector(`[data-theme-color-value="${key}"]`);
+    const picker = form.querySelector(`[data-theme-color-picker="${key}"]`);
+    if (!text || !picker) return;
+    if (source === picker) text.value = picker.value;
+    const value = text.value.trim();
+    text.setAttribute('aria-invalid', String(value !== '' && !validHex(value)));
+    if (!validHex(value)) return;
+    const color = normalize(value);
+    picker.value = color;
+    const property = {theme_primary:'--preview-primary',theme_on_primary:'--preview-on-primary',theme_primary_hover:'--preview-primary-hover',theme_secondary:'--preview-secondary',theme_surface:'--preview-surface'}[key];
+    preview.style.setProperty(property, color);
+    if (key === 'theme_surface') preview.style.backgroundColor = color;
+    if (key === 'theme_primary') preview.querySelectorAll('[data-preview-primary], [data-preview-button]').forEach((el) => el.style.backgroundColor = color);
+    if (key === 'theme_primary_hover') preview.querySelector('[data-preview-hover]').style.backgroundColor = color;
+    if (key === 'theme_on_primary') preview.querySelectorAll('[data-preview-primary], [data-preview-button]').forEach((el) => el.style.color = color);
+    if (key === 'theme_secondary') preview.querySelector('[data-preview-secondary]').style.backgroundColor = color;
+    const labels = {theme_primary:'প্রধান',theme_on_primary:'লেখা',theme_primary_hover:'হোভার',theme_secondary:'সহায়ক',theme_surface:'পটভূমি'};
+    preview.querySelector('[data-preview-values]').textContent = keys.map((item) => { const field = form.querySelector('[data-theme-color-value="' + item + '"]'); return field ? labels[item] + ' ' + field.value : ''; }).filter(Boolean).join(' · ');
+  };
+  keys.forEach((key) => {
+    const text = form.querySelector(`[data-theme-color-value="${key}"]`);
+    const picker = form.querySelector(`[data-theme-color-picker="${key}"]`);
+    if (!text || !picker) return;
+    text.addEventListener('input', () => refresh(key, text));
+    picker.addEventListener('input', () => refresh(key, picker));
+    picker.addEventListener('change', () => refresh(key, picker));
+    refresh(key, text);
+  });
+})();
+</script>
+@endpush
+@endif
+
 @endsection
