@@ -139,6 +139,79 @@ class HandoverTest extends TestCase
         $this->assertTrue($handover->fresh()->date_pending);
     }
 
+    public function test_handover_detail_uses_admin_flags_for_place_date_and_chat_controls(): void
+    {
+        [$donor, , $handover] = $this->makeHandover();
+        \App\Support\Settings::fake([
+            'handovers.allow_safe_hub' => false,
+            'handovers.allow_custom_public_place' => true,
+            'handovers.allow_date_pending' => false,
+            'features.chat' => false,
+        ]);
+
+        try {
+            $this->actingAs($donor)->get(route('handovers.show', $handover))->assertOk()
+                ->assertDontSee('data-place-choice="safe_hub"', false)
+                ->assertSee('name="custom_place_name"', false)
+                ->assertDontSee('name="date_pending" value="1"', false)
+                ->assertSee('name="date_pending" value="0"', false)
+                ->assertDontSee('data-chat-form', false)
+                ->assertSee('সমন্বয় চ্যাট এখন বন্ধ');
+
+            $this->actingAs($donor)->post(route('handovers.message', $handover), ['body' => 'এটি পাঠানো উচিত নয়'])
+                ->assertStatus(423);
+            $this->actingAs($donor)->get(route('handovers.messages.feed', $handover))
+                ->assertStatus(423);
+        } finally {
+            \App\Support\Settings::resetFake();
+        }
+    }
+
+    public function test_handover_page_explains_when_admin_disables_both_new_place_methods(): void
+    {
+        [$donor, , $handover] = $this->makeHandover();
+        $handover->update(['place_type' => 'safe_hub', 'safe_hub_id' => null, 'custom_place_name' => null]);
+        \App\Support\Settings::fake([
+            'handovers.allow_safe_hub' => false,
+            'handovers.allow_custom_public_place' => false,
+        ]);
+
+        try {
+            $this->actingAs($donor)->get(route('handovers.show', $handover))->assertOk()
+                ->assertSee('দুটিই বন্ধ রেখেছেন')
+                ->assertDontSee('data-handover-schedule data-initial-place=', false);
+        } finally {
+            \App\Support\Settings::resetFake();
+        }
+    }
+
+    public function test_handover_detail_shows_product_summary_photo_and_fallback(): void
+    {
+        [$donor, , $handover] = $this->makeHandover();
+        $listing = $handover->listing;
+        $listing->update([
+            'title' => 'মানি প্ল্যান্ট চারা',
+            'photos' => ['listings/handover-original.jpg'],
+            'thumb_path' => 'listings/handover-thumb.jpg',
+        ]);
+        $listing = $listing->fresh();
+        $photoUrl = $listing->thumbUrl();
+
+        $html = $this->actingAs($donor)->get(route('handovers.show', $handover))
+            ->assertOk()->getContent();
+        $this->assertStringContainsString('data-handover-product-card', $html);
+        $this->assertStringContainsString('data-handover-product-image', $html);
+        $this->assertStringContainsString('src="'.$photoUrl.'"', $html);
+        $this->assertStringContainsString('মানি প্ল্যান্ট চারা', $html);
+        $this->assertStringContainsString(route('listings.show', $listing), $html);
+
+        $listing->update(['photos' => [], 'thumb_path' => null]);
+        $htmlWithoutPhoto = $this->actingAs($donor)->get(route('handovers.show', $handover))
+            ->assertOk()->getContent();
+        $this->assertStringContainsString('data-handover-product-placeholder', $htmlWithoutPhoto);
+        $this->assertStringNotContainsString('data-handover-product-image', $htmlWithoutPhoto);
+    }
+
     public function test_handover_page_hides_redundant_place_fields_and_moves_cancellation_to_bottom(): void
     {
         [$donor, , $handover] = $this->makeHandover();

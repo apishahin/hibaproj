@@ -343,6 +343,7 @@ class HandoverController extends Controller
      */
     public function message(Request $request, Handover $handover)
     {
+        abort_if(! setting_bool('features.chat', true), 423, __t('সমন্বয় চ্যাট এখন বন্ধ।'));
         abort_unless($handover->forUser($request->user()), 403);
 
         // v21 — ছবি সংযুক্তিও পাঠানো যাবে (লেখা ছাড়াও)
@@ -419,6 +420,7 @@ class HandoverController extends Controller
      */
     public function messages(Handover $handover)
     {
+        abort_if(! setting_bool('features.chat', true), 423, __t('সমন্বয় চ্যাট এখন বন্ধ।'));
         $user = request()->user();
         abort_unless($handover->forUser($user), 403);
 
