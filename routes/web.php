@@ -190,10 +190,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/handovers/{handover}', [HandoverController::class, 'show'])->name('handovers.show');
     Route::post('/handovers/{handover}/accept', [HandoverController::class, 'accept'])->name('handovers.accept');
     Route::post('/handovers/{handover}/schedule', [HandoverController::class, 'schedule'])->name('handovers.schedule');
+    Route::post('/handovers/{handover}/request-method', [HandoverController::class, 'selectRequestedMethod'])->name('handovers.request-method.select');
     Route::post('/handovers/{handover}/logistics/confirm', [HandoverController::class, 'confirmLogistics'])->name('handovers.logistics.confirm');
     Route::post('/handovers/{handover}/transfer/confirm', [HandoverController::class, 'confirmTransfer'])->name('handovers.transfer.confirm');
     Route::post('/handovers/{handover}/cancel', [HandoverController::class, 'cancel'])->name('handovers.cancel');
     Route::post('/handovers/{handover}/messages', [HandoverController::class, 'message'])->name('handovers.message');
+    Route::post('/handovers/{handover}/typing', [HandoverController::class, 'typing'])->name('handovers.typing');
     Route::get('/handovers/{handover}/messages', [HandoverController::class, 'messages'])->name('handovers.messages.feed');
     Route::get('/handovers/{handover}/pin', [HandoverController::class, 'pinForm'])->name('handovers.pin');
     Route::post('/handovers/{handover}/pin', [HandoverController::class, 'verifyPin'])->name('handovers.pin.verify');

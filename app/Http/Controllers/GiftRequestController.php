@@ -61,6 +61,12 @@ class GiftRequestController extends Controller
             return $fail(__t('আপনি ইতিমধ্যেই এই উপহারের জন্য অনুরোধ পাঠিয়েছেন।'));
         }
 
+        $requestedMethods = array_values(array_unique($data['handover_methods'] ?? []));
+        $enabledMethodKeys = array_keys(Listing::enabledHandoverOptions());
+        if (array_diff($requestedMethods, $enabledMethodKeys) !== []) {
+            return $fail(__t('অ্যাডমিন বন্ধ রেখেছেন—এমন হস্তান্তর পদ্ধতি নির্বাচন করা যাবে না।'));
+        }
+
         // ন্যায্য অংশগ্রহণ: ন্যূনতম উপহার-অবদান অ্যাডমিন চালু/বন্ধ ও সীমা নির্ধারণ করেন।
         if (setting_bool('requests.require_published_gift', true)) {
             $requiredGifts = max(1, min(20, (int) setting('requests.min_approved_gifts', 1)));
@@ -83,9 +89,13 @@ class GiftRequestController extends Controller
         }
 
         // বাতিল/অনুপস্থিত হস্তান্তরের audit record অক্ষত রাখতে নতুন অনুরোধে নতুন row তৈরি করি।
-        // হস্তান্তরের উপায় ও সময় — অনুরোধের নোটেই লিখে রাখি, দাতা হস্তান্তর পাতায় দেখেন
-        $note = trim($data['note'] ?? '');
-        if (! empty($data['handover_methods'])) {
+        // পদ্ধতি structured ভাবে রাখি; অনুরোধের chat message-এ একই তালিকা আবার লিখি না।
+        $messageBody = trim($data['note'] ?? '');
+        if ($messageBody === '' && $requestedMethods !== []) {
+            $messageBody = __t('আমি এই উপহারটি অনুরোধ করছি।');
+        }
+        $note = $messageBody;
+        if ($requestedMethods !== []) {
             $labels = [
                 'safe_hub' => __t('সেফ হাব'),
                 'public_landmark' => __t('পাবলিক ল্যান্ডমার্ক'),
@@ -93,11 +103,13 @@ class GiftRequestController extends Controller
                 'self_drop' => __t('দাতা নিজে পৌঁছে দেবেন'),
                 'pickup' => __t('গ্রহীতা নিজে এসে নেবেন'),
             ];
-            $picked = array_filter(array_map(fn ($k) => $labels[$k] ?? null, $data['handover_methods']));
+            $picked = array_filter(array_map(fn ($k) => $labels[$k] ?? null, $requestedMethods));
             $note .= ($note !== '' ? "\n\n" : '') . 'পছন্দের উপায়: ' . implode(', ', $picked);
         }
         if (! empty($data['preferred_at'])) {
-            $note .= ($note !== '' ? "\n\n" : '') . 'গ্রহণের সময়: ' . \Illuminate\Support\Carbon::parse($data['preferred_at'])->isoFormat('D MMMM YYYY, h:mm A');
+            $timeLine = 'গ্রহণের সময়: ' . \Illuminate\Support\Carbon::parse($data['preferred_at'])->isoFormat('D MMMM YYYY, h:mm A');
+            $note .= ($note !== '' ? "\n\n" : '') . $timeLine;
+            $messageBody .= ($messageBody !== '' ? "\n\n" : '') . $timeLine;
         }
 
         $attrs = [
@@ -106,12 +118,14 @@ class GiftRequestController extends Controller
             'recipient_id' => $user->id,
             'safe_hub_id' => $data['safe_hub_id'] ?? $listing->preferred_hub_id,
             'coordination_note' => $note !== '' ? $note : null,
+            'requested_handover_methods' => $requestedMethods !== [] ? $requestedMethods : null,
+            'donor_selected_handover_method' => null,
             'status' => 'pending_acceptance',
             'scheduled_at' => null, // উপহারদাতা সম্মতি দিলে সময় ঠিক হবে
         ];
 
         // একই লিস্টিং লক করে অনুরোধ তৈরি করি, যাতে চূড়ান্ত সম্মতির সঙ্গে race না হয়।
-        $handover = \Illuminate\Support\Facades\DB::transaction(function () use ($listing, $user, $attrs, $note) {
+        $handover = \Illuminate\Support\Facades\DB::transaction(function () use ($listing, $user, $attrs, $messageBody) {
             $lockedListing = Listing::whereKey($listing->id)->lockForUpdate()->firstOrFail();
             abort_unless($lockedListing->status === 'approved', 409, __t('এই উপহারটি এখন আর অনুরোধের জন্য খোলা নেই।'));
             abort_if(Handover::where('listing_id', $lockedListing->id)
@@ -120,11 +134,11 @@ class GiftRequestController extends Controller
                 __t('আপনি ইতিমধ্যেই এই উপহারের জন্য অনুরোধ পাঠিয়েছেন।'));
 
             $handover = Handover::create($attrs);
-            if ($note !== '') {
+            if ($messageBody !== '') {
                 HandoverMessage::create([
                     'handover_id' => $handover->id,
                     'sender_id' => $user->id,
-                    'body' => $note,
+                    'body' => $messageBody,
                 ]);
             }
             return $handover;
@@ -178,14 +192,23 @@ class GiftRequestController extends Controller
             abort_unless($locked->status === 'pending_acceptance', 409);
             abort_unless($listing->status === 'approved', 409, __t('এই উপহারটি ইতিমধ্যে অন্য অনুরোধকারীর জন্য reserve হয়েছে বা আর খোলা নেই।'));
 
-            $locked->update([
+            // Reserve is the donor's final decision after the parties settle logistics in chat.
+            // Issue a fresh recipient PIN now; the recipient's one-tap receipt confirmation completes the handover.
+            [$pin, $pinDisplay] = Handover::makePin();
+            $locked->setPin($pin, $pinDisplay);
+            $locked->forceFill([
                 'status' => 'scheduled',
                 'scheduled_at' => null,
-                'date_pending' => setting_bool('handovers.allow_date_pending', true),
+                'date_pending' => false,
                 'logistics_version' => 0,
+                'handover_method' => $locked->donor_selected_handover_method === 'courier' ? 'courier' : 'in_person',
                 'donor_logistics_confirmed_version' => null,
                 'recipient_logistics_confirmed_version' => null,
-            ]);
+                'donor_transfer_confirmed_at' => null,
+                'recipient_transfer_confirmed_at' => null,
+                'verified_at' => null,
+                'pin_attempts' => 0,
+            ])->save();
             $listing->update(['status' => 'reserved']);
 
             $reason = __t('দাতা অন্য একজন অনুরোধকারীকে বেছে নিয়ে পণ্যটি reserve করেছেন। আপনার অনুরোধটি বন্ধ করা হয়েছে।');
@@ -218,7 +241,7 @@ class GiftRequestController extends Controller
             $handover->recipient,
             new \App\Notifications\HibaNotice(
                 __t('আপনার অনুরোধ চূড়ান্ত হয়েছে'),
-                __t('দাতা আপনার অনুরোধটি বেছে নিয়ে উপহারটি আপনার জন্য reserve করেছেন। রেফারেন্স ').$handover->reference_code.__t(' — এখন স্থান ও সময় সমন্বয় করুন।'),
+                __t('দাতা উপহারটি আপনার জন্য reserve করেছেন। এই হস্তান্তর পাতায় PIN দেখুন; পণ্য হাতে পাওয়ার পর “আমি পণ্য পেয়েছি” নিশ্চিত করুন। রেফারেন্স ').$handover->reference_code,
                 'handshake',
                 route('handovers.show', $handover),
                 \App\Services\Notify\Notifier::TYPE_REQUEST,
@@ -243,7 +266,16 @@ class GiftRequestController extends Controller
             }
         }
 
-        return back()->with('status', __t('অনুরোধটি চূড়ান্ত হয়েছে। উপহারটি reserve করা হয়েছে এবং অন্য অনুরোধকারীদের জানানো হয়েছে।'));
+        $message = __t('অনুরোধটি চূড়ান্ত হয়েছে। উপহারটি reserve করা হয়েছে এবং অন্য অনুরোধকারীদের জানানো হয়েছে।');
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => $message,
+                'workflow_state' => $handover->workflowStateToken(),
+            ]);
+        }
+
+        return back()->with('status', $message);
     }
 
     /** Backward-compatible route; all cancellation policy lives in one endpoint. */

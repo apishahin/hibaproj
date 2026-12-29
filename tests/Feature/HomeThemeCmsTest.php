@@ -127,7 +127,7 @@ class HomeThemeCmsTest extends TestCase
             ->assertSee('হোমপেজ লেআউট')->assertSee('মার্কেটপ্লেস');
 
         $this->actingAs($admin)->get('/admin/branding-and-appearance')->assertOk()
-            ->assertSee('প্রিসেট')->assertSee('সমুদ্র');
+            ->assertSee('প্রিসেট')->assertSee('আস্থা');
 
         $this->actingAs($admin)->get('/admin/settings/theme')->assertOk()
             ->assertSee('theme.primary', false);

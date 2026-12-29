@@ -195,6 +195,7 @@ class GeoLanguageTest extends TestCase
 
         $this->actingAs($admin)->post('/admin/settings/language', [
             'lang_default' => 'bn',
+            'lang_timezone' => 'Asia/Dhaka',
             'lang_available' => 'bn,en',
             'lang_switcher_public' => '1',
             'lang_auto_from_browser' => '1',

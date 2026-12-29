@@ -40,6 +40,7 @@ class Handover extends Model
         'completed_at' => 'datetime',
         'pin_expires_at' => 'datetime',
         'date_pending' => 'boolean',
+        'requested_handover_methods' => 'array',
         'donor_transfer_confirmed_at' => 'datetime',
         'recipient_transfer_confirmed_at' => 'datetime',
         'cancelled_at' => 'datetime',
@@ -241,8 +242,82 @@ class Handover extends Model
         return $this->hasMany(HandoverMessage::class);
     }
 
+    /** Requester-selected, Admin-enabled methods; also reads legacy note-only requests. */
+    public function requestedHandoverMethods(): array
+    {
+        $stored = $this->requested_handover_methods;
+        if (is_array($stored) && $stored !== []) {
+            return array_values(array_unique(array_intersect(
+                ['safe_hub', 'public_landmark', 'courier', 'self_drop', 'pickup'],
+                $stored,
+            )));
+        }
+
+        if (! preg_match('/(?:পছন্দের উপায়|preferred method):\s*([^\r\n]+)/iu', (string) $this->coordination_note, $match)) {
+            return [];
+        }
+        $line = mb_strtolower($match[1]);
+        $labels = [
+            'safe_hub' => ['সেফ হাব', 'নিরাপদ হাব', 'safe hub', 'safe hubs'],
+            'public_landmark' => ['পাবলিক ল্যান্ডমার্ক', 'public landmark'],
+            'courier' => ['কুরিয়ার', 'courier'],
+            'self_drop' => ['দাতা নিজে পৌঁছে দেবেন', 'দাতা পৌঁছে দেবেন', 'নিজে পৌঁছে দেব', 'i will deliver'],
+            'pickup' => ['গ্রহীতা নিজে এসে নেবেন', 'নিজে এসে নেব', 'receiver pickup'],
+        ];
+        $methods = [];
+        foreach ($labels as $method => $variants) {
+            foreach ($variants as $label) {
+                if (str_contains($line, mb_strtolower($label))) {
+                    $methods[] = $method;
+                    break;
+                }
+            }
+        }
+
+        return $methods;
+    }
+
+    public function workflowStateToken(): string
+    {
+        return hash('sha256', implode('|', [
+            (string) $this->status,
+            (string) $this->logistics_version,
+            (string) ($this->donor_selected_handover_method ?? ''),
+            (string) ($this->handover_method ?? ''),
+            (string) ($this->place_type ?? ''),
+            (string) ($this->safe_hub_id ?? ''),
+            (string) ($this->custom_place_name ?? ''),
+            (string) ($this->courier_name ?? ''),
+            (string) ($this->scheduled_at?->format('Y-m-d H:i:s') ?? ''),
+            $this->date_pending ? '1' : '0',
+            (string) ($this->donor_logistics_confirmed_version ?? ''),
+            (string) ($this->recipient_logistics_confirmed_version ?? ''),
+            $this->donor_transfer_confirmed_at ? '1' : '0',
+            $this->recipient_transfer_confirmed_at ? '1' : '0',
+            $this->verified_at ? '1' : '0',
+        ]));
+    }
+
+    /** New gift-reservation flow: chat is final, and the recipient receipt button is the last action. */
+    public function awaitingRecipientReceipt(): bool
+    {
+        if (! $this->listing_id || $this->status !== 'scheduled'
+            || (int) $this->logistics_version !== 0 || $this->scheduled_at || $this->date_pending) {
+            return false;
+        }
+
+        $listing = $this->relationLoaded('listing')
+            ? $this->getRelation('listing')
+            : $this->listing()->first();
+
+        return $listing?->status === 'reserved';
+    }
+
     public function statusLabel(): string
     {
+        if ($this->awaitingRecipientReceipt()) {
+            return __t('রিজার্ভ হয়েছে—গ্রহীতার নিশ্চিতকরণের অপেক্ষায়');
+        }
         if ($this->status === 'scheduled' && (int) $this->logistics_version === 0 && $this->scheduled_at) {
             return __t('পুরনো সময়—আবার নিশ্চিত করুন');
         }

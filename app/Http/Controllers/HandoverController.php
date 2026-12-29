@@ -69,13 +69,19 @@ class HandoverController extends Controller
             Notifier::TYPE_HANDOVER,
         );
 
-        return back()->with('status', __t('প্রস্তাব গ্রহণ হয়েছে। এখন নিরাপদ স্থান ও সময় ঠিক করুন; দুই পক্ষ আলাদাভাবে সম্মতি দেবেন।'));
+        $message = __t('প্রস্তাব গ্রহণ হয়েছে। এখন নিরাপদ স্থান ও সময় ঠিক করুন; দুই পক্ষ আলাদাভাবে সম্মতি দেবেন।');
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $message, 'workflow_state' => $handover->workflowStateToken()]);
+        }
+
+        return back()->with('status', $message);
     }
 
     public function schedule(Request $request, Handover $handover)
     {
         abort_unless(in_array($request->user()->id, [$handover->donor_id, $handover->recipient_id], true), 403);
         abort_unless(in_array($handover->status, ['scheduled', 'at_hub'], true), 403);
+        abort_unless(! $handover->awaitingRecipientReceipt(), 403, __t('রিজার্ভের পর পরিকল্পনা চ্যাটেই সমন্বয় করুন; অতিরিক্ত পরিকল্পনা-নিশ্চিতকরণ প্রয়োজন নেই।'));
 
         $handoverOptions = \App\Support\GiftListingForm::handoverOptions();
         $allowCourier = (bool) ($handoverOptions['courier']['enabled'] ?? false)
@@ -194,7 +200,12 @@ class HandoverController extends Controller
         });
         $this->notifyOther($handover, $request->user()->id, __t('হস্তান্তরের পরিকল্পনার প্রস্তাব'), __t('নতুন প্রস্তাবটি দেখে সম্মতি দিন।'));
 
-        return back()->with('status', __t('প্রস্তাব সংরক্ষিত। অন্য পক্ষ সম্মতি দিলে পরিকল্পনা নিশ্চিত হবে।'));
+        $message = __t('প্রস্তাব সংরক্ষিত। অন্য পক্ষ সম্মতি দিলে পরিকল্পনা নিশ্চিত হবে।');
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $message, 'workflow_state' => $handover->workflowStateToken()]);
+        }
+
+        return back()->with('status', $message);
     }
 
     /** দুই পক্ষের dated logistics সম্মত হলে লিস্টিং reserve করে competing requests বন্ধ করি। */
@@ -290,17 +301,55 @@ class HandoverController extends Controller
             }
         }
 
-        return back()->with('status', $finalized
+        $message = $finalized
             ? __t('দুই পক্ষ স্থান ও সময় চূড়ান্ত করেছেন; উপহারটি সংরক্ষিত এবং অন্য অনুরোধকারীদের জানানো হয়েছে।')
             : ($handover->logisticsMutuallyConfirmed()
                 ? __t('দুই পক্ষ স্থান ঠিক করেছেন। তারিখ বাকি থাকলে তারিখ পরে ঠিক করুন।')
-                : __t('আপনার সম্মতি নথিভুক্ত হয়েছে; অন্য পক্ষের সম্মতির অপেক্ষায়।')));
+                : __t('আপনার সম্মতি নথিভুক্ত হয়েছে; অন্য পক্ষের সম্মতির অপেক্ষায়।'));
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $message, 'workflow_state' => $handover->workflowStateToken()]);
+        }
+
+        return back()->with('status', $message);
     }
 
     /** Each participant separately records that the real-world exchange occurred. */
     public function confirmTransfer(Request $request, Handover $handover)
     {
         abort_unless(in_array($request->user()->id, [$handover->donor_id, $handover->recipient_id], true), 403);
+
+        // New reserved-gift flow: only the recipient can confirm receipt; that action completes the transfer.
+        if ($request->user()->id === $handover->recipient_id && $handover->awaitingRecipientReceipt()) {
+            $handover = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover) {
+                $listing = Listing::whereKey($handover->listing_id)->lockForUpdate()->firstOrFail();
+                $locked = Handover::whereKey($handover->id)->lockForUpdate()->firstOrFail();
+                abort_unless($locked->recipient_id === $request->user()->id
+                    && $locked->status === 'scheduled'
+                    && (int) $locked->logistics_version === 0
+                    && ! $locked->scheduled_at
+                    && $listing->status === 'reserved', 409, __t('এই হস্তান্তরটি এখন আর গ্রহণ নিশ্চিত করার অবস্থায় নেই।'));
+
+                if (! $locked->recipient_transfer_confirmed_at) {
+                    $locked->forceFill([
+                        'recipient_transfer_confirmed_at' => now(),
+                        'status' => 'completed',
+                        'completed_at' => now(),
+                    ])->save();
+                    $listing->update(['status' => 'handed_over']);
+                }
+
+                return $locked;
+            });
+
+            $message = __t('পণ্য পাওয়ার নিশ্চিতকরণ নথিভুক্ত হয়েছে; হস্তান্তর সম্পন্ন।');
+            $this->notifyOther($handover, $request->user()->id, __t('গ্রহীতা পণ্য পেয়েছেন'), $message);
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => true, 'message' => $message, 'workflow_state' => $handover->workflowStateToken()]);
+            }
+
+            return back()->with('status', $message);
+        }
+
         $field = $request->user()->id === $handover->donor_id
             ? 'donor_transfer_confirmed_at'
             : 'recipient_transfer_confirmed_at';
@@ -315,9 +364,14 @@ class HandoverController extends Controller
         $handover->refresh();
         $this->notifyOther($handover, $request->user()->id, __t('বাস্তব হস্তান্তর নিশ্চিতকরণ'), __t('অন্য পক্ষ হস্তান্তর হয়েছে বলে নিশ্চিত করেছেন। PIN যাচাই বাকি থাকলে সেটিও সম্পন্ন করুন।'));
 
-        return back()->with('status', $handover->status === 'completed'
+        $message = $handover->status === 'completed'
             ? __t('হস্তান্তর সম্পন্ন হয়েছে।')
-            : __t('আপনার বাস্তব হস্তান্তরের নিশ্চিতকরণ নথিভুক্ত হয়েছে।'));
+            : __t('আপনার বাস্তব হস্তান্তরের নিশ্চিতকরণ নথিভুক্ত হয়েছে।');
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $message, 'workflow_state' => $handover->workflowStateToken()]);
+        }
+
+        return back()->with('status', $message);
     }
 
     /** Preserve cancellation/audit details and only republish a still-eligible reserved listing. */
@@ -325,9 +379,10 @@ class HandoverController extends Controller
     {
         abort_unless(in_array($request->user()->id, [$handover->donor_id, $handover->recipient_id], true), 403);
         abort_unless(in_array($handover->status, ['pending_acceptance', 'scheduled', 'at_hub', 'no_show'], true), 403, __t('সম্পন্ন/আগেই বাতিল হস্তান্তর সাধারণভাবে বাতিল করা যাবে না; সহায়তার জন্য যোগাযোগ করুন।'));
-        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'min:5', 'max:1000']]);
+        $reason = trim((string) ($data['reason'] ?? ''));
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover, $data) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover, $reason) {
             // Lock listing first, matching request acceptance lock order and avoiding a reservation/cancellation deadlock.
             $listing = $handover->listing_id
                 ? Listing::whereKey($handover->listing_id)->lockForUpdate()->first()
@@ -338,7 +393,7 @@ class HandoverController extends Controller
                 'status' => 'cancelled',
                 'cancelled_by' => $request->user()->id,
                 'cancelled_at' => now(),
-                'cancellation_reason' => trim($data['reason']),
+                'cancellation_reason' => $reason !== '' ? $reason : null,
                 'pin_hash' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(40)),
                 'pin_plain' => null,
                 'pin_expires_at' => null,
@@ -364,15 +419,87 @@ class HandoverController extends Controller
             }
             \App\Models\AuditLog::record('handover.cancelled', $request->user()->id, 'handover', $locked->id, [
                 'reference' => $locked->reference_code,
-                'reason' => trim($data['reason']),
+                'reason' => $reason !== '' ? $reason : null,
             ]);
         });
 
         $handover->refresh();
-        $this->notifyOther($handover, $request->user()->id, __t('হস্তান্তর বাতিল হয়েছে'), __t('কারণ: ').$handover->cancellation_reason);
+        $cancelNotice = $handover->cancellation_reason
+            ? __t('কারণ: ').$handover->cancellation_reason
+            : __t('এই হস্তান্তরটি বাতিল করা হয়েছে।');
+        $this->notifyOther($handover, $request->user()->id, __t('হস্তান্তর বাতিল হয়েছে'), $cancelNotice);
         return $request->expectsJson()
             ? response()->json(['cancelled' => true, 'message' => __t('হস্তান্তর বাতিল করা হয়েছে।')])
-            : back()->with('status', __t('হস্তান্তর বাতিল করা হয়েছে; কারণ ও রেকর্ড সংরক্ষিত হয়েছে।'));
+            : back()->with('status', __t('হস্তান্তর বাতিল করা হয়েছে; কারণ দেওয়া থাকলে সেটিও সংরক্ষিত হয়েছে।'));
+    }
+
+    /** Donor's reversible, one-click preference from the requester's enabled choices. */
+    public function selectRequestedMethod(Request $request, Handover $handover)
+    {
+        abort_unless($request->user()->id === $handover->donor_id, 403);
+        abort_unless($handover->listing_id && ! $handover->wish_id, 404);
+        $data = $request->validate([
+            'method' => ['required', 'in:safe_hub,public_landmark,courier'],
+        ]);
+
+        $selection = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover, $data) {
+            // Use the same listing-first lock order as request and reservation flows.
+            $listing = Listing::whereKey($handover->listing_id)->lockForUpdate()->firstOrFail();
+            $locked = Handover::whereKey($handover->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->donor_id === $request->user()->id, 403);
+            abort_unless($locked->status === 'pending_acceptance' && $listing->status === 'approved', 409);
+
+            $method = $data['method'];
+            abort_unless(in_array($method, $locked->requestedHandoverMethods(), true), 422, __t('অনুরোধকারী যে পদ্ধতিগুলো বেছে নিয়েছেন, শুধু সেগুলোই নির্বাচন করা যাবে।'));
+            if ($locked->donor_selected_handover_method === $method) {
+                return null;
+            }
+            abort_unless(in_array($method, array_keys(Listing::enabledHandoverOptions()), true), 422, __t('এই পদ্ধতিটি অ্যাডমিন বন্ধ রেখেছেন।'));
+
+            $previous = $locked->donor_selected_handover_method;
+            $locked->update(['donor_selected_handover_method' => $method]);
+            $label = __t(Listing::HANDOVER_OPTIONS[$method]['label'] ?? $method);
+            $body = $previous
+                ? __t('দাতা হস্তান্তরের পছন্দ পরিবর্তন করে ').$label.__t(' বেছে নিয়েছেন। অন্য কোনো পদ্ধতি চাইলে মেসেজে জানান—দাতা পরিবর্তন করতে পারবেন।')
+                : __t('দাতা হস্তান্তরের পছন্দ হিসেবে ').$label.__t(' বেছে নিয়েছেন। অন্য কোনো পদ্ধতি চাইলে মেসেজে জানান—দাতা পরিবর্তন করতে পারবেন।');
+            HandoverMessage::create([
+                'handover_id' => $locked->id,
+                'sender_id' => $request->user()->id,
+                'body' => $body,
+            ]);
+
+            return [$locked, $body];
+        });
+
+        if ($selection === null) {
+            $message = __t('এই পদ্ধতিটি ইতিমধ্যে নির্বাচিত আছে।');
+
+            return $request->expectsJson()
+                ? response()->json(['ok' => true, 'selected' => $handover->donor_selected_handover_method, 'message' => $message, 'unchanged' => true])
+                : back()->with('status', $message);
+        }
+
+        [$handover, $body] = $selection;
+        foreach ([$handover->donor_id, $handover->recipient_id] as $userId) {
+            \Illuminate\Support\Facades\Cache::forget('hiba.msgcounts.'.$userId);
+        }
+        Notifier::send(
+            $handover->recipient,
+            new HibaNotice(
+                __t('দাতা হস্তান্তরের পদ্ধতি বেছে নিয়েছেন'),
+                $body,
+                'handshake',
+                route('handovers.show', $handover),
+                Notifier::TYPE_HANDOVER,
+            ),
+            Notifier::TYPE_HANDOVER,
+        );
+
+        $message = __t('পদ্ধতিটি মেসেজে জানানো হয়েছে; প্রয়োজনে পরে বদলাতে পারবেন।');
+
+        return $request->expectsJson()
+            ? response()->json(['ok' => true, 'selected' => $handover->donor_selected_handover_method, 'message' => $message])
+            : back()->with('status', $message);
     }
 
     private function notifyOther(Handover $handover, int $actorId, string $title, string $body): void
@@ -460,9 +587,26 @@ class HandoverController extends Controller
         return back()->with('status', __t('বার্তা পাঠানো হয়েছে।'));
     }
 
+    /** Store a short-lived typing signal for the other handover participant. */
+    public function typing(Request $request, Handover $handover)
+    {
+        abort_if(! setting_bool('features.chat', true), 423, __t('সমন্বয় চ্যাট এখন বন্ধ।'));
+        $userId = (int) $request->user()->id;
+        abort_unless(in_array($userId, [(int) $handover->donor_id, (int) $handover->recipient_id], true), 403);
+
+        $key = "handover-chat-typing:{$handover->id}:{$userId}";
+        if ($request->boolean('typing')) {
+            \Illuminate\Support\Facades\Cache::put($key, true, now()->addSeconds(5));
+        } else {
+            \Illuminate\Support\Facades\Cache::forget($key);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
     /**
      * v20 — লাইভ চ্যাট ফিড: `?after=<id>` এর পরে যত বার্তা এসেছে তা JSON-এ।
-     * ক্লায়েন্ট প্রতি ৭ সেকেন্ডে ডাকে (শুধু পেজ দৃশ্যমান থাকলে)।
+     * ক্লায়েন্ট প্রতি ৩ সেকেন্ডে ডাকে (শুধু পেজ দৃশ্যমান থাকলে)।
      */
     public function messages(Handover $handover)
     {
@@ -471,6 +615,37 @@ class HandoverController extends Controller
         abort_unless($handover->forUser($user), 403);
 
         $after = max(0, (int) request()->integer('after'));
+        $presencePayload = null;
+        $counterpartTyping = false;
+        $participantIds = [$handover->donor_id, $handover->recipient_id];
+        if (in_array($user->id, $participantIds, true)) {
+            $now = now();
+            $otherUserId = $user->id === $handover->donor_id ? $handover->recipient_id : $handover->donor_id;
+            $counterpartTyping = \Illuminate\Support\Facades\Cache::has("handover-chat-typing:{$handover->id}:{$otherUserId}");
+            $presenceKey = ['handover_id' => $handover->id, 'user_id' => $user->id];
+            $ownPresence = \Illuminate\Support\Facades\DB::table('handover_chat_presence')
+                ->where($presenceKey)->first();
+            // Record a heartbeat at most every 30 seconds; a visible chat polls the feed every 7 seconds.
+            if (! $ownPresence || \Illuminate\Support\Carbon::parse($ownPresence->last_seen_at)->lt($now->copy()->subSeconds(30))) {
+                \Illuminate\Support\Facades\DB::table('handover_chat_presence')->upsert([[
+                    'handover_id' => $handover->id,
+                    'user_id' => $user->id,
+                    'last_seen_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]], ['handover_id', 'user_id'], ['last_seen_at', 'updated_at']);
+            }
+
+            $otherPresence = \Illuminate\Support\Facades\DB::table('handover_chat_presence')
+                ->where('handover_id', $handover->id)
+                ->where('user_id', $otherUserId)
+                ->value('last_seen_at');
+            $lastSeenAt = $otherPresence ? \Illuminate\Support\Carbon::parse($otherPresence) : null;
+            $presencePayload = [
+                'online' => $lastSeenAt !== null && $lastSeenAt->gte($now->copy()->subMinutes(5)),
+                'last_seen_human' => $lastSeenAt?->locale(app()->getLocale())->diffForHumans(),
+            ];
+        }
 
         $messages = $handover->messages()
             ->with('sender:id,name')
@@ -482,6 +657,9 @@ class HandoverController extends Controller
         return response()->json([
             'messages' => $messages->map(fn (HandoverMessage $m) => $this->messagePayload($m, $user->id)),
             'last_id' => (int) ($messages->last()->id ?? $after),
+            'presence' => $presencePayload,
+            'typing' => $counterpartTyping,
+            'workflow_state' => $handover->workflowStateToken(),
         ]);
     }
 
@@ -543,11 +721,17 @@ class HandoverController extends Controller
         $data = $request->validate(['pin' => ['required', 'digits:6']]);
 
         if (! $handover->verifyPin($data['pin'])) {
-            return back()->withErrors(['pin' => __t('PIN সঠিক নয় অথবা চেষ্টার সীমা শেষ।')]);
+            $message = __t('PIN সঠিক নয় অথবা চেষ্টার সীমা শেষ।');
+            if ($request->expectsJson()) return response()->json(['ok' => false, 'message' => $message], 422);
+            return back()->withErrors(['pin' => $message]);
         }
 
-        return redirect()->route('handovers.show', $handover)
-            ->with('status', __t('হস্তান্তর সফলভাবে সম্পন্ন হয়েছে। ধন্যবাদ!'));
+        $message = __t('হস্তান্তর সফলভাবে সম্পন্ন হয়েছে। ধন্যবাদ!');
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => $message, 'workflow_state' => $handover->workflowStateToken()]);
+        }
+
+        return redirect()->route('handovers.show', $handover)->with('status', $message);
     }
 
     /** Admin/support-only note path for disputes after a completed transfer; never rewrites history. */

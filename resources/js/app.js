@@ -98,12 +98,13 @@ if (strengthWrap) {
 }
 
 /* ---------- অনুরোধ পপআপ (hibav2 ধাঁচে) ---------- */
-function openRequestModal(listingId, itemTitle, giverName, area) {
+function openRequestModal(listingId, itemTitle, giverName, area, imageUrl = '') {
   const modal = document.getElementById('requestModal');
   if (!modal) return false;
 
   const title = document.getElementById('modalItemTitle');
   const detail = document.getElementById('modalGiverDetail');
+  const image = document.getElementById('modalItemImage');
   const form = document.getElementById('requestForm');
   const error = document.getElementById('modalError');
   const requested = document.getElementById('modalRequested');
@@ -113,6 +114,13 @@ function openRequestModal(listingId, itemTitle, giverName, area) {
   const area2 = decodeURIComponent(area || '');
   if (title) title.textContent = title2 || 'উপহার';
   if (detail) detail.textContent = 'দাতা: ' + (giver2 || 'প্রতিবেশী') + ' • এলাকা: ' + (area2 || '—');
+  if (image) {
+    const src = imageUrl ? decodeURIComponent(imageUrl) : '';
+    if (src) image.src = src;
+    else image.removeAttribute('src');
+    image.alt = title2 || 'উপহার';
+    image.classList.toggle('hidden', !src);
+  }
   if (form) {
     form.dataset.listingId = listingId;
     form.action = '/gifts/' + encodeURIComponent(listingId) + '/request';
@@ -122,6 +130,7 @@ function openRequestModal(listingId, itemTitle, giverName, area) {
   if (error) { error.classList.add('hidden'); error.textContent = ''; }
   const msg = document.getElementById('requestMessage');
   if (msg) msg.value = '';
+  form?.querySelectorAll('input[name="handover_methods[]"]').forEach((input) => { input.checked = false; });
 
   modal.classList.remove('hidden');
   modal.classList.add('flex');
@@ -190,9 +199,9 @@ async function handleLoggedIn(detail) {
       // লগইন হয়ে গেছে — এখন সরাসরি অনুরোধের পপআপ খুলি (পাতা বদলাতে হবে না)
       const form = card?.querySelector('form.js-request');
       if (form) {
-        openRequestModal(form.dataset.listingId, form.dataset.title, form.dataset.giver, form.dataset.area);
+        openRequestModal(form.dataset.listingId, form.dataset.title, form.dataset.giver, form.dataset.area, form.dataset.image);
       } else if (link) {
-        openRequestModal(link.dataset.guestListing, link.dataset.guestTitle, link.dataset.guestGiver, link.dataset.guestArea);
+        openRequestModal(link.dataset.guestListing, link.dataset.guestTitle, link.dataset.guestGiver, link.dataset.guestArea, link.dataset.guestImage);
       }
       return;
     }
@@ -231,7 +240,7 @@ async function handleLoggedIn(detail) {
     }
     const form = el?.closest?.('form.js-request');
     if (form) {
-      openRequestModal(form.dataset.listingId, form.dataset.title, form.dataset.giver, form.dataset.area);
+      openRequestModal(form.dataset.listingId, form.dataset.title, form.dataset.giver, form.dataset.area, form.dataset.image);
     }
     return;
   }
@@ -254,6 +263,7 @@ document.querySelectorAll('form.js-request').forEach((form) => {
       form.dataset.title,
       form.dataset.giver,
       form.dataset.area,
+      form.dataset.image,
     );
   });
 });
@@ -295,6 +305,55 @@ requestForm?.addEventListener('submit', async (e) => {
     if (error) { error.textContent = 'নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।'; error.classList.remove('hidden'); }
   } finally {
     if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+  }
+});
+
+/* Donor method choice — update the pill in-place without a full page reload. */
+document.addEventListener('submit', async (event) => {
+  const form = event.target.closest?.('[data-request-method-form]');
+  if (!form) return;
+  event.preventDefault();
+  if (form.dataset.sending === '1') return;
+
+  form.dataset.sending = '1';
+  const buttons = [...document.querySelectorAll('[data-request-method-choice]')];
+  buttons.forEach((button) => { button.disabled = true; button.classList.add('opacity-60'); });
+
+  try {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+      body: new FormData(form),
+      credentials: 'same-origin',
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok !== true) {
+      hibaToast(data.message || 'পদ্ধতিটি সংরক্ষণ করা যায়নি — আবার চেষ্টা করুন।', true);
+      return;
+    }
+
+    buttons.forEach((button) => {
+      const selected = button.dataset.requestMethodChoice === data.selected;
+      button.setAttribute('aria-pressed', String(selected));
+      button.classList.toggle('border-primary', selected);
+      button.classList.toggle('bg-primary-fixed/60', selected);
+      button.classList.toggle('text-primary', selected);
+      button.classList.toggle('border-outline-variant', !selected);
+      button.classList.toggle('bg-white', !selected);
+      button.classList.toggle('text-on-surface', !selected);
+      button.classList.toggle('hover:border-primary/50', !selected);
+      const check = button.querySelector('[data-method-check]');
+      if (check) check.style.display = selected ? 'inline-flex' : 'none';
+    });
+    const methodRow = form.closest('[data-request-method-row]');
+    const rowLabel = methodRow?.querySelector('[data-method-row-label]');
+    if (methodRow && rowLabel) rowLabel.textContent = methodRow.dataset.currentLabel;
+    hibaToast(data.message || 'পদ্ধতিটি requester-কে জানানো হয়েছে।');
+  } catch {
+    hibaToast('নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।', true);
+  } finally {
+    form.dataset.sending = '0';
+    buttons.forEach((button) => { button.disabled = false; button.classList.remove('opacity-60'); });
   }
 });
 
@@ -427,12 +486,139 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
   const form = box.closest('section')?.querySelector('[data-chat-form]');
   const input = form?.querySelector('[data-chat-input]');
   const status = box.closest('section')?.querySelector('[data-chat-status]');
+  const presenceNode = box.closest('section')?.querySelector('[data-chat-presence]');
+  const typingNode = box.closest('section')?.querySelector('[data-chat-typing]');
+  const typingText = typingNode?.querySelector('[data-chat-typing-text]');
+  const soundToggle = box.closest('section')?.querySelector('[data-chat-sound-toggle]');
+  const soundLabel = soundToggle?.querySelector('[data-chat-sound-label]');
+  const soundIcon = soundToggle?.querySelector('[data-chat-sound-icon]');
   const endpoint = box.dataset.chatEndpoint;
+  const typingEndpoint = box.dataset.typingEndpoint;
+  const csrfToken = form?.querySelector('input[name="_token"]')?.value;
   let lastId = parseInt(box.dataset.chatLast || '0', 10) || 0;
   let busy = false;
+  let counterpartWasTyping = false;
+  let typingTimer = null;
+  let lastTypingSignalAt = 0;
+  let soundEnabled = true;
+  let audioContext = null;
+  try { soundEnabled = localStorage.getItem('hiba-chat-sound') !== 'off'; } catch (e) { /* storage can be unavailable */ }
 
   const scrollBottom = () => { box.scrollTop = box.scrollHeight; };
+
+  function updateSoundToggle() {
+    if (!soundToggle) return;
+    soundToggle.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+    if (soundLabel) soundLabel.textContent = soundEnabled
+      ? (soundToggle.dataset.soundOnLabel || 'Sound on')
+      : (soundToggle.dataset.soundOffLabel || 'Sound off');
+    if (soundIcon) soundIcon.textContent = soundEnabled ? 'volume_up' : 'volume_off';
+  }
+
+  function unlockAudio() {
+    if (!soundEnabled) return;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    try {
+      if (!audioContext) audioContext = new AudioContextClass();
+      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    } catch (e) { /* audio is optional; chat remains fully functional */ }
+  }
+
+  function playChatSound(kind) {
+    if (!soundEnabled || !audioContext || audioContext.state !== 'running') return;
+    const now = audioContext.currentTime;
+    const notes = kind === 'message' ? [
+      { frequency: 880, start: 0, duration: 0.12, volume: 0.045 },
+      { frequency: 1174.66, start: 0.11, duration: 0.20, volume: 0.035 },
+    ] : [
+      { frequency: 720, start: 0, duration: 0.045, volume: 0.022 },
+    ];
+    notes.forEach((note) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = kind === 'message' ? 'sine' : 'triangle';
+      oscillator.frequency.value = note.frequency;
+      gain.gain.setValueAtTime(0.0001, now + note.start);
+      gain.gain.exponentialRampToValueAtTime(note.volume, now + note.start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now + note.start);
+      oscillator.stop(now + note.start + note.duration + 0.01);
+    });
+  }
+
+  soundToggle?.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    try { localStorage.setItem('hiba-chat-sound', soundEnabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
+    updateSoundToggle();
+    if (soundEnabled) unlockAudio();
+  });
+  updateSoundToggle();
+  // Browsers require a user gesture before Web Audio may play; this silently unlocks it.
+  document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+  document.addEventListener('keydown', unlockAudio, { once: true });
+
+  async function publishTyping(isTyping) {
+    if (!typingEndpoint || !csrfToken) return;
+    try {
+      await fetch(typingEndpoint, {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ typing: isTyping }),
+        keepalive: !isTyping,
+      });
+    } catch (e) { /* typing state is best-effort */ }
+  }
+
+  function noteLocalTyping() {
+    if (!input) return;
+    if (typingTimer) clearTimeout(typingTimer);
+    if (!input.value.trim()) {
+      publishTyping(false);
+      return;
+    }
+    const now = Date.now();
+    if (now - lastTypingSignalAt >= 1200) {
+      lastTypingSignalAt = now;
+      publishTyping(true);
+    }
+    typingTimer = setTimeout(() => publishTyping(false), 2600);
+  }
+
+  input?.addEventListener('input', noteLocalTyping);
+  input?.addEventListener('blur', () => {
+    if (typingTimer) clearTimeout(typingTimer);
+    publishTyping(false);
+  });
+
   scrollBottom();
+
+  function renderPresence(presence) {
+    if (!presenceNode || !presence) return;
+    const text = presenceNode.querySelector('[data-presence-text]');
+    const dot = presenceNode.querySelector('[data-presence-dot]');
+    if (presence.online) {
+      if (text) text.textContent = presenceNode.dataset.onlineLabel || 'Online';
+      if (dot) dot.className = 'h-2 w-2 rounded-full bg-emerald-500';
+      presenceNode.classList.add('text-emerald-700');
+      presenceNode.classList.remove('text-on-surface-variant');
+    } else {
+      const lastSeen = presence.last_seen_human;
+      if (text) text.textContent = lastSeen
+        ? (presenceNode.dataset.lastSeenPrefix || 'Last seen ') + lastSeen
+        : (presenceNode.dataset.neverSeenLabel || 'Not active yet');
+      if (dot) dot.className = 'h-2 w-2 rounded-full bg-on-surface-variant';
+      presenceNode.classList.add('text-on-surface-variant');
+      presenceNode.classList.remove('text-emerald-700');
+    }
+  }
 
   function setStatus(text, tone) {
     if (!status) return;
@@ -445,6 +631,92 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
       (tone === 'error' ? 'text-error' : 'text-on-surface-variant');
   }
 
+  let refreshingWorkflow = false;
+  let pendingWorkflowState = null;
+
+  async function refreshHandoverWorkflow(state) {
+    if (!state || state === box.dataset.workflowState || refreshingWorkflow) return;
+    const liveSchedule = document.querySelector('[data-handover-schedule][data-workflow-dirty="1"]');
+    if (liveSchedule) { pendingWorkflowState = state; return; }
+    refreshingWorkflow = true;
+    try {
+      const response = await fetch(window.location.href, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('পৃষ্ঠা আপডেট করা যায়নি');
+      const html = await response.text();
+      const freshDoc = new DOMParser().parseFromString(html, 'text/html');
+      const freshChat = freshDoc.getElementById('chat-box');
+      const slotIds = [
+        'handover-status-chip',
+        'handover-progress-slot',
+        'handover-next-slot',
+        'handover-before-chat',
+        'handover-finalize-slot',
+        'handover-actions-slot',
+      ];
+      for (const id of slotIds) {
+        const current = document.getElementById(id);
+        const fresh = freshDoc.getElementById(id);
+        if (current && fresh) {
+          current.className = fresh.className;
+          current.innerHTML = fresh.innerHTML;
+        }
+      }
+      for (const id of ['handover-content-grid', 'handover-main-column']) {
+        const current = document.getElementById(id);
+        const fresh = freshDoc.getElementById(id);
+        if (current && fresh) current.className = fresh.className;
+      }
+      box.dataset.workflowState = freshChat?.dataset.workflowState || state;
+      document.dispatchEvent(new CustomEvent('handover:workflow-updated'));
+      if (pendingWorkflowState && pendingWorkflowState !== box.dataset.workflowState) {
+        const nextState = pendingWorkflowState;
+        pendingWorkflowState = null;
+        queueMicrotask(() => refreshHandoverWorkflow(nextState));
+      }
+    } catch (error) {
+      console.warn('Handover workflow refresh failed', error);
+    } finally {
+      refreshingWorkflow = false;
+    }
+  }
+
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest?.('form[data-handover-ajax]');
+    if (!form || form.dataset.sending === '1') return;
+    // The schedule form's local submit handler first opens its proposal-review dialog.
+    if (form.matches('[data-handover-schedule]') && event.defaultPrevented && form.dataset.scheduleConfirmed !== '1') return;
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    form.dataset.sending = '1';
+    const buttons = [...form.querySelectorAll('button[type="submit"]')];
+    buttons.forEach((button) => { button.disabled = true; button.classList.add('opacity-60'); });
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+        body: new FormData(form),
+        credentials: 'same-origin',
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.ok === false) {
+        const message = data.message || Object.values(data.errors || {}).flat()[0] || 'কাজটি সম্পন্ন করা যায়নি।';
+        throw new Error(message);
+      }
+      form.dataset.workflowDirty = '0';
+      hibaToast(data.message || 'হস্তান্তরের তথ্য আপডেট হয়েছে।');
+      if (data.workflow_state) await refreshHandoverWorkflow(data.workflow_state);
+    } catch (error) {
+      hibaToast(error.message || 'নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।', true);
+    } finally {
+      form.dataset.sending = '0';
+      buttons.forEach((button) => { button.disabled = false; button.classList.remove('opacity-60'); });
+    }
+  });
+
   function render(m) {
     if (document.querySelector(`[data-message-id="${m.id}"]`)) return false;
     const wrap = document.createElement('div');
@@ -456,9 +728,9 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     avatar.textContent = (m.sender || '?').trim().charAt(0);
 
     const bubble = document.createElement('div');
-    bubble.className = 'max-w-md bg-surface-container rounded-xl px-3 py-2 space-y-1';
+    bubble.className = 'max-w-md rounded-xl border px-3 py-2 space-y-1 ' + (m.mine ? 'border-primary/20 bg-primary-fixed/50' : 'border-outline-variant/70 bg-surface-container-lowest');
     const head = document.createElement('p');
-    head.className = 'font-label text-label-sm text-on-surface-variant';
+    head.className = 'font-label text-label-sm ' + (m.mine ? 'text-primary' : 'text-on-surface-variant');
     head.textContent = `${m.sender} • ${m.time}`;
     if (m.attachment && m.attachment.url) {
       const link = document.createElement('a');
@@ -496,10 +768,29 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
       });
       if (!res.ok) throw new Error('ফিড পাওয়া যায়নি');
       const data = await res.json();
+      renderPresence(data.presence);
+      if (data.workflow_state && data.workflow_state !== box.dataset.workflowState) {
+        refreshHandoverWorkflow(data.workflow_state);
+      }
+      const counterpartTyping = !!data.typing;
+      if (typingNode) {
+        typingNode.hidden = !counterpartTyping;
+        if (counterpartTyping && typingText) {
+          typingText.textContent = `${box.dataset.counterpartName || 'অপর পক্ষ'} ${box.dataset.typingSuffix || 'লিখছেন…'}`;
+        }
+      }
+      if (counterpartTyping && !counterpartWasTyping) playChatSound('typing');
+      counterpartWasTyping = counterpartTyping;
       let added = 0;
+      let gotIncoming = false;
       (data.messages || []).forEach((m) => {
-        if (render(m)) { lastId = Math.max(lastId, m.id); added++; }
+        if (render(m)) {
+          lastId = Math.max(lastId, m.id);
+          added++;
+          if (!m.mine) gotIncoming = true;
+        }
       });
+      if (gotIncoming) playChatSound('message');
       if (added) scrollBottom();
       setStatus('লাইভ — নতুন বার্তা নিজে নিজেই দেখা যাবে', 'live');
     } catch (e) {
@@ -547,6 +838,8 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     e.preventDefault();
     const text = (input?.value || '').trim();
     const hasFile = !!(attachInput?.files && attachInput.files.length);
+    if (typingTimer) clearTimeout(typingTimer);
+    publishTyping(false);
     if (text.length < 1 && !hasFile) return;
     const btn = form.querySelector('button');
     if (btn) btn.disabled = true;
@@ -572,7 +865,8 @@ document.querySelectorAll('[data-photo-input]').forEach((input) => {
     }
   });
 
-  setInterval(poll, 7000);
+  poll();
+  setInterval(poll, 3000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 })();
 

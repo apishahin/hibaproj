@@ -16,8 +16,13 @@
       <span class="inline-flex items-center gap-1 font-label text-label-sm text-primary font-semibold">
         <span class="material-symbols-outlined text-[16px]">handshake</span> {{ __t('মর্যাদাপূর্ণ প্রতিবেশী অনুরোধ') }}
       </span>
-      <h3 id="modalItemTitle" class="font-headline text-headline-sm text-on-surface font-bold">{{ __t('উপহারের নাম') }}</h3>
-      <p id="modalGiverDetail" class="font-body text-bilingual-hint text-on-surface-variant">{{ __t('দাতা: — • এলাকা') }}</p>
+      <div class="flex items-center gap-3 pt-1">
+        <img id="modalItemImage" src="" alt="" class="hidden h-14 w-14 shrink-0 rounded-xl border border-outline-variant bg-surface-container object-cover sm:h-16 sm:w-16">
+        <div class="min-w-0">
+          <h3 id="modalItemTitle" class="font-headline text-headline-sm text-on-surface font-bold">{{ __t('উপহারের নাম') }}</h3>
+          <p id="modalGiverDetail" class="font-body text-bilingual-hint text-on-surface-variant">{{ __t('দাতা: — • এলাকা') }}</p>
+        </div>
+      </div>
     </div>
 
     <div id="modalRequested" class="hidden rounded-xl bg-secondary-fixed text-on-secondary-fixed px-3 py-2.5 font-body text-body-sm items-start gap-2">
@@ -46,7 +51,7 @@
             </label>
           @endforeach
         </div>
-        <span class="font-body text-bilingual-hint text-on-surface-variant">{{ __t('একাধিক বেছে নিতে পারেন — শেষ সিদ্ধান্ত দাতার।') }}</span>
+        <span class="font-body text-bilingual-hint text-on-surface-variant">{{ __t('দাতা আপনার বেছে দেওয়া পদ্ধতিগুলোর মধ্যে একটিতে চাপ দিয়ে জানাবেন। অন্যটি চাইলে পরে মেসেজে বলতে পারবেন।') }}</span>
       </div>
 
       <p id="modalError" class="hidden rounded-lg bg-error-container text-on-error-container px-3 py-2 font-body text-body-sm"></p>

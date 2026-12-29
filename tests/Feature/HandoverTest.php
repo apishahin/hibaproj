@@ -82,6 +82,23 @@ class HandoverTest extends TestCase
         $this->assertSame('handed_over', $handover->listing->fresh()->status);
     }
 
+    public function test_same_page_pin_step_shows_code_only_to_recipient_and_ajax_verifies(): void
+    {
+        [$donor, $recipient, $handover] = $this->makeHandover();
+        $recipientPin = $handover->pin_plain;
+
+        $this->actingAs($recipient)->get(route('handovers.show', $handover))
+            ->assertOk()->assertSee('আপনার যাচাই কোড')->assertSee($recipientPin);
+        $this->actingAs($donor)->get(route('handovers.show', $handover))
+            ->assertOk()->assertSee('গ্রহীতার PIN')->assertDontSee($recipientPin);
+
+        $this->actingAs($donor)
+            ->postJson(route('handovers.pin.verify', $handover), ['pin' => str_replace(' ', '', $recipientPin)])
+            ->assertOk()->assertJsonPath('ok', true)->assertJsonStructure(['workflow_state']);
+
+        $this->assertSame('completed', $handover->fresh()->status);
+    }
+
     public function test_recipient_sees_own_pin_but_never_hashes(): void
     {
         [$donor, $recipient, $handover] = $this->makeHandover();
@@ -102,6 +119,60 @@ class HandoverTest extends TestCase
             ->assertOk()
             ->assertSee('যাচাই সম্পন্ন করুন')
             ->assertDontSee('আপনার যাচাই কোড');
+    }
+
+    public function test_chat_feed_reports_counterpart_online_and_last_seen_after_five_minutes(): void
+    {
+        [$donor, $recipient, $handover] = $this->makeHandover();
+
+        $this->actingAs($recipient)
+            ->getJson(route('handovers.messages.feed', $handover))
+            ->assertOk()
+            ->assertJsonPath('presence.online', false)
+            ->assertJsonPath('presence.last_seen_human', null);
+
+        $this->actingAs($donor)
+            ->getJson(route('handovers.messages.feed', $handover))
+            ->assertOk()
+            ->assertJsonPath('presence.online', true);
+
+        $this->travel(6)->minutes();
+        $offline = $this->actingAs($donor)
+            ->getJson(route('handovers.messages.feed', $handover))
+            ->assertOk()
+            ->assertJsonPath('presence.online', false);
+
+        $this->assertNotNull($offline->json('presence.last_seen_human'));
+        $this->assertDatabaseHas('handover_chat_presence', [
+            'handover_id' => $handover->id,
+            'user_id' => $recipient->id,
+        ]);
+    }
+
+    public function test_chat_typing_state_is_visible_to_counterpart_and_can_be_cleared(): void
+    {
+        [$donor, $recipient, $handover] = $this->makeHandover();
+
+        $this->actingAs($recipient)
+            ->postJson(route('handovers.typing', $handover), ['typing' => true])
+            ->assertOk()->assertJson(['ok' => true]);
+
+        $this->actingAs($donor)
+            ->getJson(route('handovers.messages.feed', $handover))
+            ->assertOk()->assertJsonPath('typing', true);
+
+        $this->actingAs($recipient)
+            ->postJson(route('handovers.typing', $handover), ['typing' => false])
+            ->assertOk();
+
+        $this->actingAs($donor)
+            ->getJson(route('handovers.messages.feed', $handover))
+            ->assertOk()->assertJsonPath('typing', false);
+
+        $stranger = User::factory()->create();
+        $this->actingAs($stranger)
+            ->postJson(route('handovers.typing', $handover), ['typing' => true])
+            ->assertForbidden();
     }
 
     public function test_unrelated_member_cannot_view_handover(): void
@@ -137,6 +208,38 @@ class HandoverTest extends TestCase
         $this->assertSame('Central public library entrance', $handover->fresh()->custom_place_name);
         $this->assertNull($handover->fresh()->custom_place_details);
         $this->assertTrue($handover->fresh()->date_pending);
+    }
+
+    public function test_donor_pending_listing_page_flows_from_product_to_chat_to_final_reservation(): void
+    {
+        $donor = User::factory()->create();
+        $recipient = User::factory()->create();
+        $listing = Listing::factory()->create(['donor_id' => $donor->id, 'status' => 'approved']);
+        $handover = Handover::create([
+            'listing_id' => $listing->id,
+            'donor_id' => $donor->id,
+            'recipient_id' => $recipient->id,
+            'status' => 'pending_acceptance',
+            'date_pending' => true,
+            'coordination_note' => 'আগামীকাল বিকেলে নিলে সুবিধা হবে।',
+        ]);
+
+        $html = $this->actingAs($donor)->get(route('handovers.show', $handover))
+            ->assertOk()->getContent();
+        $productPosition = strpos($html, 'data-handover-product-card');
+        $chatPosition = strpos($html, 'id="chat-box-card"');
+        $confirmationPosition = strpos($html, 'id="finalize-heading"');
+
+        $this->assertNotFalse($productPosition);
+        $this->assertNotFalse($chatPosition);
+        $this->assertNotFalse($confirmationPosition);
+        $this->assertTrue($productPosition < $chatPosition);
+        $this->assertTrue($chatPosition < $confirmationPosition);
+        $this->assertStringContainsString('name="finalization_ack" value="1"', $html);
+        $this->assertStringContainsString('আগামীকাল বিকেলে নিলে সুবিধা হবে।', $html);
+        $this->assertStringContainsString('কথা চূড়ান্ত—পণ্য রিজার্ভ করুন', $html);
+        $this->assertStringNotContainsString('id="schedule-form"', $html);
+        $this->assertStringNotContainsString('আপনাদের পরিকল্পনা', $html);
     }
 
     public function test_handover_detail_uses_admin_flags_for_place_date_and_chat_controls(): void
@@ -344,14 +447,12 @@ class HandoverTest extends TestCase
         $this->assertSame('completed', $handover->fresh()->status);
     }
 
-    public function test_cancellation_by_either_party_needs_reason_invalidates_pin_and_republishes_eligible_listing(): void
+    public function test_cancellation_by_either_party_records_optional_reason_invalidates_pin_and_republishes_eligible_listing(): void
     {
         [$donor, $recipient, $handover] = $this->makeHandover();
         $handover->listing->update(['approved_at' => now(), 'status' => 'reserved']);
         $originalHash = $handover->pin_hash;
 
-        $this->actingAs($recipient)->postJson(route('handovers.cancel', $handover))
-            ->assertStatus(422)->assertJsonValidationErrors('reason');
         $this->actingAs($recipient)->postJson(route('handovers.cancel', $handover), ['reason' => 'পরিকল্পনা বদলে গেছে'])
             ->assertOk()->assertJson(['cancelled' => true]);
 
@@ -362,6 +463,17 @@ class HandoverTest extends TestCase
         $this->assertNull($handover->fresh()->pin_expires_at);
         $this->assertSame('approved', $handover->listing->fresh()->status);
         $this->assertDatabaseHas('audit_logs', ['action' => 'handover.cancelled', 'target_id' => $handover->id]);
+    }
+
+    public function test_handover_can_be_cancelled_without_a_reason(): void
+    {
+        [$donor, , $handover] = $this->makeHandover();
+
+        $this->actingAs($donor)->postJson(route('handovers.cancel', $handover), [])
+            ->assertOk()->assertJson(['cancelled' => true]);
+
+        $this->assertSame('cancelled', $handover->fresh()->status);
+        $this->assertNull($handover->fresh()->cancellation_reason);
     }
 
     public function test_completed_handover_cannot_be_ordinary_cancelled(): void

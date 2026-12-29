@@ -139,7 +139,7 @@
           @else
             <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
                   data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
-                  data-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}" data-area="{{ rawurlencode($distName) }}">
+                  data-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}" data-area="{{ rawurlencode($distName) }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}">
               @csrf
               <button type="submit" data-request-btn="{{ $listing->slug }}"
                       class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover transition-colors">
@@ -152,7 +152,7 @@
           <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
              data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
              data-guest-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}"
-             data-guest-area="{{ rawurlencode($distName) }}"
+             data-guest-area="{{ rawurlencode($distName) }}" data-guest-image="{{ rawurlencode($listing->thumbUrl()) }}"
              class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover">
             <span class="material-symbols-outlined text-[15px] shrink-0">pan_tool_alt</span><span class="truncate">{{ __t('অনুরোধ') }}</span>
           </a>

@@ -193,7 +193,7 @@
               @else
                 <form method="POST" action="{{ route('gifts.request', $listing) }}" class="js-request"
                       data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
-                      data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}">
+                      data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}">
                   @csrf
                   <button type="submit" data-request-btn="{{ $listing->slug }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg hover:bg-primary-hover">
                     <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
@@ -210,7 +210,7 @@
             <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
                data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
                data-guest-giver="{{ rawurlencode(content_t($listing->donor->name ?? '', __t('প্রতিবেশী'))) }}"
-               data-guest-area="{{ rawurlencode($locationParts->first() ?? '') }}"
+               data-guest-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-guest-image="{{ rawurlencode($listing->thumbUrl()) }}"
                class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg">
               <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
             </a>
@@ -294,7 +294,7 @@
       @auth
         <form method="POST" action="{{ route('gifts.request', $listing) }}" class="js-request max-w-3xl mx-auto"
               data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
-              data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}">
+              data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}">
           @csrf
           <button type="submit" data-request-btn="{{ $listing->slug }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg shadow">
             <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
@@ -304,7 +304,7 @@
         <a href="{{ route('login') }}" data-guest-open="request" data-guest-listing="{{ $listing->slug }}"
            data-guest-title="{{ rawurlencode(content_t($listing->title)) }}"
            data-guest-giver="{{ rawurlencode(content_t($listing->donor->name ?? '', __t('প্রতিবেশী'))) }}"
-           data-guest-area="{{ rawurlencode($locationParts->first() ?? '') }}"
+           data-guest-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-guest-image="{{ rawurlencode($listing->thumbUrl()) }}"
            class="max-w-3xl mx-auto w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg shadow">
           <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
         </a>
