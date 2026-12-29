@@ -15,6 +15,21 @@ use Illuminate\Validation\Rule;
  */
 class SettingsController extends Controller
 {
+    /** Site-wide IANA time zones offered in Admin → Language & locale. */
+    private const TIMEZONE_OPTIONS = [
+        'Asia/Dhaka' => 'ঢাকা, বাংলাদেশ — UTC+06:00 (GMT+6)',
+        'Asia/Kolkata' => 'কলকাতা, ভারত — UTC+05:30',
+        'Asia/Kathmandu' => 'কাঠমান্ডু, নেপাল — UTC+05:45',
+        'Asia/Karachi' => 'করাচি, পাকিস্তান — UTC+05:00',
+        'Asia/Dubai' => 'দুবাই, সংযুক্ত আরব আমিরাত — UTC+04:00',
+        'Asia/Singapore' => 'সিঙ্গাপুর — UTC+08:00',
+        'Europe/London' => 'লন্ডন — UTC+00:00 / UTC+01:00 (DST)',
+        'Europe/Berlin' => 'বার্লিন — UTC+01:00 / UTC+02:00 (DST)',
+        'America/New_York' => 'নিউ ইয়র্ক — UTC−05:00 / UTC−04:00 (DST)',
+        'America/Los_Angeles' => 'লস অ্যাঞ্জেলেস — UTC−08:00 / UTC−07:00 (DST)',
+        'UTC' => 'UTC — UTC+00:00',
+    ];
+
     /** গ্রুপ অনুযায়ী কোন কোন key সম্পাদনাযোগ্য */
     public const GROUPS = [
         'general' => [
@@ -401,7 +416,7 @@ class SettingsController extends Controller
                 'lang.en_fallback' => ['label' => 'অনুবাদ না থাকলে বাংলা দেখাও', 'type' => 'bool'],
                 'lang.date_format_bn' => ['label' => 'তারিখের ফরম্যাট (বাংলা)', 'type' => 'text'],
                 'lang.date_format_en' => ['label' => 'তারিখের ফরম্যাট (English)', 'type' => 'text'],
-                'lang.timezone' => ['label' => 'টাইমজোন', 'type' => 'text'],
+                'lang.timezone' => ['label' => 'সাইটের টাইমজোন (ডিফল্ট ঢাকা, UTC+06:00 / GMT+6)', 'type' => 'select', 'options' => self::TIMEZONE_OPTIONS],
             ],
         ],
         'geo' => [
@@ -784,6 +799,12 @@ class SettingsController extends Controller
 
         if ($group === 'general' && $request->hasFile('site_favicon')) {
             $request->validate(['site_favicon' => ['required', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+        }
+
+        if ($group === 'language') {
+            $request->validate([
+                'lang_timezone' => ['required', 'string', Rule::in(array_keys(self::TIMEZONE_OPTIONS))],
+            ]);
         }
 
         if ($group === 'features'

@@ -126,6 +126,20 @@ class GiftCardEngagementTest extends TestCase
         $this->assertNotNull(Category::where('slug', 'mobility')->first());
     }
 
+    public function test_gift_detail_uses_storage_aware_lightbox_url_and_equal_action_buttons(): void
+    {
+        $gift = Listing::factory()->create([
+            'photos' => ['listings/zoom-original.jpg'],
+            'thumb_path' => 'listings/zoom-thumb.jpg',
+        ]);
+
+        $html = $this->get('/gifts/'.$gift->slug)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-image="'.\App\Support\Media::url('listings/zoom-original.jpg').'"', $html);
+        $this->assertStringContainsString('class="grid grid-cols-3 items-stretch gap-2"', $html);
+        $this->assertGreaterThanOrEqual(3, substr_count($html, 'min-h-[5rem] w-full flex flex-col sm:flex-row'));
+    }
+
     public function test_gift_detail_shows_donor_stats_and_actions(): void
     {
         [$donor, $gifts] = $this->donorWithGifts(2);

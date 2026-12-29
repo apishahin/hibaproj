@@ -7,9 +7,9 @@
       $listing->upazila ? place($listing->upazila) : null,
       $listing->union ? place($listing->union) : null,
     ])->filter()->unique()->values();
-    $lightboxImage = $listing->coverUrl() ?: $listing->thumbUrl();
     $galleryImages = collect($listing->photos ?? [])->filter()
-      ->map(fn ($path) => \App\Support\Media::url($path))->values()->all();
+      ->map(fn ($path) => \App\Support\Media::url($path))->filter()->values()->all();
+    $lightboxImage = $galleryImages[0] ?? $listing->thumbUrl();
     if ($lightboxImage && $galleryImages === []) $galleryImages = [$lightboxImage];
     $photoCount = count($galleryImages);
     $donorRole = $listing->donor->hasRole('super-admin') ? 'super-admin'
@@ -216,33 +216,33 @@
             </a>
           @endauth
 
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-3 items-stretch gap-2">
             @auth
-              <form method="POST" action="{{ route('thanks.toggle', $listing) }}" class="js-thanks" data-listing-id="{{ $listing->slug }}">
+              <form method="POST" action="{{ route('thanks.toggle', $listing) }}" class="js-thanks h-full min-w-0" data-listing-id="{{ $listing->slug }}">
                 @csrf
-                <button type="submit" data-thanks-btn class="w-full inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 font-label text-label-sm {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
-                  <span class="material-symbols-outlined text-[18px]">volunteer_activism</span>
-                  <span data-thanks-label>{{ $listing->thankedBy(auth()->user()) ? __t('দোয়া পাঠানো হয়েছে') : __t('দোয়া পাঠান') }}</span>
+                <button type="submit" data-thanks-btn class="h-full min-h-[5rem] w-full flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border px-1.5 sm:px-2 py-2 text-center leading-tight font-label text-[11px] sm:text-label-sm {{ $listing->thankedBy(auth()->user()) ? 'bg-secondary-fixed border-secondary text-on-secondary-fixed' : 'border-outline-variant text-on-surface-variant hover:bg-surface-container' }}">
+                  <span class="material-symbols-outlined text-[18px] shrink-0">volunteer_activism</span>
+                  <span data-thanks-label class="max-w-full break-words">{{ $listing->thankedBy(auth()->user()) ? __t('দোয়া পাঠানো হয়েছে') : __t('দোয়া পাঠান') }}</span>
                 </button>
               </form>
-              <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="js-save" data-listing-id="{{ $listing->slug }}">
+              <form method="POST" action="{{ route('saved.toggle', $listing) }}" class="js-save h-full min-w-0" data-listing-id="{{ $listing->slug }}">
                 @csrf
-                <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" class="w-full inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant hover:bg-surface-container">
-                  <span class="material-symbols-outlined text-[18px]" data-save-icon>{{ $saved ? 'bookmark_remove' : 'bookmark_add' }}</span>
-                  <span data-save-label>{{ $saved ? __t('সেভ করা হয়েছে') : __t('সেভ করুন') }}</span>
+                <button type="submit" data-save-btn data-saved="{{ $saved ? '1' : '0' }}" class="h-full min-h-[5rem] w-full flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border border-outline-variant px-1.5 sm:px-2 py-2 text-center leading-tight font-label text-[11px] sm:text-label-sm text-on-surface-variant hover:bg-surface-container">
+                  <span class="material-symbols-outlined text-[18px] shrink-0" data-save-icon>{{ $saved ? 'bookmark_remove' : 'bookmark_add' }}</span>
+                  <span data-save-label class="max-w-full break-words">{{ $saved ? __t('সেভ করা হয়েছে') : __t('সেভ করুন') }}</span>
                 </button>
               </form>
             @else
               <a href="{{ route('login') }}" data-guest-open="thanks" data-guest-listing="{{ $listing->slug }}"
-                 class="inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant">
+                 class="h-full min-h-[5rem] w-full flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border border-outline-variant px-1.5 sm:px-2 py-2 text-center leading-tight font-label text-[11px] sm:text-label-sm text-on-surface-variant">
                 <span class="material-symbols-outlined text-[18px]">volunteer_activism</span>{{ __t('দোয়া পাঠান') }}
               </a>
-              <a href="{{ route('login') }}" data-guest-open="save" data-guest-listing="{{ $listing->slug }}" class="inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant">
-                <span class="material-symbols-outlined text-[18px]">bookmark_add</span><span data-guest-save-label>{{ __t('সেভ করুন') }}</span>
+              <a href="{{ route('login') }}" data-guest-open="save" data-guest-listing="{{ $listing->slug }}" class="h-full min-h-[5rem] w-full flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border border-outline-variant px-1.5 sm:px-2 py-2 text-center leading-tight font-label text-[11px] sm:text-label-sm text-on-surface-variant">
+                <span class="material-symbols-outlined text-[18px] shrink-0">bookmark_add</span><span data-guest-save-label class="max-w-full break-words">{{ __t('সেভ করুন') }}</span>
               </a>
             @endauth
-            <button type="button" data-share-gift data-url="{{ url()->current() }}" class="inline-flex items-center justify-center gap-1 rounded-xl border border-outline-variant px-2 py-2.5 font-label text-label-sm text-on-surface-variant hover:bg-surface-container">
-              <span class="material-symbols-outlined text-[18px]">share</span>{{ __t('শেয়ার') }}
+            <button type="button" data-share-gift data-url="{{ url()->current() }}" class="h-full min-h-[5rem] w-full flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border border-outline-variant px-1.5 sm:px-2 py-2 text-center leading-tight font-label text-[11px] sm:text-label-sm text-on-surface-variant hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[18px] shrink-0">share</span>{{ __t('শেয়ার') }}
             </button>
           </div>
           <div class="text-center pt-2 border-t border-outline-variant">

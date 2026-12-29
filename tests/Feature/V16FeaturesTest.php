@@ -243,6 +243,54 @@ class V16FeaturesTest extends TestCase
         $this->assertStringContainsString('SolaimanLipi', $css);
     }
 
+
+    public function test_admin_font_family_loads_on_public_and_member_layouts(): void
+    {
+        \App\Support\Settings::put('font.family', 'Kalpurush', 'font');
+        \App\Support\Settings::put('font.heading_family', 'SolaimanLipi', 'font');
+        \App\Support\Settings::put('font.load_google', '1', 'font');
+
+        $publicHtml = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('fonts.googleapis.com/css2?family=Kalpurush', $publicHtml);
+        $this->assertStringContainsString('family=SolaimanLipi:wght@600;700', $publicHtml);
+
+        $member = User::factory()->create(['status' => 'active']);
+        $memberHtml = $this->actingAs($member)->get('/handovers')->assertOk()->getContent();
+        $this->assertStringContainsString('fonts.googleapis.com/css2?family=Kalpurush', $memberHtml);
+        $this->assertStringContainsString('family=SolaimanLipi:wght@600;700', $memberHtml);
+        $this->assertStringContainsString('--font-body:"Kalpurush"', $memberHtml);
+    }
+
+    public function test_admin_can_choose_site_timezone_and_dhaka_is_the_default(): void
+    {
+        $this->assertSame('Asia/Dhaka', \App\Support\Settings::DEFAULTS['lang.timezone']);
+        $previousTimezone = config('app.timezone');
+        $previousPhpTimezone = date_default_timezone_get();
+        $admin = $this->admin();
+        try {
+            $this->actingAs($admin)->get('/admin/settings/language')
+                ->assertOk()
+                ->assertSee('Asia/Dhaka')
+                ->assertSee('UTC+06:00 (GMT+6)');
+
+            $this->actingAs($admin)->put('/admin/settings/language', ['lang_timezone' => 'Asia/Kolkata'])
+                ->assertRedirect();
+            $this->assertSame('Asia/Kolkata', \App\Support\Settings::get('lang.timezone'));
+
+            $this->actingAs($admin)->get('/handovers')->assertOk();
+            $this->assertSame('Asia/Kolkata', config('app.timezone'));
+            $this->assertSame('Asia/Kolkata', date_default_timezone_get());
+
+            $this->actingAs($admin)->put('/admin/settings/language', ['lang_timezone' => 'Invalid/Timezone'])
+                ->assertSessionHasErrors('lang_timezone');
+            $this->assertSame('Asia/Kolkata', \App\Support\Settings::get('lang.timezone'));
+        } finally {
+            config(['app.timezone' => $previousTimezone]);
+            date_default_timezone_set($previousPhpTimezone);
+            \App\Support\Settings::forget('lang.timezone');
+        }
+    }
+
     public function test_font_default_is_noto_sans_bengali(): void
     {
         $this->assertSame('Noto Sans Bengali', \App\Support\Settings::DEFAULTS['font.family']);

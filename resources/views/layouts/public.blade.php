@@ -11,11 +11,7 @@
   @include('partials.pwa-head')
   @include('partials.geo-instant')
   @include('partials.t-inline')
-  @if (setting_bool('font.load_google', true))
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={{ str_replace(' ', '+', setting('font.family', 'Noto Sans Bengali')) }}:wght@400;500;600;700&family={{ str_replace(' ', '+', setting('font.heading_family') ?: setting('font.family', 'Noto Sans Bengali')) }}:wght@600;700&display=swap">
-  @endif
+  @include('partials.site-fonts')
   @include('partials.ad-head')
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   {{-- অ্যাডমিন-নিয়ন্ত্রিত থিম: রঙ, কোণ, ফন্ট স্কেল --}}

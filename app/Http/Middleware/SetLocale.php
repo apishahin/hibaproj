@@ -14,9 +14,13 @@ class SetLocale
         $locale = \App\Support\Locale::resolve($request);
         app()->setLocale($locale);
 
-        if ($tz = setting('lang.timezone')) {
-            try { config(['app.timezone' => $tz]); date_default_timezone_set($tz); } catch (\Throwable $e) { /* অচল টাইমজোন উপেক্ষা */ }
+        $timezone = (string) setting('lang.timezone', 'Asia/Dhaka');
+        $validTimezones = \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC);
+        if (! in_array($timezone, $validTimezones, true)) {
+            $timezone = 'Asia/Dhaka';
         }
+        config(['app.timezone' => $timezone]);
+        date_default_timezone_set($timezone);
 
         $response = $next($request);
 
