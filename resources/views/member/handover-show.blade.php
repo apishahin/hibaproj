@@ -7,9 +7,13 @@
     $handoverProductTitle = content_t($handoverProduct?->title ?? $handover->wish?->title ?? __t('উপহার'));
     $handoverProductImage = $handoverProduct?->thumbUrl();
     $handoverChatEnabled = setting_bool('features.chat', true);
-    $allowSafeHub = setting_bool('handovers.allow_safe_hub', true);
+    $handoverOptions = \App\Support\GiftListingForm::handoverOptions();
+    $allowSafeHub = (bool) ($handoverOptions['safe_hub']['enabled'] ?? false);
     $allowDatePending = setting_bool('handovers.allow_date_pending', true);
-    $allowCustomPublicPlace = setting_bool('handovers.allow_custom_public_place', true);
+    $allowCustomPublicPlace = (bool) ($handoverOptions['public_landmark']['enabled'] ?? false);
+    $allowCourier = (bool) ($handoverOptions['courier']['enabled'] ?? false)
+      && $handoverProduct
+      && in_array('courier', $handoverProduct->handoverModes(), true);
   @endphp
   <header class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
     <div>
@@ -93,19 +97,19 @@
     <section class="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-primary-fixed/20 p-4 sm:flex-row sm:items-center sm:justify-between" aria-label="{{ __t('আপনার পরের কাজ') }}">
       <div><p class="font-label text-[10px] font-semibold uppercase tracking-wide text-primary">{{ __t('আপনার পরের কাজ') }}</p>
         @if ((int) $handover->logistics_version === 0)
-          <h2 class="mt-1 font-headline text-title-sm text-on-surface">{{ __t('একটি নিরাপদ স্থান ও সময় প্রস্তাব করুন') }}</h2><p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('প্রস্তাবের সঙ্গে আপনার সম্মতি নথিভুক্ত হবে; অপর পক্ষ আলাদাভাবে সম্মতি দেবেন।') }}</p>
+          <h2 class="mt-1 font-headline text-title-sm text-on-surface">{{ __t('হস্তান্তরের পদ্ধতি ও সময় প্রস্তাব করুন') }}</h2><p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('প্রস্তাবের সঙ্গে আপনার সম্মতি নথিভুক্ত হবে; অপর পক্ষ আলাদাভাবে সম্মতি দেবেন।') }}</p>
         @elseif (! $handover->logisticsMutuallyConfirmed() && $viewerLogisticsConfirmed)
           <h2 class="mt-1 font-headline text-title-sm text-on-surface">{{ __t('অপর পক্ষের সম্মতির অপেক্ষায়') }}</h2><p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('অপর পক্ষ সম্মতি দিলে পরিকল্পনা নিশ্চিত হবে।') }}</p>
         @elseif (! $handover->logisticsMutuallyConfirmed())
           <h2 class="mt-1 font-headline text-title-sm text-on-surface">{{ __t('প্রস্তাবটি দেখে সম্মতি দিন বা নতুন প্রস্তাব করুন') }}</h2><p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('পরিকল্পনা বদলালে দুজনের সম্মতি নতুন করে লাগবে।') }}</p>
         @elseif (! ($handover->donor_transfer_confirmed_at && $handover->recipient_transfer_confirmed_at))
-          <h2 class="mt-1 font-headline text-title-sm text-on-surface">{{ __t('পরিকল্পনা নিশ্চিত—সাক্ষাতের পর হস্তান্তর নিশ্চিত করুন') }}</h2><p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('বাস্তবে উপহার হস্তান্তর না হওয়া পর্যন্ত নিশ্চিত করবেন না।') }}</p>
+          <h2 class="mt-1 font-headline text-title-sm text-on-surface">{{ ($handover->handover_method ?? 'in_person') === 'courier' ? __t('পরিকল্পনা নিশ্চিত—কুরিয়ারে পাঠানো/পাওয়ার পর নিশ্চিত করুন') : __t('পরিকল্পনা নিশ্চিত—সাক্ষাতের পর হস্তান্তর নিশ্চিত করুন') }}</h2><p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ ($handover->handover_method ?? 'in_person') === 'courier' ? __t('দাতা কুরিয়ারে জমা দেওয়ার পর এবং প্রাপক পণ্য হাতে পাওয়ার পরই নিশ্চিত করবেন।') : __t('বাস্তবে উপহার হস্তান্তর না হওয়া পর্যন্ত নিশ্চিত করবেন না।') }}</p>
         @else
           <h2 class="mt-1 font-headline text-title-sm text-on-surface">{{ __t('হস্তান্তরের সময় PIN যাচাই করুন') }}</h2><p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('PIN চ্যাটে পাঠাবেন না; সরাসরি দেখা করার সময় যাচাই করুন।') }}</p>
         @endif
       </div>
       @if ((int) $handover->logistics_version === 0)
-        <a href="#schedule-form" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 py-2 font-label text-label-sm text-on-primary">{{ __t('স্থান ও সময় বাছুন') }} ↓</a>
+        <a href="#schedule-form" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 py-2 font-label text-label-sm text-on-primary">{{ __t('পদ্ধতি ও সময় বাছুন') }} ↓</a>
       @elseif (! $handover->logisticsMutuallyConfirmed() && ! $viewerLogisticsConfirmed)
         <a href="#handover-actions" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 py-2 font-label text-label-sm text-on-primary">{{ __t('প্রস্তাব দেখুন') }} ↓</a>
       @elseif ($handover->logisticsMutuallyConfirmed() && $handover->donor_transfer_confirmed_at && $handover->recipient_transfer_confirmed_at)
@@ -218,65 +222,130 @@
       @if (in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true) && in_array($handover->status, ['scheduled', 'at_hub'], true))
         @php
           $initialPlace = old('place_choice', old('custom_place_name') ? 'custom_public' : ($handover->place_type === 'custom_public' ? 'custom_public' : 'safe_hub'));
-          $hasExistingHandoverPlace = ($handover->place_type === 'safe_hub' && $handover->safe_hub_id)
-            || ($handover->place_type === 'custom_public' && filled($handover->custom_place_name));
+          $hasExistingSafeHub = ($handover->handover_method !== 'courier') && $handover->place_type === 'safe_hub' && $handover->safe_hub_id;
+          $hasExistingCustomPlace = ($handover->handover_method !== 'courier') && $handover->place_type === 'custom_public' && filled($handover->custom_place_name);
+          $hasExistingHandoverPlace = $hasExistingSafeHub || $hasExistingCustomPlace;
+          $canProposeInPerson = $allowSafeHub || $allowCustomPublicPlace || $hasExistingHandoverPlace;
+          $initialMethod = old('handover_method', $handover->handover_method ?? 'in_person');
+          if (! in_array($initialMethod, ['in_person', 'courier'], true)) $initialMethod = 'in_person';
+          if ($initialMethod === 'courier' && ! $allowCourier && $handover->handover_method !== 'courier') $initialMethod = 'in_person';
+          if ($initialMethod === 'in_person' && ! $canProposeInPerson && $allowCourier) $initialMethod = 'courier';
           if (! in_array($initialPlace, ['safe_hub', 'custom_public'], true)) $initialPlace = 'safe_hub';
+          if ($initialPlace === 'safe_hub' && ! $allowSafeHub && $allowCustomPublicPlace) $initialPlace = 'custom_public';
+          if ($initialPlace === 'custom_public' && ! $allowCustomPublicPlace && $allowSafeHub) $initialPlace = 'safe_hub';
         @endphp
         <section id="schedule-form" class="scroll-mt-24 rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 space-y-4">
           <div>
             <p class="font-label text-[10px] font-semibold uppercase tracking-wide text-primary">{{ __t('আপনার পরের কাজ') }}</p>
-            <h2 class="font-headline text-title-md text-on-surface">{{ __t('কোথায় ও কখন দেখা করবেন?') }}</h2>
-            <p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('একটি উপলভ্য বিকল্প বেছে নিন। প্রস্তাব পাঠালে আপনার সম্মতি নথিভুক্ত হবে; অপর পক্ষ আলাদাভাবে সম্মতি দেবেন।') }}</p>
+            <h2 class="font-headline text-title-md text-on-surface">{{ __t('কীভাবে ও কখন হস্তান্তর করবেন?') }}</h2>
+            <p class="mt-1 font-body text-body-sm text-on-surface-variant">{{ __t('সরাসরি হস্তান্তর বা কুরিয়ার বেছে নিন। প্রস্তাব পাঠালে আপনার সম্মতি নথিভুক্ত হবে; অপর পক্ষ আলাদাভাবে সম্মতি দেবেন।') }}</p>
           </div>
-          @if ($allowSafeHub || $allowCustomPublicPlace || $hasExistingHandoverPlace)
-          <form method="POST" action="{{ route('handovers.schedule', $handover) }}" class="space-y-4" data-handover-schedule data-initial-place="{{ $initialPlace }}">
+          @if ($allowSafeHub || $allowCustomPublicPlace || $hasExistingHandoverPlace || $allowCourier || $handover->handover_method === 'courier')
+          <form method="POST" action="{{ route('handovers.schedule', $handover) }}" class="space-y-4" data-handover-schedule data-initial-place="{{ $initialPlace }}" data-initial-method="{{ $initialMethod }}" data-can-in-person="{{ $canProposeInPerson ? '1' : '0' }}">
             @csrf
-            @if ($allowSafeHub && $allowCustomPublicPlace)
+              <input type="hidden" name="handover_method" value="{{ $initialMethod }}" data-handover-method-value>
+            @if ($allowCourier)
               <fieldset>
-                <legend class="mb-2 font-label text-label-md text-on-surface">{{ __t('১. নিরাপদ স্থান') }}</legend>
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label class="flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 {{ $initialPlace === 'safe_hub' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}">
-                    <input type="radio" name="place_choice" value="safe_hub" data-place-choice="safe_hub" @checked($initialPlace === 'safe_hub') class="mt-1 h-4 w-4 accent-primary">
-                    <span><strong class="block font-label text-label-sm text-on-surface">{{ __t('নিকটস্থ সেফ হাব') }}</strong><small class="font-body text-xs text-on-surface-variant">{{ __t('যাচাইকৃত নিরাপদ স্থান') }}</small></span>
-                  </label>
-                  <label class="flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border p-3 {{ $initialPlace === 'custom_public' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}">
-                    <input type="radio" name="place_choice" value="custom_public" data-place-choice="custom_public" @checked($initialPlace === 'custom_public') class="mt-1 h-4 w-4 accent-primary">
-                    <span><strong class="block font-label text-label-sm text-on-surface">{{ __t('পাবলিক স্থান') }}</strong><small class="font-body text-xs text-on-surface-variant">{{ __t('জনসমাগমের পরিচিত জায়গা') }}</small></span>
+                <legend class="mb-2 font-label text-label-md text-on-surface">{{ __t('হস্তান্তরের পদ্ধতি ও স্থান বেছে নিন') }}</legend>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  @if ($allowSafeHub)
+                    <label data-handover-choice-card class="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors hover:border-primary/60 focus-within:ring-2 focus-within:ring-primary/25 {{ $initialMethod === 'in_person' && $initialPlace === 'safe_hub' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}">
+                      <input type="radio" name="handover_choice" value="safe_hub" data-handover-choice @checked($initialMethod === 'in_person' && $initialPlace === 'safe_hub') class="h-4 w-4 shrink-0 accent-primary">
+                      <span><strong class="block font-label text-xs leading-4 text-on-surface">{{ __t('নিকটস্থ সেফ হাব') }}</strong><small class="font-body text-[10px] leading-4 text-on-surface-variant">{{ __t('নিরাপদ, যাচাইকৃত স্থান') }}</small></span>
+                    </label>
+                  @endif
+                  @if ($allowCustomPublicPlace)
+                    <label data-handover-choice-card class="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors hover:border-primary/60 focus-within:ring-2 focus-within:ring-primary/25 {{ $initialMethod === 'in_person' && $initialPlace === 'custom_public' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}">
+                      <input type="radio" name="handover_choice" value="custom_public" data-handover-choice @checked($initialMethod === 'in_person' && $initialPlace === 'custom_public') class="h-4 w-4 shrink-0 accent-primary">
+                      <span><strong class="block font-label text-xs leading-4 text-on-surface">{{ __t('পাবলিক স্থান') }}</strong><small class="font-body text-[10px] leading-4 text-on-surface-variant">{{ __t('পরিচিত জনসমাগমের স্থান') }}</small></span>
+                    </label>
+                  @endif
+                  <label data-handover-choice-card class="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors hover:border-primary/60 focus-within:ring-2 focus-within:ring-primary/25 {{ $initialMethod === 'courier' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}">
+                    <input type="radio" name="handover_choice" value="courier" data-handover-choice @checked($initialMethod === 'courier') class="h-4 w-4 shrink-0 accent-primary">
+                    <span><strong class="block font-label text-xs leading-4 text-on-surface">{{ __t('কুরিয়ার') }}</strong><small class="font-body text-[10px] leading-4 text-on-surface-variant">{{ __t('পছন্দের কুরিয়ার সেবা') }}</small></span>
                   </label>
                 </div>
               </fieldset>
+            @else
+              <p class="rounded-xl bg-surface-container-low p-3 font-body text-body-sm text-on-surface-variant">{{ __t('হস্তান্তরের পদ্ধতি') }}: <strong>{{ $initialMethod === 'courier' ? __t('কুরিয়ার') : __t('সরাসরি হস্তান্তর') }}</strong>@if ($initialMethod === 'courier') · {{ __t('অ্যাডমিন নতুন কুরিয়ার প্রস্তাব বন্ধ রেখেছেন; এই চলমান প্রস্তাবটি অপরিবর্তিত রাখা যাবে।') }}@endif</p>
+              @if ($canProposeInPerson && $initialMethod !== 'courier')
+                <fieldset>
+                  <legend class="mb-2 font-label text-label-md text-on-surface">{{ __t('নিরাপদ স্থান বেছে নিন') }}</legend>
+                  <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    @if ($allowSafeHub)
+                      <label data-handover-choice-card class="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors hover:border-primary/60 focus-within:ring-2 focus-within:ring-primary/25 {{ $initialPlace === 'safe_hub' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}"><input type="radio" name="handover_choice" value="safe_hub" data-handover-choice @checked($initialPlace === 'safe_hub') class="h-4 w-4 shrink-0 accent-primary"><span><strong class="block font-label text-xs leading-4 text-on-surface">{{ __t('নিকটস্থ সেফ হাব') }}</strong><small class="font-body text-[10px] leading-4 text-on-surface-variant">{{ __t('নিরাপদ, যাচাইকৃত স্থান') }}</small></span></label>
+                    @endif
+                    @if ($allowCustomPublicPlace)
+                      <label data-handover-choice-card class="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 transition-colors hover:border-primary/60 focus-within:ring-2 focus-within:ring-primary/25 {{ $initialPlace === 'custom_public' ? 'border-primary bg-primary-fixed/30' : 'border-outline-variant bg-surface' }}"><input type="radio" name="handover_choice" value="custom_public" data-handover-choice @checked($initialPlace === 'custom_public') class="h-4 w-4 shrink-0 accent-primary"><span><strong class="block font-label text-xs leading-4 text-on-surface">{{ __t('পাবলিক স্থান') }}</strong><small class="font-body text-[10px] leading-4 text-on-surface-variant">{{ __t('পরিচিত জনসমাগমের স্থান') }}</small></span></label>
+                    @endif
+                  </div>
+                </fieldset>
+              @endif
             @endif
 
-            @if ($allowSafeHub)
-              <div @if ($allowCustomPublicPlace) data-place-panel="safe_hub" @endif @if ($allowCustomPublicPlace && $initialPlace !== 'safe_hub') hidden @endif>
-                <label class="block font-label text-label-sm text-on-surface">{{ __t('সেফ হাব বেছে নিন') }}
-                  <select name="safe_hub_id" @if ($allowSafeHub && $allowCustomPublicPlace) data-place-control="safe_hub" @if ($initialPlace === 'safe_hub') required @else disabled @endif @elseif ($handover->place_type !== 'custom_public') required @endif class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
-                    <option value="">{{ __t('একটি সেফ হাব বেছে নিন') }}</option>
-                    @foreach (\App\Models\SafeHub::active()->get() as $hub)
-                      <option value="{{ $hub->id }}" @selected((int) old('safe_hub_id', $handover->place_type === 'safe_hub' ? $handover->safe_hub_id : 0) === (int) $hub->id)>{{ place($hub) }}</option>
+            @if ($canProposeInPerson || $allowCourier || $handover->handover_method === 'courier')
+              @if ($canProposeInPerson)
+                @if ($allowSafeHub)
+                  <div data-place-panel="safe_hub" @if ($initialMethod === 'courier' || $initialPlace !== 'safe_hub') hidden @endif>
+                    <label class="block font-label text-label-sm text-on-surface">{{ __t('সেফ হাব বেছে নিন') }}
+                      <select name="safe_hub_id" data-place-control="safe_hub" @if ($initialMethod !== 'in_person' || $initialPlace !== 'safe_hub') disabled @else required @endif class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
+                        <option value="">{{ __t('একটি সেফ হাব বেছে নিন') }}</option>
+                        @foreach (\App\Models\SafeHub::active()->get() as $hub)
+                          <option value="{{ $hub->id }}" @selected((int) old('safe_hub_id', $handover->place_type === 'safe_hub' ? $handover->safe_hub_id : 0) === (int) $hub->id)>{{ place($hub) }}</option>
+                        @endforeach
+                      </select>
+                    </label>
+                  </div>
+                @elseif ($hasExistingSafeHub)
+                  <div data-place-panel="safe_hub" @if ($initialMethod === 'courier' || $initialPlace !== 'safe_hub') hidden @endif>
+                    <input type="hidden" name="safe_hub_id" value="{{ $handover->safe_hub_id }}">
+                    <p class="rounded-xl bg-surface-container-low p-3 font-body text-body-sm text-on-surface-variant" data-existing-place>{{ __t('বর্তমান সেফ হাব') }}: {{ place($handover->hub) }}</p>
+                  </div>
+                @endif
+
+                @if ($allowCustomPublicPlace)
+                  <div data-place-panel="custom_public" @if ($initialMethod === 'courier' || $initialPlace !== 'custom_public') hidden @endif>
+                    <label class="block font-label text-label-sm text-on-surface">{{ __t('পাবলিক স্থানের নাম') }}
+                      <input name="custom_place_name" data-place-control="custom_public" @if ($initialMethod !== 'in_person' || $initialPlace !== 'custom_public') disabled @else required @endif maxlength="180" value="{{ old('custom_place_name', $handover->place_type === 'custom_public' ? $handover->custom_place_name : '') }}" class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5" placeholder="{{ __t('যেমন: পরিচিত মেট্রো স্টেশন বা জনসমাগমের স্থান') }}">
+                    </label>
+                  </div>
+                @elseif ($hasExistingCustomPlace)
+                  <div data-place-panel="custom_public" @if ($initialMethod === 'courier' || $initialPlace !== 'custom_public') hidden @endif>
+                    <p class="rounded-xl bg-surface-container-low p-3 font-body text-body-sm text-on-surface-variant" data-existing-place>{{ __t('বর্তমান পাবলিক স্থান') }}: {{ $handover->custom_place_name }}</p>
+                  </div>
+                @endif
+                @error('safe_hub_id')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
+                @error('custom_place_name')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
+              @elseif ($allowCourier)
+                <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 font-body text-body-sm text-amber-950" role="status">{{ __t('অ্যাডমিন সেফ হাব ও কাস্টম পাবলিক স্থান বন্ধ রেখেছেন। কুরিয়ার পদ্ধতি বেছে নিন, অথবা অ্যাডমিনের সঙ্গে যোগাযোগ করুন।') }}</div>
+              @endif
+            @endif
+
+            @if ($allowCourier || $handover->handover_method === 'courier')
+              <div data-courier-panel @if ($initialMethod !== 'courier') hidden @endif>
+                <label class="block font-label text-label-sm text-on-surface">{{ __t('কুরিয়ার প্রতিষ্ঠান') }} <span class="font-body text-xs text-on-surface-variant">({{ __t('ঐচ্ছিক') }})</span>
+                  @php
+                    $courierProviders = ['Pathao Courier', 'Sundarban Courier Service', 'RedX', 'Steadfast Courier', 'eCourier', 'Paperfly', 'SA Paribahan'];
+                    $selectedCourier = old('courier_name', $handover->handover_method === 'courier' ? $handover->courier_name : '');
+                  @endphp
+                  @if (! $allowCourier)<input type="hidden" name="courier_name" value="{{ $selectedCourier }}">@endif
+                  <select @if ($allowCourier) name="courier_name" @endif data-courier-name @if (! $allowCourier) disabled @endif class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5">
+                    <option value="">{{ __t('এখনো ঠিক করিনি / পরে ঠিক করব') }}</option>
+                    @if (filled($selectedCourier) && ! in_array($selectedCourier, $courierProviders, true))
+                      <option value="{{ $selectedCourier }}" selected>{{ $selectedCourier }}</option>
+                    @endif
+                    @foreach ($courierProviders as $provider)
+                      <option value="{{ $provider }}" @selected($selectedCourier === $provider)>{{ $provider }}</option>
                     @endforeach
+                    <option value="অন্যান্য" @selected($selectedCourier === 'অন্যান্য')>{{ __t('অন্যান্য') }}</option>
                   </select>
                 </label>
+                <p class="mt-2 rounded-xl bg-primary-fixed/30 p-3 font-body text-body-sm text-on-surface-variant">{{ __t('দাতা ও প্রাপক প্রস্তাব দেখে একই কুরিয়ার প্রতিষ্ঠান নিশ্চিত করতে পারবেন। নাম না জানলে ফাঁকা রাখুন; ঠিকানা, ফোন নম্বর বা tracking তথ্য এখানে চাওয়া হবে না।') }}</p>
               </div>
-            @elseif ($handover->place_type === 'safe_hub' && $handover->safe_hub_id)
-              <input type="hidden" name="safe_hub_id" value="{{ $handover->safe_hub_id }}">
-              <p class="rounded-xl bg-surface-container-low p-3 font-body text-body-sm text-on-surface-variant" data-existing-place>{{ __t('বর্তমান সেফ হাব') }}: {{ place($handover->hub) }}</p>
             @endif
-
-            @if ($allowCustomPublicPlace)
-              <div @if ($allowSafeHub && $allowCustomPublicPlace) data-place-panel="custom_public" @endif @if ($allowSafeHub && $initialPlace !== 'custom_public') hidden @endif>
-                <label class="block font-label text-label-sm text-on-surface">{{ __t('পাবলিক স্থানের নাম') }}
-                  <input name="custom_place_name" @if ($allowSafeHub && $allowCustomPublicPlace) data-place-control="custom_public" @if ($initialPlace === 'custom_public') required @else disabled @endif @elseif (! ($handover->place_type === 'safe_hub' && $handover->safe_hub_id)) required @endif maxlength="180" value="{{ old('custom_place_name', $handover->place_type === 'custom_public' ? $handover->custom_place_name : '') }}" class="mt-1 min-h-11 w-full rounded-xl border border-outline-variant bg-surface px-3 py-2.5" placeholder="{{ __t('যেমন: পরিচিত মেট্রো স্টেশন বা জনসমাগমের স্থান') }}">
-                </label>
-              </div>
-            @elseif ($handover->place_type === 'custom_public')
-              <p class="rounded-xl bg-surface-container-low p-3 font-body text-body-sm text-on-surface-variant" data-existing-place>{{ __t('বর্তমান পাবলিক স্থান') }}: {{ $handover->custom_place_name }}</p>
-            @endif
-            @error('safe_hub_id')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
-            @error('custom_place_name')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
 
             <fieldset>
-              <legend class="mb-2 font-label text-label-md text-on-surface">{{ __t('২. সুবিধাজনক সময়') }}</legend>
+              <legend class="mb-2 font-label text-label-md text-on-surface"><span data-date-label-in-person @if ($initialMethod === 'courier') hidden @endif>{{ __t('২. সুবিধাজনক সময়') }}</span><span data-date-label-courier @if ($initialMethod !== 'courier') hidden @endif>{{ __t('২. সম্ভাব্য পাঠানোর সময়') }}</span></legend>
               <div class="flex flex-wrap gap-2">
                 @foreach ([[1, 11, __t('আগামীকাল ১১টা')], [1, 17, __t('আগামীকাল বিকেল ৫টা')], [2, 17, __t('পরশু বিকেল ৫টা')]] as [$days, $hour, $text])
                   <button type="button" data-quick-day="{{ $days }}" data-quick-hour="{{ $hour }}" class="min-h-10 rounded-xl border border-outline-variant px-3 py-2 font-label text-label-sm text-on-surface hover:border-primary hover:bg-primary-fixed/20">{{ $text }}</button>
@@ -287,17 +356,17 @@
               </label>
               @error('scheduled_at')<p class="mt-1 font-body text-body-sm text-error">{{ $message }}</p>@enderror
               @if ($allowDatePending)
-                <label class="mt-3 flex cursor-pointer items-start gap-2 font-body text-body-sm text-on-surface"><input type="hidden" name="date_pending" value="0"><input type="checkbox" name="date_pending" value="1" data-date-pending @checked(old('date_pending', $handover->date_pending)) class="mt-0.5 h-4 w-4 accent-primary"><span>{{ __t('সময় পরে ঠিক করব') }}</span></label>
+                <label class="mt-3 flex cursor-pointer items-start gap-2 font-body text-body-sm text-on-surface"><input type="hidden" name="date_pending" value="0"><input type="checkbox" name="date_pending" value="1" data-date-pending @checked(old('date_pending', $handover->date_pending)) class="mt-0.5 h-4 w-4 accent-primary"><span><span data-later-label-in-person @if ($initialMethod === 'courier') hidden @endif>{{ __t('সময় পরে ঠিক করব') }}</span><span data-later-label-courier @if ($initialMethod !== 'courier') hidden @endif>{{ __t('পাঠানোর সময় পরে ঠিক করব') }}</span></span></label>
               @else
                 <input type="hidden" name="date_pending" value="0">
               @endif
               @error('date_pending')<p class="mt-1 font-body text-body-sm text-error">{{ $message }}</p>@enderror
             </fieldset>
-            <p class="rounded-xl bg-primary-fixed/30 p-3 font-body text-body-sm text-on-surface-variant">{{ __t('বাসার ঠিকানা বা ফোন নম্বর দেবেন না। দিনের আলোতে, জনসমাগমে দেখা করুন।') }}</p>
-            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary/90">{{ __t('প্রস্তাব পাঠান ও সম্মতি দিন') }}</button>
+            <p data-safety-in-person @if ($initialMethod === 'courier') hidden @endif class="rounded-xl bg-primary-fixed/30 p-3 font-body text-body-sm text-on-surface-variant">{{ __t('বাসার ঠিকানা বা ফোন নম্বর দেবেন না। দিনের আলোতে, জনসমাগমে দেখা করুন।') }}</p>
+            <button type="submit" data-handover-schedule-submit @disabled(! $canProposeInPerson && ! $allowCourier && $handover->handover_method !== 'courier') class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-2.5 font-label text-label-md text-on-primary hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">{{ __t('প্রস্তাব পাঠান ও সম্মতি দিন') }}</button>
           </form>
           @else
-            <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 font-body text-body-sm text-amber-950" role="status">{{ __t('অ্যাডমিন বর্তমানে সেফ হাব ও কাস্টম পাবলিক স্থান—দুটিই বন্ধ রেখেছেন। স্থান নির্ধারণ চালু হলে এখানে প্রস্তাব দিতে পারবেন।') }}</div>
+            <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 font-body text-body-sm text-amber-950" role="status">{{ __t('অ্যাডমিন সেফ হাব, কাস্টম পাবলিক স্থান ও কুরিয়ার—সব পদ্ধতি বন্ধ রেখেছেন। নতুন প্রস্তাব দিতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।') }}</div>
           @endif
         </section>
       @endif
@@ -373,9 +442,12 @@
         <dl class="grid grid-cols-1 gap-3 font-body text-body-sm">
           <div><dt class="text-on-surface-variant">{{ __t('পণ্য') }}</dt><dd class="text-on-surface font-label">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('রেফারেন্স') }}</dt><dd class="text-on-surface font-label tabular-nums">{{ $handover->reference_code }}</dd></div>
+          <div><dt class="text-on-surface-variant">{{ __t('হস্তান্তরের পদ্ধতি') }}</dt><dd class="text-on-surface">{{ ($handover->handover_method ?? 'in_person') === 'courier' ? __t('কুরিয়ার') : __t('সরাসরি হস্তান্তর') }}@if (($handover->handover_method ?? 'in_person') === 'courier') · {{ $handover->courier_name ?: __t('কুরিয়ারের নাম উল্লেখ করা হয়নি') }}@endif</dd></div>
+          @if (($handover->handover_method ?? 'in_person') !== 'courier')
           <div><dt class="text-on-surface-variant">{{ __t('হস্তান্তরের স্থান') }}</dt><dd class="text-on-surface">{{ $handover->place_type === 'custom_public' ? $handover->custom_place_name : place($handover->hub, '—') }}</dd>
             @if ($handover->place_type === 'custom_public' && $handover->custom_place_details)<p class="mt-1 text-on-surface-variant">{{ $handover->custom_place_details }}</p>@endif
           </div>
+          @endif
           <div><dt class="text-on-surface-variant">{{ __t('সময়') }}</dt><dd class="text-on-surface tabular-nums">{{ (int) $handover->logistics_version === 0 && $handover->scheduled_at ? __t('পুরনো, পুনরায় নিশ্চিত করতে হবে: ').$handover->scheduled_at->isoFormat('D MMMM YYYY, h:mm A') : ($handover->date_pending ? __t('তারিখ পরে ঠিক হবে') : ($handover->scheduled_at?->isoFormat('D MMMM YYYY, h:mm A') ?? __t('এখনো প্রস্তাব করা হয়নি'))) }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('পরিকল্পনার সম্মতি') }}</dt><dd class="text-on-surface">{{ $handover->logisticsMutuallyConfirmed() ? __t('দুই পক্ষ সম্মত') : __t('দুই পক্ষের সম্মতি বাকি') }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('দাতার বাস্তব হস্তান্তর নিশ্চিতকরণ') }}</dt><dd class="text-on-surface">{{ $handover->donor_transfer_confirmed_at ? __t('নিশ্চিত') : __t('বাকি') }}</dd></div>
@@ -419,9 +491,9 @@
             @endif
             @if ($handover->logisticsMutuallyConfirmed() && ! $handover->date_pending && $handover->scheduled_at && in_array(auth()->id(), [$handover->donor_id, $handover->recipient_id], true))
               @if (!(auth()->id() === $handover->donor_id ? $handover->donor_transfer_confirmed_at : $handover->recipient_transfer_confirmed_at))
-                <form method="POST" action="{{ route('handovers.transfer.confirm', $handover) }}" onsubmit="return confirm('{{ __t('শুধু বাস্তবে হস্তান্তর সম্পন্ন হলে নিশ্চিত করুন।') }}')">
+                <form method="POST" action="{{ route('handovers.transfer.confirm', $handover) }}" onsubmit="return confirm('{{ __t(($handover->handover_method ?? 'in_person') === 'courier' ? (auth()->id() === $handover->donor_id ? 'কুরিয়ারে পণ্য জমা দেওয়ার পর নিশ্চিত করুন।' : 'পণ্য হাতে পাওয়ার পর নিশ্চিত করুন।') : 'শুধু বাস্তবে হস্তান্তর সম্পন্ন হলে নিশ্চিত করুন।') }}')">
                   @csrf
-                  <button class="inline-flex items-center gap-2 border border-primary text-primary rounded-xl px-5 py-2.5 font-label text-label-lg"><span class="material-symbols-outlined">inventory</span>{{ __t('বাস্তবে হস্তান্তর হয়েছে') }}</button>
+                  <button class="inline-flex items-center gap-2 border border-primary text-primary rounded-xl px-5 py-2.5 font-label text-label-lg"><span class="material-symbols-outlined">inventory</span>{{ ($handover->handover_method ?? 'in_person') === 'courier' ? __t(auth()->id() === $handover->donor_id ? 'কুরিয়ারে পাঠানো হয়েছে' : 'কুরিয়ার থেকে পেয়েছি') : __t('বাস্তবে হস্তান্তর হয়েছে') }}</button>
                 </form>
               @endif
             @endif
@@ -483,7 +555,7 @@
 
 </div>
 
-<dialog id="handover-proposal-dialog" data-later-text="{{ __t('সময় পরে ঠিক হবে') }}" class="w-full max-w-md rounded-2xl border-0 bg-surface-container-lowest p-5 text-on-surface shadow-xl" style="position:fixed; inset:0; margin:auto; width:min(28rem, calc(100vw - 2rem)); max-width:calc(100vw - 2rem);">
+<dialog id="handover-proposal-dialog" data-later-text="{{ __t('সময় পরে ঠিক হবে') }}" data-courier-text="{{ __t('কুরিয়ার') }}" class="w-full max-w-md rounded-2xl border-0 bg-surface-container-lowest p-5 text-on-surface shadow-xl" style="position:fixed; inset:0; margin:auto; width:min(28rem, calc(100vw - 2rem)); max-width:calc(100vw - 2rem);">
   <h2 class="font-headline text-title-md text-on-surface">{{ __t('প্রস্তাবটি পাঠাবেন?') }}</h2>
   <p class="mt-2 font-body text-body-sm text-on-surface-variant" data-proposal-review></p>
   <p class="mt-2 font-body text-body-sm text-on-surface-variant">{{ __t('পরে বদলালে দুজনের সম্মতি আবার লাগবে।') }}</p>
@@ -498,12 +570,17 @@
   const form = document.querySelector('[data-handover-schedule]');
   const dialog = document.getElementById('handover-proposal-dialog');
   if (form) {
-    const choices = [...form.querySelectorAll('[data-place-choice]')];
-    const panels = [...form.querySelectorAll('[data-place-panel]')];
-    const syncPlace = (type) => {
+    const choices = [...form.querySelectorAll('[data-handover-choice]')];
+    const placePanels = [...form.querySelectorAll('[data-place-panel]')];
+    const methodInput = form.querySelector('[data-handover-method-value]');
+    const courierPanel = form.querySelector('[data-courier-panel]');
+    const scheduleSubmit = form.querySelector('[data-handover-schedule-submit]');
+    const syncChoice = (choice) => {
+      const courier = choice === 'courier';
+      if (methodInput) methodInput.value = courier ? 'courier' : 'in_person';
       choices.forEach((radio) => {
-        radio.checked = radio.value === type;
-        const label = radio.closest('label');
+        radio.checked = radio.value === choice;
+        const label = radio.closest('[data-handover-choice-card]');
         if (label) {
           label.classList.toggle('border-primary', radio.checked);
           label.classList.toggle('bg-primary-fixed/30', radio.checked);
@@ -511,19 +588,52 @@
           label.classList.toggle('bg-surface', !radio.checked);
         }
       });
-      panels.forEach((panel) => {
-        const active = panel.dataset.placePanel === type;
+      placePanels.forEach((panel) => {
+        const active = !courier && panel.dataset.placePanel === choice;
         panel.hidden = !active;
         panel.querySelectorAll('[data-place-control]').forEach((control) => {
           control.disabled = !active;
           control.required = active;
         });
       });
+      if (courierPanel) {
+        courierPanel.hidden = !courier;
+        courierPanel.querySelectorAll('[data-courier-name]').forEach((control) => {
+          if (control.dataset.courierLocked === undefined) control.dataset.courierLocked = control.disabled ? '1' : '0';
+          control.disabled = !courier || control.dataset.courierLocked === '1';
+        });
+      }
+      const inPersonDateLabel = form.querySelector('[data-date-label-in-person]');
+      const courierDateLabel = form.querySelector('[data-date-label-courier]');
+      const inPersonSafety = form.querySelector('[data-safety-in-person]');
+      const inPersonLaterLabel = form.querySelector('[data-later-label-in-person]');
+      const courierLaterLabel = form.querySelector('[data-later-label-courier]');
+      if (inPersonSafety) inPersonSafety.hidden = courier;
+      if (inPersonDateLabel) inPersonDateLabel.hidden = courier;
+      if (courierDateLabel) courierDateLabel.hidden = !courier;
+      if (inPersonLaterLabel) inPersonLaterLabel.hidden = courier;
+      if (courierLaterLabel) courierLaterLabel.hidden = !courier;
+      if (scheduleSubmit) scheduleSubmit.disabled = !courier && form.dataset.canInPerson !== '1';
     };
     if (choices.length) {
-      const initial = choices.find((radio) => radio.checked)?.value || form.dataset.initialPlace;
-      syncPlace(initial);
-      choices.forEach((radio) => radio.addEventListener('change', () => syncPlace(radio.value)));
+      const initialChoice = choices.find((radio) => radio.checked)?.value || (form.dataset.initialMethod === 'courier' ? 'courier' : form.dataset.initialPlace);
+      syncChoice(initialChoice);
+      choices.forEach((radio) => radio.addEventListener('change', () => syncChoice(radio.value)));
+    } else {
+      const currentMethod = methodInput?.value || form.dataset.initialMethod || 'in_person';
+      if (courierPanel) courierPanel.hidden = currentMethod !== 'courier';
+      const inPersonDateLabel = form.querySelector('[data-date-label-in-person]');
+      const courierDateLabel = form.querySelector('[data-date-label-courier]');
+      const inPersonSafety = form.querySelector('[data-safety-in-person]');
+      const inPersonLaterLabel = form.querySelector('[data-later-label-in-person]');
+      const courierLaterLabel = form.querySelector('[data-later-label-courier]');
+      const courier = currentMethod === 'courier';
+      if (inPersonSafety) inPersonSafety.hidden = courier;
+      if (inPersonDateLabel) inPersonDateLabel.hidden = courier;
+      if (courierDateLabel) courierDateLabel.hidden = !courier;
+      if (inPersonLaterLabel) inPersonLaterLabel.hidden = courier;
+      if (courierLaterLabel) courierLaterLabel.hidden = !courier;
+      if (scheduleSubmit) scheduleSubmit.disabled = !courier && form.dataset.canInPerson !== '1';
     }
     const date = form.querySelector('[data-scheduled-at]');
     const later = form.querySelector('[data-date-pending]');
@@ -555,12 +665,17 @@
       if (!dialog || typeof dialog.showModal !== 'function') return;
       event.preventDefault();
       if (!form.reportValidity()) return;
-      const selected = form.querySelector('[data-place-choice]:checked')?.value;
+      const method = form.querySelector('[name="handover_method"]')?.value || 'in_person';
+      const selected = form.querySelector('[data-handover-choice]:checked')?.value;
       const custom = form.querySelector('[name="custom_place_name"]');
       const hub = form.querySelector('[name="safe_hub_id"]');
-      const placeLabel = selected === 'custom_public' || (custom && !custom.disabled && custom.value.trim())
-        ? (custom?.value.trim() || form.querySelector('[data-existing-place]')?.textContent.trim() || '')
-        : (hub?.selectedOptions?.[0]?.textContent.trim() || form.querySelector('[data-existing-place]')?.textContent.trim() || '');
+      const courierControl = form.querySelector('[data-courier-name]');
+      const courierName = courierControl?.value ? courierControl.selectedOptions?.[0]?.textContent.trim() : '';
+      const placeLabel = method === 'courier'
+        ? [dialog.dataset.courierText, courierName].filter(Boolean).join(' · ')
+        : (selected === 'custom_public' || (custom && !custom.disabled && custom.value.trim())
+          ? (custom?.value.trim() || form.querySelector('[data-existing-place]')?.textContent.trim() || '')
+          : (hub?.selectedOptions?.[0]?.textContent.trim() || form.querySelector('[data-existing-place]')?.textContent.trim() || ''));
       const timeLabel = later?.checked ? dialog.dataset.laterText : (date?.value ? new Date(date.value).toLocaleString(document.documentElement.lang || 'bn-BD', { dateStyle: 'medium', timeStyle: 'short' }) : '');
       dialog.querySelector('[data-proposal-review]').textContent = [placeLabel, timeLabel].filter(Boolean).join(' · ');
       dialog.showModal();

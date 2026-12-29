@@ -151,7 +151,7 @@ class HandoverTest extends TestCase
 
         try {
             $this->actingAs($donor)->get(route('handovers.show', $handover))->assertOk()
-                ->assertDontSee('data-place-choice="safe_hub"', false)
+                ->assertDontSee('name="handover_choice" value="safe_hub"', false)
                 ->assertSee('name="custom_place_name"', false)
                 ->assertDontSee('name="date_pending" value="1"', false)
                 ->assertSee('name="date_pending" value="0"', false)
@@ -167,18 +167,19 @@ class HandoverTest extends TestCase
         }
     }
 
-    public function test_handover_page_explains_when_admin_disables_both_new_place_methods(): void
+    public function test_handover_page_explains_when_admin_disables_all_handover_methods(): void
     {
         [$donor, , $handover] = $this->makeHandover();
         $handover->update(['place_type' => 'safe_hub', 'safe_hub_id' => null, 'custom_place_name' => null]);
         \App\Support\Settings::fake([
             'handovers.allow_safe_hub' => false,
             'handovers.allow_custom_public_place' => false,
+            'listings.handover_options' => ['courier' => ['enabled' => false]],
         ]);
 
         try {
             $this->actingAs($donor)->get(route('handovers.show', $handover))->assertOk()
-                ->assertSee('দুটিই বন্ধ রেখেছেন')
+                ->assertSee('সব পদ্ধতি বন্ধ রেখেছেন')
                 ->assertDontSee('data-handover-schedule data-initial-place=', false);
         } finally {
             \App\Support\Settings::resetFake();
@@ -210,6 +211,84 @@ class HandoverTest extends TestCase
             ->assertOk()->getContent();
         $this->assertStringContainsString('data-handover-product-placeholder', $htmlWithoutPhoto);
         $this->assertStringNotContainsString('data-handover-product-image', $htmlWithoutPhoto);
+    }
+
+    public function test_courier_method_saves_optional_name_and_respects_admin_toggle(): void
+    {
+        [$donor, $recipient, $withName] = $this->makeHandover();
+        $withName->listing->update(['handover_modes' => ['courier']]);
+        \App\Support\Settings::fake([
+            'listings.handover_options' => ['courier' => ['enabled' => true]],
+            'handovers.allow_safe_hub' => false,
+            'handovers.allow_custom_public_place' => false,
+            'handovers.allow_date_pending' => true,
+        ]);
+
+        try {
+            $this->actingAs($donor)->post(route('handovers.schedule', $withName), [
+                'handover_method' => 'courier',
+                'courier_name' => 'Pathao',
+                'date_pending' => '1',
+            ])->assertRedirect();
+            $this->assertDatabaseHas('handovers', [
+                'id' => $withName->id,
+                'handover_method' => 'courier',
+                'courier_name' => 'Pathao',
+            ]);
+            $this->actingAs($donor)->get(route('handovers.show', $withName))->assertOk()
+                ->assertSee('কুরিয়ার')->assertSee('Pathao')
+                ->assertSee('name="handover_choice" value="courier"', false)
+                ->assertSee('Sundarban Courier Service')->assertSee('Steadfast Courier')
+                ->assertSee('এখনো ঠিক করিনি / পরে ঠিক করব');
+            $this->actingAs($recipient)->post(route('handovers.schedule', $withName), [
+                'handover_method' => 'courier', 'courier_name' => 'RedX', 'date_pending' => '1',
+            ])->assertRedirect();
+            $this->assertDatabaseHas('handovers', ['id' => $withName->id, 'courier_name' => 'RedX']);
+            $this->actingAs($recipient)->get(route('handovers.show', $withName))->assertOk()->assertSee('RedX');
+
+            [$donorUnsupported, , $unsupported] = $this->makeHandover();
+            $unsupported->listing->update(['handover_modes' => ['safe_hub'], 'handover_mode' => 'safe_hub']);
+            $this->actingAs($donorUnsupported)->get(route('handovers.show', $unsupported))->assertOk()
+                ->assertDontSee('name="courier_name"', false)
+                ->assertDontSee('name="handover_choice" value="courier"', false);
+            $this->actingAs($donorUnsupported)->post(route('handovers.schedule', $unsupported), [
+                'handover_method' => 'courier', 'courier_name' => 'Pathao', 'date_pending' => '1',
+            ])->assertStatus(422);
+
+            [$donorWithoutName, , $withoutName] = $this->makeHandover();
+            $withoutName->listing->update(['handover_modes' => ['courier']]);
+            $this->actingAs($donorWithoutName)->post(route('handovers.schedule', $withoutName), [
+                'handover_method' => 'courier',
+                'courier_name' => '',
+                'date_pending' => '1',
+            ])->assertRedirect();
+            $this->assertDatabaseHas('handovers', [
+                'id' => $withoutName->id,
+                'handover_method' => 'courier',
+                'courier_name' => null,
+            ]);
+
+            \App\Support\Settings::fake(['listings.handover_options' => ['courier' => ['enabled' => false]]]);
+            // Admin বন্ধ করলেও আগে থেকেই কুরিয়ারে থাকা handover একই পদ্ধতিতে এগোতে পারবে।
+            $this->actingAs($donorWithoutName)->post(route('handovers.schedule', $withoutName), [
+                'handover_method' => 'courier',
+                'courier_name' => '',
+                'date_pending' => '1',
+            ])->assertRedirect();
+
+            [$donorDisabled, , $disabled] = $this->makeHandover();
+            $disabled->listing->update(['handover_modes' => ['courier']]);
+            $this->actingAs($donorDisabled)->post(route('handovers.schedule', $disabled), [
+                'handover_method' => 'courier',
+                'courier_name' => 'Pathao',
+                'date_pending' => '1',
+            ])->assertStatus(422);
+            $this->actingAs($donorDisabled)->get(route('handovers.show', $disabled))->assertOk()
+                ->assertDontSee('name="courier_name"', false)
+                ->assertDontSee('name="handover_choice" value="courier"', false);
+        } finally {
+            \App\Support\Settings::resetFake();
+        }
     }
 
     public function test_handover_page_hides_redundant_place_fields_and_moves_cancellation_to_bottom(): void

@@ -141,6 +141,37 @@ class ListingTest extends TestCase
         $this->assertTrue($fields[0]['required']);
     }
 
+    public function test_handover_page_method_toggles_are_together_in_gift_form_settings(): void
+    {
+        $admin = User::where('email', 'admin@hiba.test')->firstOrFail();
+        $this->actingAs($admin)->get('/admin/settings/gift_form')->assertOk()
+            ->assertSee('হস্তান্তর পেজ সেটিংস')
+            ->assertSee('name="handover_options[safe_hub][enabled]"', false)
+            ->assertSee('name="handover_options[public_landmark][enabled]"', false)
+            ->assertSee('name="handover_options[courier][enabled]"', false);
+        $this->actingAs($admin)->get('/admin/settings/features')->assertOk()
+            ->assertDontSee('handovers_allow_safe_hub', false)
+            ->assertDontSee('handovers_allow_custom_public_place', false);
+
+        $options = \App\Support\GiftListingForm::handoverOptions();
+        $options['safe_hub']['enabled'] = false;
+        $options['safe_hub']['default'] = false;
+        $options['public_landmark']['enabled'] = true;
+        $options['public_landmark']['default'] = true;
+        $options['courier']['enabled'] = true;
+        $options['courier']['default'] = true;
+        $formRules = \App\Support\GiftListingForm::rules();
+        $this->actingAs($admin)->put(route('admin.settings.update', 'gift_form'), [
+            'title_min' => $formRules['title_min'],
+            'description_min' => $formRules['description_min'],
+            'handover_options' => $options,
+        ])->assertRedirect('/admin/settings/gift_form');
+
+        $this->assertFalse(setting_bool('handovers.allow_safe_hub', true));
+        $this->assertTrue(setting_bool('handovers.allow_custom_public_place', false));
+        $this->assertTrue(\App\Support\GiftListingForm::handoverOptions()['courier']['enabled']);
+    }
+
     public function test_admin_gift_form_builder_controls_rendering_and_server_side_choices(): void
     {
         $admin = User::where('email', 'admin@hiba.test')->firstOrFail();
@@ -177,7 +208,7 @@ class ListingTest extends TestCase
 
         $handover = \App\Support\GiftListingForm::handoverOptions();
         foreach ($handover as $key => &$option) {
-            $option['enabled'] = $key === 'pickup' ? '1' : '0';
+            $option['enabled'] = in_array($key, ['pickup', 'safe_hub'], true) ? '1' : '0';
             $option['default'] = $key === 'pickup';
         }
         unset($option);

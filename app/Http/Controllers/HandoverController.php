@@ -76,63 +76,92 @@ class HandoverController extends Controller
     {
         abort_unless(in_array($request->user()->id, [$handover->donor_id, $handover->recipient_id], true), 403);
         abort_unless(in_array($handover->status, ['scheduled', 'at_hub'], true), 403);
+
+        $handoverOptions = \App\Support\GiftListingForm::handoverOptions();
+        $allowCourier = (bool) ($handoverOptions['courier']['enabled'] ?? false)
+            && $handover->listing
+            && in_array('courier', $handover->listing->handoverModes(), true);
+        $handoverMethod = (string) $request->input('handover_method', $handover->handover_method ?: 'in_person');
+        $request->merge(['handover_method' => $handoverMethod]);
+
         // If no date was supplied and deferred scheduling is enabled, treat it as an intentional later-date choice.
         if (! $request->filled('scheduled_at') && setting_bool('handovers.allow_date_pending', true)) {
             $request->merge(['date_pending' => '1']);
         }
 
-        $allowCustomPublicPlace = setting_bool('handovers.allow_custom_public_place', true);
-        $customPlaceName = trim((string) $request->input('custom_place_name', ''));
-        if ($allowCustomPublicPlace && $customPlaceName !== '') {
-            $placeType = 'custom_public';
-        } elseif ($request->filled('safe_hub_id')) {
-            $placeType = 'safe_hub';
-        } elseif (! $allowCustomPublicPlace && $handover->place_type === 'custom_public') {
-            // An existing public place may remain unchanged after the admin disables new custom places.
-            $placeType = 'custom_public';
-            $customPlaceName = (string) $handover->custom_place_name;
+        if ($handoverMethod === 'courier') {
+            $request->merge(['courier_name' => trim((string) $request->input('courier_name', ''))]);
         } else {
-            $placeType = 'safe_hub';
+            $allowCustomPublicPlace = (bool) ($handoverOptions['public_landmark']['enabled'] ?? false);
+            $customPlaceName = trim((string) $request->input('custom_place_name', ''));
+            if ($allowCustomPublicPlace && $customPlaceName !== '') {
+                $placeType = 'custom_public';
+            } elseif ($request->filled('safe_hub_id')) {
+                $placeType = 'safe_hub';
+            } elseif (! $allowCustomPublicPlace && $handover->place_type === 'custom_public') {
+                // An existing public place may remain unchanged after the admin disables new custom places.
+                $placeType = 'custom_public';
+                $customPlaceName = (string) $handover->custom_place_name;
+            } else {
+                $placeType = 'safe_hub';
+            }
+            $request->merge([
+                'place_type' => $placeType,
+                'custom_place_name' => $customPlaceName,
+            ]);
         }
-        $request->merge([
-            'place_type' => $placeType,
-            'custom_place_name' => $customPlaceName,
-        ]);
 
-        $data = $request->validate([
+        $rules = [
+            'handover_method' => ['required', 'in:in_person,courier'],
+            'courier_name' => ['nullable', 'string', 'max:120'],
             'date_pending' => ['required', 'boolean'],
             'scheduled_at' => ['nullable', 'required_unless:date_pending,1', 'date', 'after:now'],
-            'place_type' => ['required', 'in:safe_hub,custom_public'],
-            'safe_hub_id' => ['nullable', 'required_if:place_type,safe_hub', 'exists:safe_hubs,id'],
-            'custom_place_name' => ['nullable', 'required_if:place_type,custom_public', 'string', 'max:180'],
-            'custom_place_details' => ['nullable', 'string', 'max:1000'],
-        ]);
+        ];
+        if ($handoverMethod !== 'courier') {
+            $rules += [
+                'place_type' => ['required', 'in:safe_hub,custom_public'],
+                'safe_hub_id' => ['nullable', 'required_if:place_type,safe_hub', 'exists:safe_hubs,id'],
+                'custom_place_name' => ['nullable', 'required_if:place_type,custom_public', 'string', 'max:180'],
+                'custom_place_details' => ['nullable', 'string', 'max:1000'],
+            ];
+        }
+        $data = $request->validate($rules);
+
         abort_if($data['date_pending'] && ! setting_bool('handovers.allow_date_pending', true), 422, __t('তারিখ পরে ঠিক করার সুবিধা এখন বন্ধ।'));
-        abort_if($data['place_type'] === 'safe_hub' && ! SafeHub::active()->whereKey($data['safe_hub_id'] ?? 0)->exists(), 422, __t('সক্রিয় সেফ হাব বেছে নিন।'));
+        if ($data['handover_method'] === 'courier') {
+            abort_if(! $allowCourier && $handover->handover_method !== 'courier', 422, __t('কুরিয়ার পদ্ধতি এখন বন্ধ।'));
+        } else {
+            abort_if($data['place_type'] === 'safe_hub' && ! SafeHub::active()->whereKey($data['safe_hub_id'] ?? 0)->exists(), 422, __t('সক্রিয় সেফ হাব বেছে নিন।'));
+        }
 
         $handover = \Illuminate\Support\Facades\DB::transaction(function () use ($handover, $request, $data) {
             $locked = Handover::whereKey($handover->id)->lockForUpdate()->firstOrFail();
             abort_unless(in_array($locked->status, ['scheduled', 'at_hub'], true), 409);
-            if ($data['place_type'] === 'safe_hub' && ! setting_bool('handovers.allow_safe_hub', true)) {
-                abort_unless($locked->place_type === 'safe_hub' && (int) $locked->safe_hub_id === (int) $data['safe_hub_id'], 422, __t('নতুন সেফ হাব প্রস্তাব এখন বন্ধ; আগের সম্মত স্থান বজায় রাখুন বা অ্যাডমিনের সাথে যোগাযোগ করুন।'));
+
+            if ($data['handover_method'] === 'courier') {
+                if (! ((bool) (\App\Support\GiftListingForm::handoverOptions()['courier']['enabled'] ?? false)
+                    && $locked->listing
+                    && in_array('courier', $locked->listing->handoverModes(), true))) {
+                    abort_unless($locked->handover_method === 'courier'
+                        && trim((string) $locked->courier_name) === trim((string) ($data['courier_name'] ?? '')), 422, __t('নতুন কুরিয়ার প্রস্তাব এখন বন্ধ; আগের পদ্ধতি বজায় রাখুন বা অ্যাডমিনের সাথে যোগাযোগ করুন।'));
+                }
+            } else {
+                if ($data['place_type'] === 'safe_hub' && ! (bool) (\App\Support\GiftListingForm::handoverOptions()['safe_hub']['enabled'] ?? false)) {
+                    abort_unless($locked->handover_method === 'in_person'
+                        && $locked->place_type === 'safe_hub'
+                        && (int) $locked->safe_hub_id === (int) $data['safe_hub_id'], 422, __t('নতুন সেফ হাব প্রস্তাব এখন বন্ধ; আগের সম্মত স্থান বজায় রাখুন বা অ্যাডমিনের সাথে যোগাযোগ করুন।'));
+                }
+                if ($data['place_type'] === 'custom_public' && ! (bool) (\App\Support\GiftListingForm::handoverOptions()['public_landmark']['enabled'] ?? false)) {
+                    abort_unless($locked->handover_method === 'in_person'
+                        && $locked->place_type === 'custom_public'
+                        && $locked->custom_place_name === trim($data['custom_place_name']), 422, __t('কাস্টম স্থান বদলানো এখন বন্ধ; আগের স্থান বজায় রাখুন বা অ্যাডমিনের সাথে যোগাযোগ করুন।'));
+                }
             }
-            if ($data['place_type'] === 'custom_public' && ! setting_bool('handovers.allow_custom_public_place', true)) {
-                abort_unless($locked->place_type === 'custom_public'
-                    && $locked->custom_place_name === trim($data['custom_place_name']), 422, __t('কাস্টম স্থান বদলানো এখন বন্ধ; আগের স্থান বজায় রাখুন বা অ্যাডমিনের সাথে যোগাযোগ করুন।'));
-            }
+
             $version = (int) $locked->logistics_version + 1;
-            $customName = $data['place_type'] === 'custom_public' ? trim($data['custom_place_name']) : null;
-            $sameExistingCustomPlace = $locked->place_type === 'custom_public'
-                && $customName !== null
-                && $locked->custom_place_name === $customName;
-            $customDetails = $data['place_type'] === 'custom_public'
-                ? ($sameExistingCustomPlace ? $locked->custom_place_details : (trim((string) ($data['custom_place_details'] ?? '')) ?: null))
-                : null;
             $updates = [
-                'place_type' => $data['place_type'],
-                'safe_hub_id' => $data['place_type'] === 'safe_hub' ? $data['safe_hub_id'] : null,
-                'custom_place_name' => $customName,
-                'custom_place_details' => $customDetails,
+                'handover_method' => $data['handover_method'],
+                'courier_name' => $data['handover_method'] === 'courier' ? (trim((string) ($data['courier_name'] ?? '')) ?: null) : null,
                 'date_pending' => (bool) $data['date_pending'],
                 'scheduled_at' => $data['date_pending'] ? null : $data['scheduled_at'],
                 'logistics_version' => $version,
@@ -143,10 +172,27 @@ class HandoverController extends Controller
                 'recipient_transfer_confirmed_at' => null,
                 'status' => 'scheduled',
             ];
+
+            if ($data['handover_method'] === 'in_person') {
+                $customName = $data['place_type'] === 'custom_public' ? trim($data['custom_place_name']) : null;
+                $sameExistingCustomPlace = $locked->handover_method === 'in_person'
+                    && $locked->place_type === 'custom_public'
+                    && $customName !== null
+                    && $locked->custom_place_name === $customName;
+                $updates += [
+                    'place_type' => $data['place_type'],
+                    'safe_hub_id' => $data['place_type'] === 'safe_hub' ? $data['safe_hub_id'] : null,
+                    'custom_place_name' => $customName,
+                    'custom_place_details' => $data['place_type'] === 'custom_public'
+                        ? ($sameExistingCustomPlace ? $locked->custom_place_details : (trim((string) ($data['custom_place_details'] ?? '')) ?: null))
+                        : null,
+                ];
+            }
+
             $locked->update($updates);
             return $locked;
         });
-        $this->notifyOther($handover, $request->user()->id, __t('হস্তান্তরের স্থান/সময়ের প্রস্তাব'), __t('নতুন প্রস্তাবটি দেখে সম্মতি দিন।'));
+        $this->notifyOther($handover, $request->user()->id, __t('হস্তান্তরের পরিকল্পনার প্রস্তাব'), __t('নতুন প্রস্তাবটি দেখে সম্মতি দিন।'));
 
         return back()->with('status', __t('প্রস্তাব সংরক্ষিত। অন্য পক্ষ সম্মতি দিলে পরিকল্পনা নিশ্চিত হবে।'));
     }

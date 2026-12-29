@@ -59,9 +59,7 @@ class SettingsController extends Controller
                 'features.public_ledger' => ['label' => 'সর্বজনীন লেজার', 'type' => 'bool'],
                 'features.api' => ['label' => 'API টোকেন (সদস্যদের জন্য)', 'type' => 'bool'],
                 'features.handovers' => ['label' => 'নতুন উপহার অনুরোধ / হস্তান্তর চালু', 'type' => 'bool'],
-                'handovers.allow_safe_hub' => ['label' => 'সেফ হাব পদ্ধতি চালু', 'type' => 'bool'],
                 'handovers.allow_date_pending' => ['label' => 'হস্তান্তরের তারিখ পরে ঠিক করার অনুমতি', 'type' => 'bool'],
-                'handovers.allow_custom_public_place' => ['label' => 'দুই পক্ষের সম্মতিতে কাস্টম পাবলিক স্থান', 'type' => 'bool'],
             ],
         ],
         'payment' => [
@@ -807,12 +805,6 @@ class SettingsController extends Controller
             ]);
         }
 
-        if ($group === 'features'
-            && ! $request->boolean('handovers_allow_safe_hub')
-            && ! $request->boolean('handovers_allow_custom_public_place')) {
-            return back()->withErrors(['handovers_allow_safe_hub' => __t('অন্তত একটি স্থান-পদ্ধতি চালু রাখুন, যাতে চলমান হস্তান্তর আটকে না যায়।')])->withInput();
-        }
-
         if ($group === 'payment') {
             $request->validate([
                 'payment_min_amount' => ['required', 'integer', 'min:1', 'max:500000', 'lte:payment_max_amount'],
@@ -1013,6 +1005,9 @@ class SettingsController extends Controller
                 'enabled' => $enabled, 'default' => $default, 'order' => (int) $row['order'],
             ];
         }
+        if (! $handoverOptions['safe_hub']['enabled'] && ! $handoverOptions['public_landmark']['enabled'] && ! $handoverOptions['courier']['enabled']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['handover_options' => __t('হস্তান্তর পেজে অন্তত একটি পদ্ধতি—সেফ হাব, পাবলিক স্থান বা কুরিয়ার—চালু রাখুন।')]);
+        }
         if ($enabledHandover < 1 || $defaultHandover < 1) {
             throw \Illuminate\Validation\ValidationException::withMessages(['handover_options' => __t('অন্তত একটি হস্তান্তর পদ্ধতি চালু ও ডিফল্ট হিসেবে বেছে নিন।')]);
         }
@@ -1045,6 +1040,9 @@ class SettingsController extends Controller
         Settings::put('listings.require_photo', $formFields['photos']['required'] ? '1' : '0', 'listings');
         Settings::put('listings.condition_options', $conditionOptions, 'listings');
         Settings::put('listings.handover_options', $handoverOptions, 'listings');
+        // Legacy readers remain synchronized; the single admin source of truth is Gift form > Handover methods.
+        Settings::put('handovers.allow_safe_hub', $handoverOptions['safe_hub']['enabled'] ? '1' : '0', 'handovers');
+        Settings::put('handovers.allow_custom_public_place', $handoverOptions['public_landmark']['enabled'] ? '1' : '0', 'handovers');
         Settings::put('listings.custom_fields', $fields, 'listings');
         // Keep older settings consumers in sync (dashboard filters and APIs use the intent.* keys).
         foreach ($handoverOptions as $key => $row) {

@@ -128,11 +128,11 @@
 
     <details id="gift-handover" class="group overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest">
       <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 sm:p-5">
-        <span class="flex min-w-0 items-center gap-3"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary-container/60 text-secondary"><span class="material-symbols-outlined" aria-hidden="true">handshake</span></span><span><strong class="block font-headline text-title-md">{{ __t('হস্তান্তর পদ্ধতি') }}</strong><span class="mt-0.5 block text-xs text-on-surface-variant">{{ __t('যেভাবে উপহার দেওয়া যাবে তা সাজান') }}</span></span></span>
+        <span class="flex min-w-0 items-center gap-3"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary-container/60 text-secondary"><span class="material-symbols-outlined" aria-hidden="true">handshake</span></span><span><strong class="block font-headline text-title-md">{{ __t('হস্তান্তর পেজ সেটিংস') }}</strong><span class="mt-0.5 block text-xs text-on-surface-variant">{{ __t('পদ্ধতি চালু/বন্ধ, ডিফল্ট ও প্রদর্শনের ক্রম') }}</span></span></span>
         <span class="material-symbols-outlined shrink-0 text-on-surface-variant" aria-hidden="true">expand_more</span>
       </summary>
       <div class="space-y-4 border-t border-outline-variant/60 p-3 sm:p-5">
-        <p class="rounded-lg bg-surface-container-low p-3 text-xs leading-5 text-on-surface-variant">{{ __t('অন্তত একটি পদ্ধতি চালু এবং অন্তত একটি ডিফল্ট রাখুন। একাধিক পদ্ধতি ডিফল্ট করা যায়।') }}</p>
+        <p class="rounded-lg bg-surface-container-low p-3 text-xs leading-5 text-on-surface-variant">{{ __t('এখানে কোনো পদ্ধতি চালু/বন্ধ করলে সেটি উপহার ফর্মে অনুমোদন এবং হস্তান্তর বিস্তারিত পাতায় প্রযোজ্য হবে। “ডিফল্ট” শুধু নতুন উপহারে আগে থেকে নির্বাচিত থাকবে; একাধিক ডিফল্ট রাখা যায়। অন্তত একটি পদ্ধতি চালু ও ডিফল্ট রাখুন।') }}</p>
         <div class="grid gap-3 xl:grid-cols-2">
           @foreach($handoverOptions as $key=>$option)
             <article class="rounded-xl border border-outline-variant/70 bg-surface p-4">

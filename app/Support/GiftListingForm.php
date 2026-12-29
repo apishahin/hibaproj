@@ -140,11 +140,17 @@ class GiftListingForm
             $row = is_array($saved[$key] ?? null) ? $saved[$key] : [];
             $order = array_search($key, $legacyOrder, true);
             if ($order === false) $order = array_search($key, array_keys(Listing::HANDOVER_OPTIONS), true);
+            $legacyEnabled = match ($key) {
+                'safe_hub' => setting_bool('handovers.allow_safe_hub', setting_bool('intent.'.$key, true)),
+                'public_landmark' => setting_bool('handovers.allow_custom_public_place', setting_bool('intent.'.$key, true)),
+                default => setting_bool('intent.'.$key, true),
+            };
             $out[$key] = [
                 ...$defaults,
                 'label' => trim((string) ($row['label'] ?? $defaults['label'])) ?: $defaults['label'],
                 'hint' => trim((string) ($row['hint'] ?? $defaults['hint'])),
-                'enabled' => OnboardingForm::boolValue($row['enabled'] ?? setting_bool('intent.'.$key, true)),
+                // Legacy and consolidated switches are ANDed until the next save syncs them, so an old disabled method never silently reappears.
+                'enabled' => OnboardingForm::boolValue($row['enabled'] ?? $legacyEnabled) && $legacyEnabled,
                 'default' => OnboardingForm::boolValue($row['default'] ?? in_array($key, array_filter(array_map('trim', explode(',', (string) setting('intent.defaults', 'safe_hub'))), 'strlen'), true)),
                 'order' => max(0, min(999, (int) ($row['order'] ?? $order))),
             ];
