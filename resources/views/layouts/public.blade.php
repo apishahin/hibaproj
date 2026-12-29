@@ -11,6 +11,7 @@
   @include('partials.pwa-head')
   @include('partials.geo-instant')
   @include('partials.t-inline')
+  @include('partials.visibility-guards')
   @include('partials.site-fonts')
   @include('partials.ad-head')
   @vite(['resources/css/app.css', 'resources/js/app.js'])

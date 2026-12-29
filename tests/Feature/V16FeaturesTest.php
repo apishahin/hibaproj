@@ -244,6 +244,23 @@ class V16FeaturesTest extends TestCase
     }
 
 
+
+    public function test_alpine_and_hidden_panels_are_hidden_before_javascript_initializes(): void
+    {
+        $publicHtml = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('[x-cloak], [hidden]', $publicHtml);
+        $this->assertStringContainsString('display: none !important', $publicHtml);
+
+        $member = User::factory()->create(['status' => 'active']);
+        $memberHtml = $this->actingAs($member)->get('/handovers')->assertOk()->getContent();
+        $this->assertStringContainsString('[x-cloak], [hidden]', $memberHtml);
+        $this->assertStringContainsString('display: none !important', $memberHtml);
+
+        $adminHtml = $this->actingAs($this->admin())->get('/admin/settings/language')->assertOk()->getContent();
+        $this->assertStringContainsString('[x-cloak], [hidden]', $adminHtml);
+        $this->assertStringContainsString('display: none !important', $adminHtml);
+    }
+
     public function test_admin_font_family_loads_on_public_and_member_layouts(): void
     {
         \App\Support\Settings::put('font.family', 'Kalpurush', 'font');

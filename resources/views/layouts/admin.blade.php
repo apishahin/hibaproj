@@ -12,6 +12,7 @@
   <title>{{ \App\Support\Seo::title($pageTitle) }}</title>
   @include('partials.pwa-head')
   @include('partials.t-inline')
+  @include('partials.visibility-guards')
   @include('partials.site-fonts')
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   {{-- অ্যাডমিন-নিয়ন্ত্রিত থিম: রঙ, কোণ, ফন্ট স্কেল --}}
