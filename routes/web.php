@@ -250,8 +250,16 @@ Route::get('/manifest.webmanifest', function () {
 
     $json = json_decode(file_get_contents($path), true) ?: [];
     // অ্যাডমিনের থিম রঙ ও সাইটের নাম ম্যানিফেস্টে বসাই
-    $json['name'] = setting('site.name', 'হীবা').' — প্রতিবেশী সহযোগিতা';
-    $json['short_name'] = setting('site.short_name', 'হীবা');
+    $json['name'] = setting('pwa.name') ?: 'FreeShareBD';
+    $json['short_name'] = setting('pwa.short_name') ?: 'FreeShareBD';
+    $json['description'] = setting('pwa.tagline') ?: 'ফ্রি শেয়ার বিডি — প্রতিবেশী সহযোগিতা';
+    $logo = (string) setting('pwa.logo');
+    if ($logo !== '') {
+        $logoUrl = str_starts_with($logo, 'http') ? $logo : \App\Support\Media::url($logo);
+        $extension = strtolower(pathinfo(parse_url($logo, PHP_URL_PATH) ?: $logo, PATHINFO_EXTENSION));
+        $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'png' => 'image/png', 'avif' => 'image/avif'][$extension] ?? 'image/png';
+        $json['icons'] = [['src' => $logoUrl, 'sizes' => 'any', 'type' => $mime, 'purpose' => 'any maskable']];
+    }
     $json['theme_color'] = setting('pwa.theme_color') ?: setting('theme.primary', '#005846');
     $json['background_color'] = setting('theme.surface', '#f9f9ff');
 

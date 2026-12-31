@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\DetectLocation::class,
             \App\Http\Middleware\RejectProductionDemoAccounts::class,
             \App\Http\Middleware\RecordDeviceAccount::class,
+            \App\Http\Middleware\RecordSiteVisit::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

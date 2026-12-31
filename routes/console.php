@@ -16,6 +16,11 @@ Illuminate\Support\Facades\Schedule::command('hiba:prune-media', ['--backups' =>
 
 Illuminate\Support\Facades\Schedule::command('queue:prune-failed --hours=168')->weekly();
 
+// Anonymous visit aggregates only; retain slightly over the maximum analytics window.
+Illuminate\Support\Facades\Schedule::call(fn () => Illuminate\Support\Facades\DB::table('site_visits')->where('visited_on', '<', now()->subDays(400)->toDateString())->delete())
+    ->dailyAt('03:30')
+    ->description('পুরোনো বেনামী ভিজিট অ্যানালিটিক্স মুছুন');
+
 /* v25 — Google Drive ব্যাকআপ (সেটিংসে চালু থাকলে প্রতিদিন একবার) */
 Illuminate\Support\Facades\Schedule::command('hiba:drive-backup')
     ->dailyAt('03:10')

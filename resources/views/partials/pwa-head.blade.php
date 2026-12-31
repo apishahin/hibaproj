@@ -5,6 +5,6 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="{{ setting('site.name', 'হীবা') }}">
+  <meta name="apple-mobile-web-app-title" content="{{ setting('pwa.name') ?: 'FreeShareBD' }}">
   <meta name="pwa-install-prompt" content="{{ setting_bool('pwa.install_prompt', true) ? '1' : '0' }}">
 @endif

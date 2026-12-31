@@ -78,6 +78,19 @@ class GeoFullSeeder extends Seeder
                 $upaMap[$u['id']] = $row->id;
             }
 
+            /* ---------- সিটি কর্পোরেশন — উপজেলা-স্তরের বাছাইযোগ্য এলাকা ---------- */
+            foreach (\App\Support\CityCorporationLocations::RECORDS as $city) {
+                $districtId = District::where('name_en', $city['district_en'])->value('id');
+                if (! $districtId) {
+                    continue;
+                }
+
+                Upazila::updateOrCreate(
+                    ['district_id' => $districtId, 'name_en' => $city['name_en']],
+                    ['name_bn' => $city['name_bn'], 'lat' => null, 'lng' => null, 'is_active' => true]
+                );
+            }
+
             /* ---------- ইউনিয়ন ---------- */
             $rows = [];
             foreach ($data['unions'] as $x) {
@@ -96,6 +109,9 @@ class GeoFullSeeder extends Seeder
             foreach (array_chunk(array_filter($rows, fn ($r) => $r['upazila_id']), 400) as $chunk) {
                 Union::insertOrIgnore($chunk);
             }
+
+            /* ---------- পৌরসভা — একই ইউনিয়ন/এলাকা ক্যাসকেডে ---------- */
+            \App\Support\PourashavaLocations::sync();
         });
 
         /* ---------- অঞ্চল-ভিত্তিক সেটিংসের ডিফল্ট ---------- */

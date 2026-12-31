@@ -40,11 +40,17 @@
           <span class="material-symbols-outlined text-primary">cloud_upload</span>
           <span class="font-label text-label-md">{{ __t('ছবি এখানে টেনে এনে ছাড়ুন, অথবা বাছাই করতে চাপ দিন') }}</span>
         </div>
-        <p data-photo-capacity-note class="font-body text-[12px] text-on-surface-variant"></p>
+        <input id="photo-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="hidden" data-photo-camera-for="photos">
+        <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-x-3">
+          <button type="button" data-open-photo-camera class="shrink-0 inline-flex min-h-8 w-fit items-center justify-center gap-1 rounded-lg border border-outline-variant bg-white px-3 py-1 font-label text-xs text-on-surface hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">photo_camera</span> {{ __t('ক্যামেরা দিয়ে ছবি তুলুন') }}
+          </button>
+          <p data-photo-capacity-note data-number-locale="{{ app()->getLocale() }}" class="w-full text-left font-body text-[12px] text-on-surface-variant sm:w-auto sm:basis-48 sm:min-w-0 sm:flex-1">{{ __t('সর্বোচ্চ') }} {{ \App\Support\Locale::number($photoSettings['max_count']) }} {{ __t('টি ছবি (পরিষ্কার আলোয় তোলা ছবি দেওয়ার অনুরোধ করা হলো)') }}</p>
+        </div>
+        <p data-photo-compression-status class="hidden font-body text-[11px] text-primary" aria-live="polite"></p>
 
         {{-- v17 — ছবি বেছে নিলেই প্রিভিউ --}}
-        <div id="photo-preview" class="grid grid-cols-4 gap-2"></div>
-        <p class="font-body text-body-sm text-on-surface-variant">{{ __t($formFields['photos']['hint'] ?: 'ছবি না দিলেও তালিকা জমা দেওয়া যাবে।') }}</p>
+        <div id="photo-preview" class="grid grid-cols-4 gap-2" hidden></div>
         @error('photos.*')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
       </div>
       @endif
@@ -65,22 +71,22 @@
       </div>
 
       {{-- v16 — দাতা একাধিক হস্তান্তর ধরন টিক করতে পারবে --}}
-      <fieldset data-gift-order="{{ $formFields['handover_modes']['order'] }}" class="space-y-2">
+      <fieldset data-gift-order="{{ $formFields['handover_modes']['order'] }}" class="space-y-1.5">
         <legend class="font-label text-label-md text-on-surface">{{ __t($formFields['handover_modes']['label']) }} <span class="text-error">*</span></legend>
         <p class="font-body text-body-sm text-on-surface-variant -mt-1">{{ __t($formFields['handover_modes']['hint']) }}</p>
         @error('handover_modes')<p class="font-body text-body-sm text-error">{{ $message }}</p>@enderror
 
-        <div class="grid sm:grid-cols-2 gap-2">
+        <div class="grid sm:grid-cols-2 gap-1.5">
           @foreach ($handoverOptions as $k => $opt)
-            <label class="flex items-start gap-3 border border-outline-variant rounded-xl px-3.5 py-3 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/60 transition-colors">
+            <label class="flex items-start gap-2 border border-outline-variant rounded-xl px-2.5 py-2 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary-fixed/60 transition-colors">
               <input type="checkbox" name="handover_modes[]" value="{{ $k }}"
                      @checked(in_array($k, old('handover_modes', \App\Models\Listing::defaultHandoverModes()), true))
-                     class="mt-1 w-4 h-4 rounded text-primary">
+                     class="mt-0.5 w-4 h-4 rounded text-primary">
               <span class="space-y-0.5 min-w-0">
-                <span class="flex items-center gap-1 font-label text-label-lg text-on-surface">
-                  <span class="material-symbols-outlined text-[17px] text-primary">{{ $opt['icon'] }}</span>{{ __t($opt['label']) }}
+                <span class="flex items-center gap-1 font-label text-label-md text-on-surface">
+                  <span class="material-symbols-outlined text-[16px] text-primary">{{ $opt['icon'] }}</span>{{ __t($opt['label']) }}
                 </span>
-                <span class="block font-body text-body-sm text-on-surface-variant">{{ __t($opt['hint']) }}</span>
+                <span class="block font-body text-xs leading-snug text-on-surface-variant">{{ __t($opt['hint']) }}</span>
               </span>
             </label>
           @endforeach

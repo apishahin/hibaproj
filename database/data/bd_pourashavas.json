@@ -1,0 +1,2646 @@
+{
+  "source": "Bangladesh Administrative Atlas — data/core/pourashavas.json; https://github.com/mohammadgolamrabbii/Bangladesh-Administrative-Atlas",
+  "license": "MIT",
+  "records": [
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Chandina",
+      "name_bn": "চান্দিনা পৌরসভা",
+      "name_en": "Chandina Pourashava",
+      "lat": 23.47875,
+      "lng": 91.00946
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Chauddagram",
+      "name_bn": "চৌদ্দগ্রাম পৌরসভা",
+      "name_en": "Chauddagram Pourashava",
+      "lat": 23.23639,
+      "lng": 91.30126
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Daudkandi",
+      "name_bn": "দাউদকান্দি পৌরসভা",
+      "name_en": "Daudkandi Pourashava",
+      "lat": 23.53152,
+      "lng": 90.72851
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Debidwar",
+      "name_bn": "দেবিদ্বার পৌরসভা",
+      "name_en": "Debidwar Pourashava",
+      "lat": 23.60466,
+      "lng": 90.98554
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Nangalkot",
+      "name_bn": "নাঙ্গলকোট পৌরসভা",
+      "name_en": "Nangalkot Pourashava",
+      "lat": 23.16753,
+      "lng": 91.19218
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Barura",
+      "name_bn": "বরুড়া পৌরসভা",
+      "name_en": "Barura Pourashava",
+      "lat": 23.37698,
+      "lng": 91.04432
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Laksam",
+      "name_bn": "লাকসাম পৌরসভা",
+      "name_en": "Laksam Pourashava",
+      "lat": 23.23842,
+      "lng": 91.12353
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Homna",
+      "name_bn": "হোমনা পৌরসভা",
+      "name_en": "Homna Pourashava",
+      "lat": 23.67636,
+      "lng": 90.76654
+    },
+    {
+      "district_en": "Feni",
+      "upazila_en": "Chhagalnaiya",
+      "name_bn": "ছাগলনাইয়া পৌরসভা",
+      "name_en": "Chhagalnaiya Pourashava",
+      "lat": 23.04297,
+      "lng": 91.51019
+    },
+    {
+      "district_en": "Feni",
+      "upazila_en": "Daganbhuiyan",
+      "name_bn": "দাগনভূঁইয়া পৌরসভা",
+      "name_en": "Daganbhuiyan Pourashava",
+      "lat": 22.94105,
+      "lng": 91.30173
+    },
+    {
+      "district_en": "Feni",
+      "upazila_en": "Parashuram",
+      "name_bn": "পরশুরাম পৌরসভা",
+      "name_en": "Parshuram Pourashava",
+      "lat": 23.20816,
+      "lng": 91.44773
+    },
+    {
+      "district_en": "Feni",
+      "upazila_en": "Feni Sadar",
+      "name_bn": "ফেনী পৌরসভা",
+      "name_en": "Feni Pourashava",
+      "lat": 23.00622,
+      "lng": 91.38518
+    },
+    {
+      "district_en": "Feni",
+      "upazila_en": "Sonagazi",
+      "name_bn": "সোনাগাজী পৌরসভা",
+      "name_en": "Sonagazi Pourashava",
+      "lat": 22.83556,
+      "lng": 91.38646
+    },
+    {
+      "district_en": "Brahmanbaria",
+      "upazila_en": "Akhaura",
+      "name_bn": "আখাউড়া পৌরসভা",
+      "name_en": "Akhaura Pourashava",
+      "lat": 23.87646,
+      "lng": 91.21082
+    },
+    {
+      "district_en": "Brahmanbaria",
+      "upazila_en": "Kasba",
+      "name_bn": "কসবা পৌরসভা",
+      "name_en": "Kasba Pourashava",
+      "lat": 23.74292,
+      "lng": 91.15318
+    },
+    {
+      "district_en": "Brahmanbaria",
+      "upazila_en": "Nabinagar",
+      "name_bn": "নবীনগর পৌরসভা",
+      "name_en": "Nabinagar Pourashava",
+      "lat": 23.87252,
+      "lng": 90.96597
+    },
+    {
+      "district_en": "Brahmanbaria",
+      "upazila_en": "Banchharampur",
+      "name_bn": "বাঞ্ছারামপুর পৌরসভা",
+      "name_en": "Bancharampur Pourashava",
+      "lat": 23.780534,
+      "lng": 90.807323
+    },
+    {
+      "district_en": "Brahmanbaria",
+      "upazila_en": "Brahmanbaria Sadar",
+      "name_bn": "ব্রাহ্মণবাড়িয়া পৌরসভা",
+      "name_en": "Brahmanbaria Pourashava",
+      "lat": 23.96375,
+      "lng": 91.10096
+    },
+    {
+      "district_en": "Rangamati",
+      "upazila_en": "Baghaichhari",
+      "name_bn": "বাঘাইছড়ি পৌরসভা",
+      "name_en": "Baghaichari Pourashava",
+      "lat": 23.15211,
+      "lng": 92.21533
+    },
+    {
+      "district_en": "Rangamati",
+      "upazila_en": "Rangamati Sadar",
+      "name_bn": "রাঙ্গামাটি পৌরসভা",
+      "name_en": "Rangamati Pourashava",
+      "lat": 22.62496,
+      "lng": 92.18001
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Kabirhat",
+      "name_bn": "কবিরহাট পৌরসভা",
+      "name_en": "Kabirhat Pourashava",
+      "lat": 22.82686,
+      "lng": 91.20378
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Companiganj",
+      "name_bn": "বসুরহাট পৌরসভা",
+      "name_en": "Companiganj Pourashava",
+      "lat": 22.75866,
+      "lng": 91.300759
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Chatkhil",
+      "name_bn": "চাটখিল পৌরসভা",
+      "name_en": "Chatkhil Pourashava",
+      "lat": 23.06114,
+      "lng": 90.96551
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Noakhali Sadar",
+      "name_bn": "নোয়াখালী পৌরসভা",
+      "name_en": "Noakhali Pourashava",
+      "lat": 22.85776,
+      "lng": 91.10462
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Begumganj",
+      "name_bn": "চৌমুহনী পৌরসভা",
+      "name_en": "Begumganj Pourashava",
+      "lat": 22.93091,
+      "lng": 91.08907
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Senbag",
+      "name_bn": "সেনবাগ পৌরসভা",
+      "name_en": "Senbug Pourashava",
+      "lat": 22.990639,
+      "lng": 91.212674
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Sonaimuri",
+      "name_bn": "সোনাইমুড়ি পৌরসভা",
+      "name_en": "Sonaimori Pourashava",
+      "lat": 23.026294,
+      "lng": 91.077832
+    },
+    {
+      "district_en": "Noakhali",
+      "upazila_en": "Hatiya",
+      "name_bn": "হাতিয়া পৌরসভা",
+      "name_en": "Hatia Pourashava",
+      "lat": 22.32615,
+      "lng": 91.10281
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Kachua",
+      "name_bn": "কচুয়া পৌরসভা",
+      "name_en": "Kachua Pourashava",
+      "lat": 23.35075,
+      "lng": 90.90277
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Chandpur Sadar",
+      "name_bn": "চাঁদপুর পৌরসভা",
+      "name_en": "Chandpur Pourashava",
+      "lat": 23.22729,
+      "lng": 90.65556
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Faridganj",
+      "name_bn": "ছেংগারচর পৌরসভা",
+      "name_en": "Faridgonj Pourashava",
+      "lat": 23.144155,
+      "lng": 90.761904
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Matlab Uttar",
+      "name_bn": "নারায়ণপুর পৌরসভা",
+      "name_en": "Narayanpur Pourashava",
+      "lat": 23.35125,
+      "lng": 90.78492
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Matlab Dakkhin",
+      "name_bn": "ফরিদগঞ্জ পৌরসভা",
+      "name_en": "Faridganj Pourashava",
+      "lat": 23.13791,
+      "lng": 90.74171
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Haimchar",
+      "name_bn": "শাহরাস্তি পৌরসভা",
+      "name_en": "Shahrasti Pourashava",
+      "lat": 23.24884,
+      "lng": 90.95245
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Hajiganj",
+      "name_bn": "হাজীগঞ্জ পৌরসভা",
+      "name_en": "Hajiganj Pourashava",
+      "lat": 23.25258,
+      "lng": 90.84216
+    },
+    {
+      "district_en": "Lakshmipur",
+      "upazila_en": "Ramganj",
+      "name_bn": "রামগঞ্জ পৌরসভা",
+      "name_en": "Ramganj Pourashava",
+      "lat": 23.09288,
+      "lng": 90.8642
+    },
+    {
+      "district_en": "Lakshmipur",
+      "upazila_en": "Ramgati",
+      "name_bn": "রামগতি পৌরসভা",
+      "name_en": "Ramgati Pourashava",
+      "lat": 22.64756,
+      "lng": 90.93722
+    },
+    {
+      "district_en": "Lakshmipur",
+      "upazila_en": "Raipur",
+      "name_bn": "রায়পুর পৌরসভা",
+      "name_en": "Raipur Pourashava",
+      "lat": 23.004694,
+      "lng": 90.731526
+    },
+    {
+      "district_en": "Lakshmipur",
+      "upazila_en": "Lakshmipur Sadar",
+      "name_bn": "লক্ষ্মীপুর পৌরসভা",
+      "name_en": "Lakshmipur Pourashava",
+      "lat": 22.94005,
+      "lng": 90.83226
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Chandanaish",
+      "name_bn": "চন্দনাইশ পৌরসভা",
+      "name_en": "Chandanaish Pourashava",
+      "lat": 22.19547,
+      "lng": 92.00887
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Chandanaish",
+      "name_bn": "দোহাজারী পৌরসভা",
+      "name_en": "Dohazari Pourashava",
+      "lat": 22.17415,
+      "lng": 92.09126
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Patiya",
+      "name_bn": "পটিয়া পৌরসভা",
+      "name_en": "Patiya Pourashava",
+      "lat": 22.29658,
+      "lng": 91.97406
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Fatikchhari",
+      "name_bn": "ফটিকছড়ি পৌরসভা",
+      "name_en": "Fatikchhari Pourashava",
+      "lat": 22.755458,
+      "lng": 91.748867
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Fatikchhari",
+      "name_bn": "নাজিরহাট পৌরসভা",
+      "name_en": "Nazirhat Pourashava",
+      "lat": 22.755458,
+      "lng": 91.748867
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Banshkhali",
+      "name_bn": "বাঁশখালী পৌরসভা",
+      "name_en": "Banshkhali Pourashava",
+      "lat": 22.00495,
+      "lng": 91.96713
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Boalkhali",
+      "name_bn": "বোয়ালখালী পৌরসভা",
+      "name_en": "Boalkhali Pourashava",
+      "lat": 22.377295,
+      "lng": 91.966221
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Mirsarai",
+      "name_bn": "মীরসরাই পৌরসভা",
+      "name_en": "Mirsharai Pourashava",
+      "lat": 22.7562,
+      "lng": 91.54055
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Mirsarai",
+      "name_bn": "বারইয়ারহাট পৌরসভা",
+      "name_en": "Baraiyarhat Pourashava",
+      "lat": 22.80385,
+      "lng": 91.547561
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Raozan",
+      "name_bn": "রাউজান পৌরসভা",
+      "name_en": "Raozan Pourashava",
+      "lat": 22.53657,
+      "lng": 91.9085
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Rangunia",
+      "name_bn": "রাঙ্গুনিয়া পৌরসভা",
+      "name_en": "Rangunia Pourashava",
+      "lat": 22.48023,
+      "lng": 92.07079
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Sandwip",
+      "name_bn": "সন্দ্বীপ পৌরসভা",
+      "name_en": "Sandwip Pourashava",
+      "lat": 22.5137,
+      "lng": 91.44255
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Satkania",
+      "name_bn": "সাতকানিয়া পৌরসভা",
+      "name_en": "Satkania Pourashava",
+      "lat": 22.07872,
+      "lng": 92.0622
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Sitakunda",
+      "name_bn": "সীতাকুণ্ড পৌরসভা",
+      "name_en": "Sitakunda Pourashava",
+      "lat": 22.61905,
+      "lng": 91.6634
+    },
+    {
+      "district_en": "Chattogram",
+      "upazila_en": "Hathazari",
+      "name_bn": "হাটহাজারী পৌরসভা",
+      "name_en": "Hathazari Pourashava",
+      "lat": 22.51193,
+      "lng": 91.80046
+    },
+    {
+      "district_en": "Cox's Bazar",
+      "upazila_en": "Coxs Bazar Sadar",
+      "name_bn": "কক্সবাজার পৌরসভা",
+      "name_en": "Coxsbazar Pourashava",
+      "lat": 21.44434,
+      "lng": 91.98028
+    },
+    {
+      "district_en": "Cox's Bazar",
+      "upazila_en": "Chakaria",
+      "name_bn": "চকরিয়া পৌরসভা",
+      "name_en": "Chakaria Pourashava",
+      "lat": 21.76111,
+      "lng": 92.07207
+    },
+    {
+      "district_en": "Cox's Bazar",
+      "upazila_en": "Teknaf",
+      "name_bn": "টেকনাফ পৌরসভা",
+      "name_en": "Teknaf Pourashava",
+      "lat": 20.86797,
+      "lng": 92.2951
+    },
+    {
+      "district_en": "Cox's Bazar",
+      "upazila_en": "Maheshkhali",
+      "name_bn": "মহেশখালী পৌরসভা",
+      "name_en": "Moheshkhali Pourashava",
+      "lat": 21.607189,
+      "lng": 91.919559
+    },
+    {
+      "district_en": "Khagrachhari",
+      "upazila_en": "Khagrachhari Sadar",
+      "name_bn": "খাগড়াছড়ি পৌরসভা",
+      "name_en": "Khagrachhari Pourashava",
+      "lat": 23.104,
+      "lng": 91.96475
+    },
+    {
+      "district_en": "Khagrachhari",
+      "upazila_en": "Matiranga",
+      "name_bn": "মাটিরাঙ্গা পৌরসভা",
+      "name_en": "Matiranga Pourashava",
+      "lat": 23.03309,
+      "lng": 91.87251
+    },
+    {
+      "district_en": "Khagrachhari",
+      "upazila_en": "Ramgarh",
+      "name_bn": "রামগড় পৌরসভা",
+      "name_en": "Ramgarh Pourashava",
+      "lat": 22.98081,
+      "lng": 91.76224
+    },
+    {
+      "district_en": "Bandarban",
+      "upazila_en": "Bandarban Sadar",
+      "name_bn": "বান্দরবান পৌরসভা",
+      "name_en": "Bandarban Pourashava",
+      "lat": 22.20929,
+      "lng": 92.1995
+    },
+    {
+      "district_en": "Bandarban",
+      "upazila_en": "Lama",
+      "name_bn": "লামা পৌরসভা",
+      "name_en": "Lama Pourashava",
+      "lat": 21.80142,
+      "lng": 92.21619
+    },
+    {
+      "district_en": "Sirajganj",
+      "upazila_en": "Ullapara",
+      "name_bn": "উল্লাপাড়া পৌরসভা",
+      "name_en": "Ullapara Pourashava",
+      "lat": 24.327849,
+      "lng": 89.518233
+    },
+    {
+      "district_en": "Sirajganj",
+      "upazila_en": "Kazipur",
+      "name_bn": "কাজিপুর পৌরসভা",
+      "name_en": "Kazipur Pourashava",
+      "lat": 24.63824,
+      "lng": 89.64432
+    },
+    {
+      "district_en": "Sirajganj",
+      "upazila_en": "Tarash",
+      "name_bn": "তাড়াশ পৌরসভা",
+      "name_en": "Tarash Pourashava",
+      "lat": 24.4182,
+      "lng": 89.38012
+    },
+    {
+      "district_en": "Sirajganj",
+      "upazila_en": "Belkuchi",
+      "name_bn": "বেলকুচি পৌরসভা",
+      "name_en": "Belkuchi Pourashava",
+      "lat": 24.28861,
+      "lng": 89.71163
+    },
+    {
+      "district_en": "Sirajganj",
+      "upazila_en": "Rayganj",
+      "name_bn": "রায়গঞ্জ পৌরসভা",
+      "name_en": "Raigonj Pourashava",
+      "lat": 24.492211,
+      "lng": 89.515264
+    },
+    {
+      "district_en": "Sirajganj",
+      "upazila_en": "Shahjadpur",
+      "name_bn": "শাহজাদপুর পৌরসভা",
+      "name_en": "Shahjadpur Pourashava",
+      "lat": 24.1795,
+      "lng": 89.59633
+    },
+    {
+      "district_en": "Sirajganj",
+      "upazila_en": "Sirajganj Sadar",
+      "name_bn": "সিরাজগঞ্জ পৌরসভা",
+      "name_en": "Sirajganj Pourashava",
+      "lat": 24.45981,
+      "lng": 89.70837
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Atgharia",
+      "name_bn": "আটঘরিয়া পৌরসভা",
+      "name_en": "Atghoria Pourashava",
+      "lat": 24.107416,
+      "lng": 89.282746
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Ishwardi",
+      "name_bn": "ঈশ্বরদী পৌরসভা",
+      "name_en": "Ishurdi Pourashava",
+      "lat": 24.080171,
+      "lng": 89.094338
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Chatmohar",
+      "name_bn": "চাটমোহর পৌরসভা",
+      "name_en": "Chatmohar Pourashava",
+      "lat": 24.22744,
+      "lng": 89.29409
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Pabna Sadar",
+      "name_bn": "পাবনা পৌরসভা",
+      "name_en": "Pabna Pourashava",
+      "lat": 24.01096,
+      "lng": 89.23826
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Faridpur",
+      "name_bn": "ফরিদপুর পৌরসভা",
+      "name_en": "Faridpur Pourashava",
+      "lat": 24.16799,
+      "lng": 89.44211
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Bera",
+      "name_bn": "বেড়া পৌরসভা",
+      "name_en": "Bera Pourashava",
+      "lat": 24.06222,
+      "lng": 89.6296
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Bhangura",
+      "name_bn": "ভাঙ্গুরা পৌরসভা",
+      "name_en": "Bhangura Pourashava",
+      "lat": 24.21033,
+      "lng": 89.38085
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Santhia",
+      "name_bn": "সাঁথিয়া পৌরসভা",
+      "name_en": "Santhia Pourashava",
+      "lat": 24.05588,
+      "lng": 89.56069
+    },
+    {
+      "district_en": "Pabna",
+      "upazila_en": "Sujanagar",
+      "name_bn": "সুজানগর পৌরসভা",
+      "name_en": "Sujanagar Pourashava",
+      "lat": 23.93814,
+      "lng": 89.41664
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Adamdighi",
+      "name_bn": "সান্তাহার পৌরসভা",
+      "name_en": "Santahar Pourashava",
+      "lat": 24.79533,
+      "lng": 88.98306
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Kahaloo",
+      "name_bn": "কাহালু পৌরসভা",
+      "name_en": "Kahaloo Pourashava",
+      "lat": 24.82542,
+      "lng": 89.2698
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Gabtali",
+      "name_bn": "গাবতলী পৌরসভা",
+      "name_en": "Gabtali Pourashava",
+      "lat": 24.87422,
+      "lng": 89.45012
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Dupchachia",
+      "name_bn": "দুপচাঁচিয়া পৌরসভা",
+      "name_en": "Dupchanchia Pourashava",
+      "lat": 24.8712,
+      "lng": 89.17056
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Dupchachia",
+      "name_bn": "তালোড়া পৌরসভা",
+      "name_en": "Talora Pourashava",
+      "lat": 24.82719,
+      "lng": 89.1613
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Dhunat",
+      "name_bn": "ধুনট পৌরসভা",
+      "name_en": "Dhunot Pourashava",
+      "lat": 24.682603,
+      "lng": 89.550157
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Nandigram",
+      "name_bn": "নন্দীগ্রাম পৌরসভা",
+      "name_en": "Nondigram Pourashava",
+      "lat": 24.681185,
+      "lng": 89.227157
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Shibganj",
+      "name_bn": "শিবগঞ্জ পৌরসভা",
+      "name_en": "Shibganj Pourashava",
+      "lat": 24.99982,
+      "lng": 89.33737
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Sherpur",
+      "name_bn": "শেরপুর পৌরসভা",
+      "name_en": "Sherpur Pourashava",
+      "lat": 24.67168,
+      "lng": 89.41478
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Sariakandi",
+      "name_bn": "সারিয়াকান্দি পৌরসভা",
+      "name_en": "Shariakandi Pourashava",
+      "lat": 24.8914,
+      "lng": 89.57865
+    },
+    {
+      "district_en": "Bogura",
+      "upazila_en": "Sonatala",
+      "name_bn": "সোনাতলা পৌরসভা",
+      "name_en": "Sonatala Pourashava",
+      "lat": 25.01919,
+      "lng": 89.51076
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Godagari",
+      "name_bn": "গোদাগাড়ী পৌরসভা",
+      "name_en": "Godagari Pourashava",
+      "lat": 24.4759,
+      "lng": 88.33298
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Godagari",
+      "name_bn": "কাঁকনহাট পৌরসভা",
+      "name_en": "Kakonhat Pourashava",
+      "lat": 24.483149,
+      "lng": 88.414924
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Charghat",
+      "name_bn": "চারঘাট পৌরসভা",
+      "name_en": "Charghat Pourashava",
+      "lat": 24.28534,
+      "lng": 88.74736
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Tanore",
+      "name_bn": "তানোর পৌরসভা",
+      "name_en": "Tanore Pourashava",
+      "lat": 24.584,
+      "lng": 88.57916
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Tanore",
+      "name_bn": "মুণ্ডুমালা পৌরসভা",
+      "name_en": "Mundumala Pourashava",
+      "lat": 24.60784,
+      "lng": 88.47923
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Durgapur",
+      "name_bn": "দুর্গাপুর পৌরসভা",
+      "name_en": "Durgapur Pourashava",
+      "lat": 24.44869,
+      "lng": 88.76734
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Paba",
+      "name_bn": "কাটাখালি পৌরসভা",
+      "name_en": "Katakhali Pourashava",
+      "lat": 24.3626,
+      "lng": 88.68027
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Paba",
+      "name_bn": "নওহাটা পৌরসভা",
+      "name_en": "Naohata Pourashava",
+      "lat": 24.338134,
+      "lng": 88.590744
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Puthia",
+      "name_bn": "পুঠিয়া পৌরসভা",
+      "name_en": "Puthia Pourashava",
+      "lat": 24.36521,
+      "lng": 88.8448
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Bagmara",
+      "name_bn": "তাহেরপুর পৌরসভা",
+      "name_en": "Taherpur Pourashava",
+      "lat": 24.593641,
+      "lng": 88.809231
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Bagmara",
+      "name_bn": "ভবানীগঞ্জ পৌরসভা",
+      "name_en": "Bhabaniganj Pourashava",
+      "lat": 24.593641,
+      "lng": 88.809231
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Bagha",
+      "name_bn": "বাঘা পৌরসভা",
+      "name_en": "Bagha Pourashava",
+      "lat": 24.19298,
+      "lng": 88.83749
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Bagha",
+      "name_bn": "আড়ানী পৌরসভা",
+      "name_en": "Arani Pourashava",
+      "lat": 24.28798,
+      "lng": 88.86633
+    },
+    {
+      "district_en": "Rajshahi",
+      "upazila_en": "Mohanpur",
+      "name_bn": "কেশরহাট পৌরসভা",
+      "name_en": "Keshorehat Pourashava",
+      "lat": 24.554751,
+      "lng": 88.640786
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Gurudaspur",
+      "name_bn": "গুরুদাসপুর পৌরসভা",
+      "name_en": "Gurudaspur Pourashava",
+      "lat": 24.37349,
+      "lng": 89.23571
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Naldanga",
+      "name_bn": "নলডাঙ্গা পৌরসভা",
+      "name_en": "Naldanga Pourashava",
+      "lat": 24.49539,
+      "lng": 88.95627
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Natore Sadar",
+      "name_bn": "নাটোর পৌরসভা",
+      "name_en": "Natore Pourashava",
+      "lat": 24.41717,
+      "lng": 88.98609
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Baraigram",
+      "name_bn": "বড়াইগ্রাম পৌরসভা",
+      "name_en": "Baraigram Pourashava",
+      "lat": 24.31847,
+      "lng": 89.16299
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Baraigram",
+      "name_bn": "বনপাড়া পৌরসভা",
+      "name_en": "Banpara Pourashava",
+      "lat": 24.28982,
+      "lng": 89.08678
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Bagatipara",
+      "name_bn": "বাগাতিপাড়া পৌরসভা",
+      "name_en": "Bagatipara Pourashava",
+      "lat": 24.30625,
+      "lng": 88.96257
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Lalpur",
+      "name_bn": "গোপালপুর পৌরসভা",
+      "name_en": "Gopalpur Pourashava",
+      "lat": 24.19391,
+      "lng": 89.13291
+    },
+    {
+      "district_en": "Natore",
+      "upazila_en": "Singra",
+      "name_bn": "সিংড়া পৌরসভা",
+      "name_en": "Singra Pourashava",
+      "lat": 24.49893,
+      "lng": 89.14039
+    },
+    {
+      "district_en": "Joypurhat",
+      "upazila_en": "Akkelpur",
+      "name_bn": "আক্কেলপুর পৌরসভা",
+      "name_en": "Akkelpur Pourashava",
+      "lat": 24.96605,
+      "lng": 89.02499
+    },
+    {
+      "district_en": "Joypurhat",
+      "upazila_en": "Kalai",
+      "name_bn": "কালাই পৌরসভা",
+      "name_en": "Kalai Pourashava",
+      "lat": 25.07681,
+      "lng": 89.18005
+    },
+    {
+      "district_en": "Joypurhat",
+      "upazila_en": "Khetlal",
+      "name_bn": "ক্ষেতলাল পৌরসভা",
+      "name_en": "Khetlal Pourashava",
+      "lat": 25.04244,
+      "lng": 89.09871
+    },
+    {
+      "district_en": "Joypurhat",
+      "upazila_en": "Joypurhat Sadar",
+      "name_bn": "জয়পুরহাট পৌরসভা",
+      "name_en": "Joypurhat Pourashava",
+      "lat": 25.10084,
+      "lng": 89.02417
+    },
+    {
+      "district_en": "Joypurhat",
+      "upazila_en": "Panchbibi",
+      "name_bn": "পাঁচবিবি পৌরসভা",
+      "name_en": "Panchbibi Pourashava",
+      "lat": 25.18209,
+      "lng": 89.01843
+    },
+    {
+      "district_en": "Chapainababganj",
+      "upazila_en": "Chapainawabganj Sadar",
+      "name_bn": "চাঁপাইনবাবগঞ্জ পৌরসভা",
+      "name_en": "Chapainawabganj Pourashava",
+      "lat": 24.565342,
+      "lng": 88.258065
+    },
+    {
+      "district_en": "Chapainababganj",
+      "upazila_en": "Chapainawabganj Sadar",
+      "name_bn": "রহনপুর পৌরসভা",
+      "name_en": "Rohanpur Pourashava",
+      "lat": 24.82304,
+      "lng": 88.33952
+    },
+    {
+      "district_en": "Chapainababganj",
+      "upazila_en": "Nachole",
+      "name_bn": "নাচোল পৌরসভা",
+      "name_en": "Nachol Pourashava",
+      "lat": 24.727063,
+      "lng": 88.396318
+    },
+    {
+      "district_en": "Chapainababganj",
+      "upazila_en": "Shibganj",
+      "name_bn": "শিবগঞ্জ পৌরসভা",
+      "name_en": "Shibganj Pourashava",
+      "lat": 24.67407,
+      "lng": 88.18395
+    },
+    {
+      "district_en": "Naogaon",
+      "upazila_en": "Dhamoirhat",
+      "name_bn": "ধামইরহাট পৌরসভা",
+      "name_en": "Dhamoirhat Pourashava",
+      "lat": 25.15256,
+      "lng": 88.84246
+    },
+    {
+      "district_en": "Naogaon",
+      "upazila_en": "Naogaon Sadar",
+      "name_bn": "নওগাঁ পৌরসভা",
+      "name_en": "Naogaon Pourashava",
+      "lat": 24.80881,
+      "lng": 88.93859
+    },
+    {
+      "district_en": "Naogaon",
+      "upazila_en": "Patnitala",
+      "name_bn": "নজিপুর পৌরসভা",
+      "name_en": "Nazipur Pourashava",
+      "lat": 25.02223,
+      "lng": 88.7694
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Abhaynagar",
+      "name_bn": "নওয়াপাড়া পৌরসভা",
+      "name_en": "Noapara Pourashava",
+      "lat": 23.02283,
+      "lng": 89.38965
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Keshabpur",
+      "name_bn": "কেশবপুর পৌরসভা",
+      "name_en": "Keshabpur Pourashava",
+      "lat": 22.89601,
+      "lng": 89.23167
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Chaugachha",
+      "name_bn": "চৌগাছা পৌরসভা",
+      "name_en": "Chougachha Pourashava",
+      "lat": 23.26092,
+      "lng": 89.01866
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Jhikargachha",
+      "name_bn": "ঝিকরগাছা পৌরসভা",
+      "name_en": "Jhikargacha Pourashava",
+      "lat": 23.10627,
+      "lng": 89.09085
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Bagharpara",
+      "name_bn": "বাঘারপাড়া পৌরসভা",
+      "name_en": "Bagherpara Pourashava",
+      "lat": 23.22008,
+      "lng": 89.34208
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Manirampur",
+      "name_bn": "মনিরামপুর পৌরসভা",
+      "name_en": "Manirampur Pourashava",
+      "lat": 23.02286,
+      "lng": 89.23498
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Jashore Sadar",
+      "name_bn": "যশোর পৌরসভা",
+      "name_en": "Jessore Pourashava",
+      "lat": 23.15965,
+      "lng": 89.19577
+    },
+    {
+      "district_en": "Jashore",
+      "upazila_en": "Sharsha",
+      "name_bn": "বেনাপোল পৌরসভা",
+      "name_en": "Benapole Pourashava",
+      "lat": 23.03704,
+      "lng": 88.90519
+    },
+    {
+      "district_en": "Satkhira",
+      "upazila_en": "Kalaroa",
+      "name_bn": "কলারোয়া পৌরসভা",
+      "name_en": "Kalaroa Pourashava",
+      "lat": 22.85243,
+      "lng": 89.0341
+    },
+    {
+      "district_en": "Satkhira",
+      "upazila_en": "Shyamnagar",
+      "name_bn": "শ্যামনগর পৌরসভা",
+      "name_en": "Shyamnagar Pourashava",
+      "lat": 22.33473,
+      "lng": 89.09462
+    },
+    {
+      "district_en": "Satkhira",
+      "upazila_en": "Satkhira Sadar",
+      "name_bn": "সাতক্ষীরা পৌরসভা",
+      "name_en": "Satkhira Pourashava",
+      "lat": 22.70077,
+      "lng": 89.06275
+    },
+    {
+      "district_en": "Meherpur",
+      "upazila_en": "Gangni",
+      "name_bn": "গাংনী পৌরসভা",
+      "name_en": "Gangni Pourashava",
+      "lat": 23.81671,
+      "lng": 88.7443
+    },
+    {
+      "district_en": "Meherpur",
+      "upazila_en": "Meherpur Sadar",
+      "name_bn": "মেহেরপুর পৌরসভা",
+      "name_en": "Meherpur Pourashava",
+      "lat": 23.78192,
+      "lng": 88.63969
+    },
+    {
+      "district_en": "Narail",
+      "upazila_en": "Kalia",
+      "name_bn": "কালিয়া পৌরসভা",
+      "name_en": "Kalia Pourashava",
+      "lat": 23.03452,
+      "lng": 89.62371
+    },
+    {
+      "district_en": "Narail",
+      "upazila_en": "Narail Sadar",
+      "name_bn": "নড়াইল পৌরসভা",
+      "name_en": "Narail Pourashava",
+      "lat": 23.16257,
+      "lng": 89.49641
+    },
+    {
+      "district_en": "Narail",
+      "upazila_en": "Lohagara",
+      "name_bn": "লোহাগড়া পৌরসভা",
+      "name_en": "Lohagara Pourashava",
+      "lat": 23.1963,
+      "lng": 89.65727
+    },
+    {
+      "district_en": "Chuadanga",
+      "upazila_en": "Alamdanga",
+      "name_bn": "আলমডাঙ্গা পৌরসভা",
+      "name_en": "Alamdanga Pourashava",
+      "lat": 23.75225,
+      "lng": 88.9347
+    },
+    {
+      "district_en": "Chuadanga",
+      "upazila_en": "Chuadanga Sadar",
+      "name_bn": "চুয়াডাঙ্গা পৌরসভা",
+      "name_en": "Chuadanga Pourashava",
+      "lat": 23.64122,
+      "lng": 88.85035
+    },
+    {
+      "district_en": "Chuadanga",
+      "upazila_en": "Jibannagar",
+      "name_bn": "জীবননগর পৌরসভা",
+      "name_en": "Jibannagar Pourashava",
+      "lat": 23.41782,
+      "lng": 88.80321
+    },
+    {
+      "district_en": "Chuadanga",
+      "upazila_en": "Damurhuda",
+      "name_bn": "দর্শনা পৌরসভা",
+      "name_en": "Damurhuda Pourashava",
+      "lat": 23.60683,
+      "lng": 88.75626
+    },
+    {
+      "district_en": "Kushtia",
+      "upazila_en": "Kumarkhali",
+      "name_bn": "কুমারখালী পৌরসভা",
+      "name_en": "Kumarkhali Pourashava",
+      "lat": 23.85814,
+      "lng": 89.2373
+    },
+    {
+      "district_en": "Kushtia",
+      "upazila_en": "Kushtia Sadar",
+      "name_bn": "কুষ্টিয়া পৌরসভা",
+      "name_en": "Kushtia Pourashava",
+      "lat": 23.89836,
+      "lng": 89.12741
+    },
+    {
+      "district_en": "Kushtia",
+      "upazila_en": "Khoksa",
+      "name_bn": "খোকসা পৌরসভা",
+      "name_en": "Khoksa Pourashava",
+      "lat": 23.80176,
+      "lng": 89.29272
+    },
+    {
+      "district_en": "Kushtia",
+      "upazila_en": "Bheramara",
+      "name_bn": "ভেড়ামারা পৌরসভা",
+      "name_en": "Bheramara Pourashava",
+      "lat": 24.01771,
+      "lng": 88.98596
+    },
+    {
+      "district_en": "Kushtia",
+      "upazila_en": "Mirpur",
+      "name_bn": "মিরপুর পৌরসভা",
+      "name_en": "Mirpur Pourashava",
+      "lat": 23.93383,
+      "lng": 89.00069
+    },
+    {
+      "district_en": "Magura",
+      "upazila_en": "Magura Sadar",
+      "name_bn": "মাগুরা পৌরসভা",
+      "name_en": "Magura Pourashava",
+      "lat": 23.48987,
+      "lng": 89.40873
+    },
+    {
+      "district_en": "Khulna",
+      "upazila_en": "Dacope",
+      "name_bn": "চালনা পৌরসভা",
+      "name_en": "Chalna Pourashava",
+      "lat": 22.58094,
+      "lng": 89.50367
+    },
+    {
+      "district_en": "Khulna",
+      "upazila_en": "Paikgachha",
+      "name_bn": "পাইকগাছা পৌরসভা",
+      "name_en": "Paikgasa Pourashava",
+      "lat": 22.590067,
+      "lng": 89.340202
+    },
+    {
+      "district_en": "Bagerhat",
+      "upazila_en": "Bagerhat Sadar",
+      "name_bn": "বাগেরহাট পৌরসভা",
+      "name_en": "Bagerhat Pourashava",
+      "lat": 22.66374,
+      "lng": 89.78602
+    },
+    {
+      "district_en": "Bagerhat",
+      "upazila_en": "Mongla",
+      "name_bn": "মোংলা পোর্ট পৌরসভা",
+      "name_en": "Mongla Port Pourashava",
+      "lat": 22.48584,
+      "lng": 89.61441
+    },
+    {
+      "district_en": "Bagerhat",
+      "upazila_en": "Morelganj",
+      "name_bn": "মোড়েলগঞ্জ পৌরসভা",
+      "name_en": "Morrelganj Pourashava",
+      "lat": 22.45315,
+      "lng": 89.86583
+    },
+    {
+      "district_en": "Jhenaidah",
+      "upazila_en": "Kaliganj",
+      "name_bn": "কালীগঞ্জ পৌরসভা",
+      "name_en": "Kaliganj Pourashava",
+      "lat": 23.4028,
+      "lng": 89.13214
+    },
+    {
+      "district_en": "Jhenaidah",
+      "upazila_en": "Kotchandpur",
+      "name_bn": "কোটচাঁদপুর পৌরসভা",
+      "name_en": "Kotchandpur Pourashava",
+      "lat": 23.41004,
+      "lng": 89.02185
+    },
+    {
+      "district_en": "Jhenaidah",
+      "upazila_en": "Jhenaidah Sadar",
+      "name_bn": "ঝিনাইদহ পৌরসভা",
+      "name_en": "Jhenaidah Pourashava",
+      "lat": 23.544,
+      "lng": 89.17134
+    },
+    {
+      "district_en": "Jhenaidah",
+      "upazila_en": "Maheshpur",
+      "name_bn": "মহেশপুর পৌরসভা",
+      "name_en": "Moheshpur Pourashava",
+      "lat": 23.320172,
+      "lng": 88.8597
+    },
+    {
+      "district_en": "Jhenaidah",
+      "upazila_en": "Shailkupa",
+      "name_bn": "শৈলকুপা পৌরসভা",
+      "name_en": "Shailkupa Pourashava",
+      "lat": 23.69454,
+      "lng": 89.24397
+    },
+    {
+      "district_en": "Jhenaidah",
+      "upazila_en": "Harinakundu",
+      "name_bn": "হরিণাকুণ্ডু পৌরসভা",
+      "name_en": "Harinakundu Pourashava",
+      "lat": 23.643509,
+      "lng": 89.07687
+    },
+    {
+      "district_en": "Jhalokati",
+      "upazila_en": "Jhalokathi Sadar",
+      "name_bn": "ঝালকাঠি পৌরসভা",
+      "name_en": "Jhalakathi Pourashava",
+      "lat": 22.679779,
+      "lng": 90.192753
+    },
+    {
+      "district_en": "Jhalokati",
+      "upazila_en": "Nalchhity",
+      "name_bn": "নলছিটি পৌরসভা",
+      "name_en": "Nalchity Pourashava",
+      "lat": 22.601028,
+      "lng": 90.27149
+    },
+    {
+      "district_en": "Patuakhali",
+      "upazila_en": "Kalapara",
+      "name_bn": "কলাপাড়া পৌরসভা",
+      "name_en": "Kalapara Pourashava",
+      "lat": 21.933709,
+      "lng": 90.221687
+    },
+    {
+      "district_en": "Patuakhali",
+      "upazila_en": "Kalapara",
+      "name_bn": "কুয়াকাটা পৌরসভা",
+      "name_en": "Kuakata Pourashava",
+      "lat": 21.933709,
+      "lng": 90.221687
+    },
+    {
+      "district_en": "Patuakhali",
+      "upazila_en": "Galachipa",
+      "name_bn": "গলাচিপা পৌরসভা",
+      "name_en": "Galachipa Pourashava",
+      "lat": 22.07669,
+      "lng": 90.42084
+    },
+    {
+      "district_en": "Patuakhali",
+      "upazila_en": "Patuakhali Sadar",
+      "name_bn": "পটুয়াখালী পৌরসভা",
+      "name_en": "Patuakhali Pourashava",
+      "lat": 22.334533,
+      "lng": 90.329315
+    },
+    {
+      "district_en": "Patuakhali",
+      "upazila_en": "Bauphal",
+      "name_bn": "বাউফল পৌরসভা",
+      "name_en": "Bauphal Pourashava",
+      "lat": 22.40449,
+      "lng": 90.5142
+    },
+    {
+      "district_en": "Pirojpur",
+      "upazila_en": "Nesarabad (Swarupkathi)",
+      "name_bn": "স্বরূপকাঠী পৌরসভা",
+      "name_en": "Swarupkathi Pourashava",
+      "lat": 22.721425,
+      "lng": 90.085644
+    },
+    {
+      "district_en": "Pirojpur",
+      "upazila_en": "Pirojpur Sadar",
+      "name_bn": "পিরোজপুর পৌরসভা",
+      "name_en": "Pirojpur Pourashava",
+      "lat": 22.609202,
+      "lng": 89.979347
+    },
+    {
+      "district_en": "Pirojpur",
+      "upazila_en": "Bhandaria",
+      "name_bn": "ভাণ্ডারিয়া পৌরসভা",
+      "name_en": "Bhandaria Pourashava",
+      "lat": 22.47071,
+      "lng": 90.06751
+    },
+    {
+      "district_en": "Pirojpur",
+      "upazila_en": "Mathbaria",
+      "name_bn": "মঠবাড়িয়া পৌরসভা",
+      "name_en": "Mathbaria Pourashava",
+      "lat": 22.31029,
+      "lng": 89.9611
+    },
+    {
+      "district_en": "Barishal",
+      "upazila_en": "Ujirpur",
+      "name_bn": "উজিরপুর পৌরসভা",
+      "name_en": "Wazirpur Pourashava",
+      "lat": 22.865749,
+      "lng": 90.164973
+    },
+    {
+      "district_en": "Barishal",
+      "upazila_en": "Gaurnadi",
+      "name_bn": "গৌরনদী পৌরসভা",
+      "name_en": "Gournadi Pourashava",
+      "lat": 22.969815,
+      "lng": 90.242853
+    },
+    {
+      "district_en": "Barishal",
+      "upazila_en": "Barishal Sadar (Kotwali)",
+      "name_bn": "বাকেরগঞ্জ পৌরসভা",
+      "name_en": "Bakerganj Pourashava",
+      "lat": 22.714811,
+      "lng": 90.4096
+    },
+    {
+      "district_en": "Barishal",
+      "upazila_en": "Banaripara",
+      "name_bn": "বানারীপাড়া পৌরসভা",
+      "name_en": "Banaripara Pourashava",
+      "lat": 22.76771,
+      "lng": 90.15339
+    },
+    {
+      "district_en": "Barishal",
+      "upazila_en": "Muladi",
+      "name_bn": "মুলাদী পৌরসভা",
+      "name_en": "Muladi Pourashava",
+      "lat": 22.91746,
+      "lng": 90.38193
+    },
+    {
+      "district_en": "Barishal",
+      "upazila_en": "Mehendiganj",
+      "name_bn": "মেহেন্দিগঞ্জ পৌরসভা",
+      "name_en": "Mehendiganj Pourashava",
+      "lat": 22.79531,
+      "lng": 90.57195
+    },
+    {
+      "district_en": "Bhola",
+      "upazila_en": "Bhola Sadar",
+      "name_bn": "ভোলা পৌরসভা",
+      "name_en": "Bhola Pourashava",
+      "lat": 22.707235,
+      "lng": 90.63054
+    },
+    {
+      "district_en": "Bhola",
+      "upazila_en": "Borhanuddin",
+      "name_bn": "বোরহানউদ্দিন পৌরসভা",
+      "name_en": "Borhan Uddin Pourashava",
+      "lat": 22.485409,
+      "lng": 90.71538
+    },
+    {
+      "district_en": "Bhola",
+      "upazila_en": "Charfasson",
+      "name_bn": "চরফ্যাশন পৌরসভা",
+      "name_en": "Charfesson Pourashava",
+      "lat": 22.044862,
+      "lng": 90.724599
+    },
+    {
+      "district_en": "Bhola",
+      "upazila_en": "Daulatkhan",
+      "name_bn": "দৌলতখান পৌরসভা",
+      "name_en": "Doulatkhan Pourashava",
+      "lat": 22.642087,
+      "lng": 90.745479
+    },
+    {
+      "district_en": "Bhola",
+      "upazila_en": "Lalmohan",
+      "name_bn": "লালমোহন পৌরসভা",
+      "name_en": "Lalmohan Pourashava",
+      "lat": 22.31356,
+      "lng": 90.73903
+    },
+    {
+      "district_en": "Barguna",
+      "upazila_en": "Amtali",
+      "name_bn": "আমতলী পৌরসভা",
+      "name_en": "Amtali Pourashava",
+      "lat": 22.07467,
+      "lng": 90.24892
+    },
+    {
+      "district_en": "Barguna",
+      "upazila_en": "Patharghata",
+      "name_bn": "পাথরঘাটা পৌরসভা",
+      "name_en": "Pathorghata Pourashava",
+      "lat": 22.08968,
+      "lng": 89.959429
+    },
+    {
+      "district_en": "Barguna",
+      "upazila_en": "Barguna Sadar",
+      "name_bn": "বরগুনা পৌরসভা",
+      "name_en": "Barguna Pourashava",
+      "lat": 22.12955,
+      "lng": 90.10367
+    },
+    {
+      "district_en": "Barguna",
+      "upazila_en": "Betagi",
+      "name_bn": "বেতাগী পৌরসভা",
+      "name_en": "Betagi Pourashava",
+      "lat": 22.42683,
+      "lng": 90.19464
+    },
+    {
+      "district_en": "Sylhet",
+      "upazila_en": "Kanaighat",
+      "name_bn": "কানাইঘাট পৌরসভা",
+      "name_en": "Kanaighat Pourashava",
+      "lat": 25.01441,
+      "lng": 92.24174
+    },
+    {
+      "district_en": "Sylhet",
+      "upazila_en": "Golapganj",
+      "name_bn": "গোলাপগঞ্জ পৌরসভা",
+      "name_en": "Golapganj Pourashava",
+      "lat": 24.85515,
+      "lng": 92.02868
+    },
+    {
+      "district_en": "Sylhet",
+      "upazila_en": "Zakiganj",
+      "name_bn": "জকিগঞ্জ পৌরসভা",
+      "name_en": "Zakiganj Pourashava",
+      "lat": 24.87856,
+      "lng": 92.37151
+    },
+    {
+      "district_en": "Sylhet",
+      "upazila_en": "Beanibazar",
+      "name_bn": "বিয়ানীবাজার পৌরসভা",
+      "name_en": "Beanibazar Pourashava",
+      "lat": 24.82662,
+      "lng": 92.16002
+    },
+    {
+      "district_en": "Sylhet",
+      "upazila_en": "Bishwanath",
+      "name_bn": "বিশ্বনাথ পৌরসভা",
+      "name_en": "Bishwanath Pourashava",
+      "lat": 24.80872,
+      "lng": 91.75764
+    },
+    {
+      "district_en": "Moulvibazar",
+      "upazila_en": "Kamalganj",
+      "name_bn": "কমলগঞ্জ পৌরসভা",
+      "name_en": "Kamolganj Pourashava",
+      "lat": 24.316852,
+      "lng": 91.860152
+    },
+    {
+      "district_en": "Moulvibazar",
+      "upazila_en": "Kulaura",
+      "name_bn": "কুলাউড়া পৌরসভা",
+      "name_en": "Kulaura Pourashava",
+      "lat": 24.53128,
+      "lng": 92.03274
+    },
+    {
+      "district_en": "Moulvibazar",
+      "upazila_en": "Baralekha",
+      "name_bn": "বড়লেখা পৌরসভা",
+      "name_en": "Barlekha Pourashava",
+      "lat": 24.68842,
+      "lng": 92.18595
+    },
+    {
+      "district_en": "Moulvibazar",
+      "upazila_en": "Moulvibazar Sadar",
+      "name_bn": "মৌলভীবাজার পৌরসভা",
+      "name_en": "Moulvibazar Pourashava",
+      "lat": 24.487,
+      "lng": 91.77354
+    },
+    {
+      "district_en": "Moulvibazar",
+      "upazila_en": "Sreemangal",
+      "name_bn": "শ্রীমঙ্গল পৌরসভা",
+      "name_en": "Sreemangal Pourashava",
+      "lat": 24.30895,
+      "lng": 91.73589
+    },
+    {
+      "district_en": "Habiganj",
+      "upazila_en": "Ajmiriganj",
+      "name_bn": "আজমিরীগঞ্জ পৌরসভা",
+      "name_en": "Ajmiriganj Pourashava",
+      "lat": 24.54499,
+      "lng": 91.24048
+    },
+    {
+      "district_en": "Habiganj",
+      "upazila_en": "Chunarughat",
+      "name_bn": "চুনারুঘাট পৌরসভা",
+      "name_en": "Chunarughat Pourashava",
+      "lat": 24.2055,
+      "lng": 91.51484
+    },
+    {
+      "district_en": "Habiganj",
+      "upazila_en": "Nabiganj",
+      "name_bn": "নবীগঞ্জ পৌরসভা",
+      "name_en": "Nabiganj Pourashava",
+      "lat": 24.5636,
+      "lng": 91.51504
+    },
+    {
+      "district_en": "Habiganj",
+      "upazila_en": "Madhabpur",
+      "name_bn": "মাধবপুর পৌরসভা",
+      "name_en": "Madhabpur Pourashava",
+      "lat": 24.1019,
+      "lng": 91.29681
+    },
+    {
+      "district_en": "Habiganj",
+      "upazila_en": "Habiganj Sadar",
+      "name_bn": "হবিগঞ্জ পৌরসভা",
+      "name_en": "Habiganj Pourashava",
+      "lat": 24.38238,
+      "lng": 91.41365
+    },
+    {
+      "district_en": "Habiganj",
+      "upazila_en": "Shayestaganj",
+      "name_bn": "শায়েস্তাগঞ্জ পৌরসভা",
+      "name_en": "Shayestaganj Pourashava",
+      "lat": 24.274977,
+      "lng": 91.406819
+    },
+    {
+      "district_en": "Sunamganj",
+      "upazila_en": "Chhatak",
+      "name_bn": "ছাতক পৌরসভা",
+      "name_en": "Chhatak Pourashava",
+      "lat": 25.0207,
+      "lng": 91.6573
+    },
+    {
+      "district_en": "Sunamganj",
+      "upazila_en": "Jagannathpur",
+      "name_bn": "জগন্নাথপুর পৌরসভা",
+      "name_en": "Jagannathpur Pourashava",
+      "lat": 24.77043,
+      "lng": 91.55924
+    },
+    {
+      "district_en": "Sunamganj",
+      "upazila_en": "Derai",
+      "name_bn": "দিরাই পৌরসভা",
+      "name_en": "Derai Pourashava",
+      "lat": 24.78004,
+      "lng": 91.3514
+    },
+    {
+      "district_en": "Sunamganj",
+      "upazila_en": "Sunamganj Sadar",
+      "name_bn": "সুনামগঞ্জ পৌরসভা",
+      "name_en": "Sunamganj Pourashava",
+      "lat": 25.06556,
+      "lng": 91.41402
+    },
+    {
+      "district_en": "Narsingdi",
+      "upazila_en": "Narsingdi Sadar",
+      "name_bn": "নরসিংদী পৌরসভা",
+      "name_en": "Narsingdi Pourashava",
+      "lat": 23.91884,
+      "lng": 90.70931
+    },
+    {
+      "district_en": "Narsingdi",
+      "upazila_en": "Narsingdi Sadar",
+      "name_bn": "মাধবদী পৌরসভা",
+      "name_en": "Madhabdi Pourashava",
+      "lat": 23.84413,
+      "lng": 90.66762
+    },
+    {
+      "district_en": "Narsingdi",
+      "upazila_en": "Palash",
+      "name_bn": "ঘোড়াশাল পৌরসভা",
+      "name_en": "Ghorashal Pourashava",
+      "lat": 23.95174,
+      "lng": 90.63716
+    },
+    {
+      "district_en": "Narsingdi",
+      "upazila_en": "Manohardi",
+      "name_bn": "মনোহরদী পৌরসভা",
+      "name_en": "Monohardi Pourashava",
+      "lat": 24.1608,
+      "lng": 90.730763
+    },
+    {
+      "district_en": "Narsingdi",
+      "upazila_en": "Raipura",
+      "name_bn": "রায়পুরা পৌরসভা",
+      "name_en": "Raipura Pourashava",
+      "lat": 23.961946,
+      "lng": 90.872091
+    },
+    {
+      "district_en": "Narsingdi",
+      "upazila_en": "Shibpur",
+      "name_bn": "শিবপুর পৌরসভা",
+      "name_en": "Shibpur Pourashava",
+      "lat": 24.04135,
+      "lng": 90.74849
+    },
+    {
+      "district_en": "Gazipur",
+      "upazila_en": "Kaliakair",
+      "name_bn": "কালিয়াকৈর পৌরসভা",
+      "name_en": "Kaliakair Pourashava",
+      "lat": 24.07736,
+      "lng": 90.21542
+    },
+    {
+      "district_en": "Gazipur",
+      "upazila_en": "Kaliganj",
+      "name_bn": "কালিগঞ্জ পৌরসভা",
+      "name_en": "Kaliganj Pourashava",
+      "lat": 23.93756,
+      "lng": 90.57698
+    },
+    {
+      "district_en": "Magura",
+      "upazila_en": "Sreepur",
+      "name_bn": "শ্রীপুর পৌরসভা",
+      "name_en": "Sreepur Pourashava",
+      "lat": 23.6053,
+      "lng": 89.41593
+    },
+    {
+      "district_en": "Shariatpur",
+      "upazila_en": "Gosairhat",
+      "name_bn": "গোসাইরহাট পৌরসভা",
+      "name_en": "Gosairhat Pourashava",
+      "lat": 23.08405,
+      "lng": 90.45049
+    },
+    {
+      "district_en": "Shariatpur",
+      "upazila_en": "Zajira",
+      "name_bn": "জাজিরা পৌরসভা",
+      "name_en": "Zajira Pourashava",
+      "lat": 23.365584,
+      "lng": 90.323687
+    },
+    {
+      "district_en": "Shariatpur",
+      "upazila_en": "Damudya",
+      "name_bn": "ডামুড্যা পৌরসভা",
+      "name_en": "Damudya Pourashava",
+      "lat": 23.1338,
+      "lng": 90.43711
+    },
+    {
+      "district_en": "Shariatpur",
+      "upazila_en": "Naria",
+      "name_bn": "নড়িয়া পৌরসভা",
+      "name_en": "Naria Pourashava",
+      "lat": 23.29382,
+      "lng": 90.41641
+    },
+    {
+      "district_en": "Shariatpur",
+      "upazila_en": "Bhedarganj",
+      "name_bn": "ভেদরগঞ্জ পৌরসভা",
+      "name_en": "Bhedarganj Pourashava",
+      "lat": 23.18946,
+      "lng": 90.44902
+    },
+    {
+      "district_en": "Shariatpur",
+      "upazila_en": "Shariatpur Sadar",
+      "name_bn": "শরীয়তপুর পৌরসভা",
+      "name_en": "Shariatpur Pourashava",
+      "lat": 23.20397,
+      "lng": 90.35147
+    },
+    {
+      "district_en": "Narayanganj",
+      "upazila_en": "Araihazar",
+      "name_bn": "আড়াইহাজার পৌরসভা",
+      "name_en": "Araihazar Pourashava",
+      "lat": 23.79094,
+      "lng": 90.64695
+    },
+    {
+      "district_en": "Narayanganj",
+      "upazila_en": "Araihazar",
+      "name_bn": "গোপালদী পৌরসভা",
+      "name_en": "Gopaldi Pourashava",
+      "lat": 23.764323,
+      "lng": 90.669362
+    },
+    {
+      "district_en": "Narayanganj",
+      "upazila_en": "Rupganj",
+      "name_bn": "কাঞ্চন পৌরসভা",
+      "name_en": "Kanchan Pourashava",
+      "lat": 23.83352,
+      "lng": 90.56746
+    },
+    {
+      "district_en": "Narayanganj",
+      "upazila_en": "Rupganj",
+      "name_bn": "তারাব পৌরসভা",
+      "name_en": "Tarabo Pourashava",
+      "lat": 23.74942,
+      "lng": 90.53682
+    },
+    {
+      "district_en": "Narayanganj",
+      "upazila_en": "Sonargaon",
+      "name_bn": "সোনারগাঁও পৌরসভা",
+      "name_en": "Sonargaon Pourashava",
+      "lat": 23.65402,
+      "lng": 90.59686
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Kalihati",
+      "name_bn": "কালিহাতী পৌরসভা",
+      "name_en": "Kalihati Pourashava",
+      "lat": 24.38113,
+      "lng": 89.99333
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Kalihati",
+      "name_bn": "এলেঙ্গা পৌরসভা",
+      "name_en": "Elenga Pourashava",
+      "lat": 24.33772,
+      "lng": 89.92225
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Gopalpur",
+      "name_bn": "গোপালপুর পৌরসভা",
+      "name_en": "Gopalpur Pourashava",
+      "lat": 24.55321,
+      "lng": 89.93418
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Ghatail",
+      "name_bn": "ঘাটাইল পৌরসভা",
+      "name_en": "Ghatail Pourashava",
+      "lat": 24.47899,
+      "lng": 89.97421
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Tangail Sadar",
+      "name_bn": "টাঙ্গাইল পৌরসভা",
+      "name_en": "Tangail Pourashava",
+      "lat": 24.24374,
+      "lng": 89.91008
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Delduar",
+      "name_bn": "ধনবাড়ী পৌরসভা",
+      "name_en": "Dhanbari Pourashava",
+      "lat": 24.68081,
+      "lng": 89.9508
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Basail",
+      "name_bn": "বাসাইল পৌরসভা",
+      "name_en": "Basail Pourashava",
+      "lat": 24.22773,
+      "lng": 90.07129
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Bhuanpur",
+      "name_bn": "ভুয়াপুর পৌরসভা",
+      "name_en": "Bhuapur Pourashava",
+      "lat": 24.47105,
+      "lng": 89.85745
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Madhupur",
+      "name_bn": "মধুপুর পৌরসভা",
+      "name_en": "Madhupur Pourashava",
+      "lat": 24.60994,
+      "lng": 90.02843
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Mirzapur",
+      "name_bn": "মির্জাপুর পৌরসভা",
+      "name_en": "Mirzapur Pourashava",
+      "lat": 24.09818,
+      "lng": 90.09896
+    },
+    {
+      "district_en": "Tangail",
+      "upazila_en": "Sakhipur",
+      "name_bn": "সখীপুর পৌরসভা",
+      "name_en": "Sakhipur Pourashava",
+      "lat": 24.34941,
+      "lng": 90.1845
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Katiadi",
+      "name_bn": "কটিয়াদী পৌরসভা",
+      "name_en": "Katiadi Pourashava",
+      "lat": 24.25568,
+      "lng": 90.82696
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Karimganj",
+      "name_bn": "করিমগঞ্জ পৌরসভা",
+      "name_en": "Karimgonj Pourashava",
+      "lat": 24.45434,
+      "lng": 90.896353
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Kishoreganj Sadar",
+      "name_bn": "কিশোরগঞ্জ পৌরসভা",
+      "name_en": "Kishoreganj Pourashava",
+      "lat": 24.43745,
+      "lng": 90.78372
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Kuliarchar",
+      "name_bn": "কুলিয়ারচর পৌরসভা",
+      "name_en": "Kuliarchar Pourashava",
+      "lat": 24.15041,
+      "lng": 90.91791
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Pakundia",
+      "name_bn": "পাকুন্দিয়া পৌরসভা",
+      "name_en": "Pakundia Pourashava",
+      "lat": 24.33114,
+      "lng": 90.68083
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Bajitpur",
+      "name_bn": "বাজিতপুর পৌরসভা",
+      "name_en": "Bajitpur Pourashava",
+      "lat": 24.21114,
+      "lng": 90.93765
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Bhairab",
+      "name_bn": "ভৈরব পৌরসভা",
+      "name_en": "Bhairab Pourashava",
+      "lat": 24.06013,
+      "lng": 90.9858
+    },
+    {
+      "district_en": "Kishoreganj",
+      "upazila_en": "Hossainpur",
+      "name_bn": "হোসেনপুর পৌরসভা",
+      "name_en": "Hossainpur Pourashava",
+      "lat": 24.43567,
+      "lng": 90.64751
+    },
+    {
+      "district_en": "Manikganj",
+      "upazila_en": "Manikganj Sadar",
+      "name_bn": "মানিকগঞ্জ পৌরসভা",
+      "name_en": "Manikganj Pourashava",
+      "lat": 23.85596,
+      "lng": 90.00269
+    },
+    {
+      "district_en": "Manikganj",
+      "upazila_en": "Singair",
+      "name_bn": "সিংগাইর পৌরসভা",
+      "name_en": "Singiar Pourashava",
+      "lat": 23.783363,
+      "lng": 90.154041
+    },
+    {
+      "district_en": "Dhaka",
+      "upazila_en": "Dohar",
+      "name_bn": "দোহার পৌরসভা",
+      "name_en": "Dohar Pourashava",
+      "lat": 23.62614,
+      "lng": 90.13118
+    },
+    {
+      "district_en": "Dhaka",
+      "upazila_en": "Dhamrai",
+      "name_bn": "ধামরাই পৌরসভা",
+      "name_en": "Dhamrai Pourashava",
+      "lat": 23.91376,
+      "lng": 90.21247
+    },
+    {
+      "district_en": "Dhaka",
+      "upazila_en": "Savar",
+      "name_bn": "সাভার পৌরসভা",
+      "name_en": "Savar Pourashava",
+      "lat": 23.84286,
+      "lng": 90.26199
+    },
+    {
+      "district_en": "Munshiganj",
+      "upazila_en": "Munshiganj Sadar",
+      "name_bn": "মুন্সীগঞ্জ পৌরসভা",
+      "name_en": "Munshiganj Pourashava",
+      "lat": 23.54153,
+      "lng": 90.53686
+    },
+    {
+      "district_en": "Munshiganj",
+      "upazila_en": "Munshiganj Sadar",
+      "name_bn": "মীরকাদিম পৌরসভা",
+      "name_en": "Mirkadim Pourashava",
+      "lat": 23.55756,
+      "lng": 90.48764
+    },
+    {
+      "district_en": "Rajbari",
+      "upazila_en": "Goalanda",
+      "name_bn": "গোয়ালন্দ পৌরসভা",
+      "name_en": "Goalanda Pourashava",
+      "lat": 23.755756,
+      "lng": 89.765185
+    },
+    {
+      "district_en": "Rajbari",
+      "upazila_en": "Pangsha",
+      "name_bn": "পাংশা পৌরসভা",
+      "name_en": "Pangsa Pourashava",
+      "lat": 23.78603,
+      "lng": 89.41849
+    },
+    {
+      "district_en": "Rajbari",
+      "upazila_en": "Rajbari Sadar",
+      "name_bn": "রাজবাড়ী পৌরসভা",
+      "name_en": "Rajbari Pourashava",
+      "lat": 23.7588,
+      "lng": 89.65195
+    },
+    {
+      "district_en": "Madaripur",
+      "upazila_en": "Kalkini",
+      "name_bn": "কালকিনি পৌরসভা",
+      "name_en": "Kalkini Pourashava",
+      "lat": 23.0782,
+      "lng": 90.23294
+    },
+    {
+      "district_en": "Madaripur",
+      "upazila_en": "Madaripur Sadar",
+      "name_bn": "মাদারীপুর পৌরসভা",
+      "name_en": "Madaripur Pourashava",
+      "lat": 23.16757,
+      "lng": 90.18509
+    },
+    {
+      "district_en": "Madaripur",
+      "upazila_en": "Shibchar",
+      "name_bn": "শিবচর পৌরসভা",
+      "name_en": "Shibchar Pourashava",
+      "lat": 23.35125,
+      "lng": 90.15883
+    },
+    {
+      "district_en": "Gopalganj",
+      "upazila_en": "Kotalipara",
+      "name_bn": "কোটালীপাড়া পৌরসভা",
+      "name_en": "Kotalipara Pourashava",
+      "lat": 22.99118,
+      "lng": 89.99171
+    },
+    {
+      "district_en": "Gopalganj",
+      "upazila_en": "Gopalganj Sadar",
+      "name_bn": "গোপালগঞ্জ পৌরসভা",
+      "name_en": "Gopalganj Pourashava",
+      "lat": 22.99723,
+      "lng": 89.81904
+    },
+    {
+      "district_en": "Gopalganj",
+      "upazila_en": "Tungipara",
+      "name_bn": "টুঙ্গিপাড়া পৌরসভা",
+      "name_en": "Tungipara Pourashava",
+      "lat": 22.90717,
+      "lng": 89.914
+    },
+    {
+      "district_en": "Gopalganj",
+      "upazila_en": "Muksudpur",
+      "name_bn": "মুকসুদপুর পৌরসভা",
+      "name_en": "Muksudpur Pourashava",
+      "lat": 23.31818,
+      "lng": 89.87192
+    },
+    {
+      "district_en": "Faridpur",
+      "upazila_en": "Alfadanga",
+      "name_bn": "আলফাডাঙ্গা পৌরসভা",
+      "name_en": "Alfadanga Pourashava",
+      "lat": 23.27502,
+      "lng": 89.71802
+    },
+    {
+      "district_en": "Faridpur",
+      "upazila_en": "Nagarkanda",
+      "name_bn": "নগরকান্দা পৌরসভা",
+      "name_en": "Nagarkanda Pourashava",
+      "lat": 23.4171,
+      "lng": 89.89273
+    },
+    {
+      "district_en": "Faridpur",
+      "upazila_en": "Faridpur Sadar",
+      "name_bn": "ফরিদপুর পৌরসভা",
+      "name_en": "Faridpur Pourashava",
+      "lat": 23.59874,
+      "lng": 89.8357
+    },
+    {
+      "district_en": "Faridpur",
+      "upazila_en": "Boalmari",
+      "name_bn": "বোয়ালমারী পৌরসভা",
+      "name_en": "Boalmari Pourashava",
+      "lat": 23.39291,
+      "lng": 89.68426
+    },
+    {
+      "district_en": "Faridpur",
+      "upazila_en": "Bhanga",
+      "name_bn": "ভাঙ্গা পৌরসভা",
+      "name_en": "Bhanga Pourashava",
+      "lat": 23.38145,
+      "lng": 89.98362
+    },
+    {
+      "district_en": "Faridpur",
+      "upazila_en": "Madhukhali",
+      "name_bn": "মধুখালী পৌরসভা",
+      "name_en": "Madhukhali Pourashava",
+      "lat": 23.52298,
+      "lng": 89.64492
+    },
+    {
+      "district_en": "Panchagarh",
+      "upazila_en": "Debiganj",
+      "name_bn": "দেবীগঞ্জ পৌরসভা",
+      "name_en": "Debiganj Pourashava",
+      "lat": 26.12586,
+      "lng": 88.76569
+    },
+    {
+      "district_en": "Panchagarh",
+      "upazila_en": "Panchagarh Sadar",
+      "name_bn": "পঞ্চগড় পৌরসভা",
+      "name_en": "Panchagarh Pourashava",
+      "lat": 26.37869,
+      "lng": 88.56384
+    },
+    {
+      "district_en": "Panchagarh",
+      "upazila_en": "Boda",
+      "name_bn": "বোদা পৌরসভা",
+      "name_en": "Boda Pourashava",
+      "lat": 26.22199,
+      "lng": 88.58912
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Dinajpur Sadar",
+      "name_bn": "দিনাজপুর পৌরসভা",
+      "name_en": "Dinajpur Pourashava",
+      "lat": 25.608209,
+      "lng": 88.675718
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Parbatipur",
+      "name_bn": "পার্বতীপুর পৌরসভা",
+      "name_en": "Parbatipur Pourashava",
+      "lat": 25.619768,
+      "lng": 88.922969
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Fulbari",
+      "name_bn": "ফুলবাড়ী পৌরসভা",
+      "name_en": "Fulbari Pourashava",
+      "lat": 25.471379,
+      "lng": 88.900737
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Birampur",
+      "name_bn": "বিরামপুর পৌরসভা",
+      "name_en": "Birampur Pourashava",
+      "lat": 25.379938,
+      "lng": 88.963402
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Bochaganj",
+      "name_bn": "সেতাবগঞ্জ পৌরসভা",
+      "name_en": "Setabganj Pourashava",
+      "lat": 25.79278,
+      "lng": 88.45577
+    },
+    {
+      "district_en": "Lalmonirhat",
+      "upazila_en": "Patgram",
+      "name_bn": "পাটগ্রাম পৌরসভা",
+      "name_en": "Patgram Pourashava",
+      "lat": 26.36367,
+      "lng": 88.9996
+    },
+    {
+      "district_en": "Lalmonirhat",
+      "upazila_en": "Lalmonirhat Sadar",
+      "name_bn": "লালমনিরহাট পৌরসভা",
+      "name_en": "Lalmonirhat Pourashava",
+      "lat": 25.878702,
+      "lng": 89.453362
+    },
+    {
+      "district_en": "Nilphamari",
+      "upazila_en": "Jaldhaka",
+      "name_bn": "জলঢাকা পৌরসভা",
+      "name_en": "Jaldhaka Pourashava",
+      "lat": 26.031192,
+      "lng": 88.993622
+    },
+    {
+      "district_en": "Nilphamari",
+      "upazila_en": "Domar",
+      "name_bn": "ডোমার পৌরসভা",
+      "name_en": "Domar Pourashava",
+      "lat": 26.11097,
+      "lng": 88.79648
+    },
+    {
+      "district_en": "Nilphamari",
+      "upazila_en": "Nilphamari Sadar",
+      "name_bn": "নীলফামারী পৌরসভা",
+      "name_en": "Nilphamari Pourashava",
+      "lat": 25.942046,
+      "lng": 88.854741
+    },
+    {
+      "district_en": "Nilphamari",
+      "upazila_en": "Saidpur",
+      "name_bn": "সৈয়দপুর পৌরসভা",
+      "name_en": "Syedpur Pourashava",
+      "lat": 25.803671,
+      "lng": 88.920505
+    },
+    {
+      "district_en": "Gaibandha",
+      "upazila_en": "Gaibandha Sadar",
+      "name_bn": "গাইবান্ধা পৌরসভা",
+      "name_en": "Gaibandha Pourashava",
+      "lat": 25.350016,
+      "lng": 89.565615
+    },
+    {
+      "district_en": "Gaibandha",
+      "upazila_en": "Gobindaganj",
+      "name_bn": "গোবিন্দগঞ্জ পৌরসভা",
+      "name_en": "Gobindaganj Pourashava",
+      "lat": 25.157732,
+      "lng": 89.369727
+    },
+    {
+      "district_en": "Gaibandha",
+      "upazila_en": "Palashbari",
+      "name_bn": "পলাশবাড়ী পৌরসভা",
+      "name_en": "Palashbari Pourashava",
+      "lat": 25.27905,
+      "lng": 89.35306
+    },
+    {
+      "district_en": "Gaibandha",
+      "upazila_en": "Sundarganj",
+      "name_bn": "সুন্দরগঞ্জ পৌরসভা",
+      "name_en": "Sundarganj Pourashava",
+      "lat": 25.55886,
+      "lng": 89.52771
+    },
+    {
+      "district_en": "Thakurgaon",
+      "upazila_en": "Thakurgaon Sadar",
+      "name_bn": "ঠাকুরগাঁও পৌরসভা",
+      "name_en": "Thakurgaon Pourashava",
+      "lat": 26.071732,
+      "lng": 88.463754
+    },
+    {
+      "district_en": "Thakurgaon",
+      "upazila_en": "Pirganj",
+      "name_bn": "পীরগঞ্জ পৌরসভা",
+      "name_en": "Pirganj Pourashava",
+      "lat": 25.87861,
+      "lng": 88.33049
+    },
+    {
+      "district_en": "Thakurgaon",
+      "upazila_en": "Ranishankail",
+      "name_bn": "রাণীশংকৈল পৌরসভা",
+      "name_en": "Ranisankail Pourashava",
+      "lat": 25.940768,
+      "lng": 88.245873
+    },
+    {
+      "district_en": "Rangpur",
+      "upazila_en": "Pirganj",
+      "name_bn": "পীরগঞ্জ পৌরসভা",
+      "name_en": "Pirgonj Pourashava",
+      "lat": 25.425799,
+      "lng": 89.274702
+    },
+    {
+      "district_en": "Rangpur",
+      "upazila_en": "Badarganj",
+      "name_bn": "বদরগঞ্জ পৌরসভা",
+      "name_en": "Badargonj Pourashava",
+      "lat": 25.667769,
+      "lng": 89.054924
+    },
+    {
+      "district_en": "Kurigram",
+      "upazila_en": "Ulipur",
+      "name_bn": "উলিপুর পৌরসভা",
+      "name_en": "Ulipur Pourashava",
+      "lat": 25.689708,
+      "lng": 89.668734
+    },
+    {
+      "district_en": "Kurigram",
+      "upazila_en": "Kurigram Sadar",
+      "name_bn": "কুড়িগ্রাম পৌরসভা",
+      "name_en": "Kurigram Pourashava",
+      "lat": 25.827258,
+      "lng": 89.691464
+    },
+    {
+      "district_en": "Kurigram",
+      "upazila_en": "Nageshwari",
+      "name_bn": "নাগেশ্বরী পৌরসভা",
+      "name_en": "Nageshwari Pourashava",
+      "lat": 25.959922,
+      "lng": 89.739544
+    },
+    {
+      "district_en": "Sherpur",
+      "upazila_en": "Nakla",
+      "name_bn": "নকলা পৌরসভা",
+      "name_en": "Nokla Pourashava",
+      "lat": 24.957981,
+      "lng": 90.184785
+    },
+    {
+      "district_en": "Sherpur",
+      "upazila_en": "Nalitabari",
+      "name_bn": "নালিতাবাড়ী পৌরসভা",
+      "name_en": "Nalitabari Pourashava",
+      "lat": 25.08075,
+      "lng": 90.19455
+    },
+    {
+      "district_en": "Sherpur",
+      "upazila_en": "Sherpur Sadar",
+      "name_bn": "শেরপুর পৌরসভা",
+      "name_en": "Sherpur Pourashava",
+      "lat": 25.02936,
+      "lng": 90.01062
+    },
+    {
+      "district_en": "Sherpur",
+      "upazila_en": "Sreebardi",
+      "name_bn": "শ্রীবরদী পৌরসভা",
+      "name_en": "Sreebordi Pourashava",
+      "lat": 25.164849,
+      "lng": 89.957134
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Ishwarganj",
+      "name_bn": "ঈশ্বরগঞ্জ পৌরসভা",
+      "name_en": "Iswarganj Pourashava",
+      "lat": 24.68871,
+      "lng": 90.59923
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Gafargaon",
+      "name_bn": "গফরগাঁও পৌরসভা",
+      "name_en": "Gafargaon Pourashava",
+      "lat": 24.45496,
+      "lng": 90.54379
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Gouripur",
+      "name_bn": "গৌরীপুর পৌরসভা",
+      "name_en": "Gouripur Pourashava",
+      "lat": 24.76216,
+      "lng": 90.56942
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Tarakanda",
+      "name_bn": "ত্রিশাল পৌরসভা",
+      "name_en": "Tarakanda Pourashava",
+      "lat": 24.83088,
+      "lng": 90.43782
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Nandail",
+      "name_bn": "নান্দাইল পৌরসভা",
+      "name_en": "Nandail Pourashava",
+      "lat": 24.57065,
+      "lng": 90.65848
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Fulpur",
+      "name_bn": "ফুলপুর পৌরসভা",
+      "name_en": "Phulpur Pourashava",
+      "lat": 24.96196,
+      "lng": 90.35683
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Fulbaria",
+      "name_bn": "ফুলবাড়িয়া পৌরসভা",
+      "name_en": "Fulbaria Pourashava",
+      "lat": 24.63591,
+      "lng": 90.27253
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Bhaluka",
+      "name_bn": "ভালুকা পৌরসভা",
+      "name_en": "Bhaluka Pourashava",
+      "lat": 24.40002,
+      "lng": 90.39813
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Muktagachha",
+      "name_bn": "মুক্তাগাছা পৌরসভা",
+      "name_en": "Muktagacha Pourashava",
+      "lat": 24.76191,
+      "lng": 90.25978
+    },
+    {
+      "district_en": "Mymensingh",
+      "upazila_en": "Haluaghat",
+      "name_bn": "হালুয়াঘাট পৌরসভা",
+      "name_en": "Haluaghat Pourashava",
+      "lat": 25.12301,
+      "lng": 90.36068
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Islampur",
+      "name_bn": "ইসলামপুর পৌরসভা",
+      "name_en": "Islampur Pourashava",
+      "lat": 25.09101,
+      "lng": 89.77691
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Jamalpur Sadar",
+      "name_bn": "জামালপুর পৌরসভা",
+      "name_en": "Jamalpur Pourashava",
+      "lat": 24.90403,
+      "lng": 89.93788
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Dewanganj",
+      "name_bn": "দেওয়ানগঞ্জ পৌরসভা",
+      "name_en": "Dewangonj Pourashava",
+      "lat": 25.267971,
+      "lng": 89.766309
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Bakshiganj",
+      "name_bn": "বকশীগঞ্জ পৌরসভা",
+      "name_en": "Bokshiganj Pourashava",
+      "lat": 25.214432,
+      "lng": 89.852166
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Madarganj",
+      "name_bn": "মাদারগঞ্জ পৌরসভা",
+      "name_en": "Madarganj Pourashava",
+      "lat": 24.904,
+      "lng": 89.71055
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Melandaha",
+      "name_bn": "মেলান্দহ পৌরসভা",
+      "name_en": "Melandah Pourashava",
+      "lat": 24.955993,
+      "lng": 89.827987
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Melandaha",
+      "name_bn": "হাজরাবাড়ী পৌরসভা",
+      "name_en": "Hazrabari Pourashava",
+      "lat": 24.955993,
+      "lng": 89.827987
+    },
+    {
+      "district_en": "Jamalpur",
+      "upazila_en": "Sarishabari",
+      "name_bn": "সরিষাবাড়ী পৌরসভা",
+      "name_en": "Sarishabari Pourashava",
+      "lat": 24.74991,
+      "lng": 89.84516
+    },
+    {
+      "district_en": "Netrakona",
+      "upazila_en": "Kendua",
+      "name_bn": "কেন্দুয়া পৌরসভা",
+      "name_en": "Kendua Pourashava",
+      "lat": 24.66367,
+      "lng": 90.83566
+    },
+    {
+      "district_en": "Netrakona",
+      "upazila_en": "Durgapur",
+      "name_bn": "দুর্গাপুর পৌরসভা",
+      "name_en": "Durgapur Pourashava",
+      "lat": 25.12074,
+      "lng": 90.67536
+    },
+    {
+      "district_en": "Netrakona",
+      "upazila_en": "Netrakona Sadar",
+      "name_bn": "নেত্রকোণা পৌরসভা",
+      "name_en": "Netrokona Sadar Pourashava",
+      "lat": 24.887187,
+      "lng": 90.738112
+    },
+    {
+      "district_en": "Netrakona",
+      "upazila_en": "Madan",
+      "name_bn": "মদন পৌরসভা",
+      "name_en": "Madan Pourashava",
+      "lat": 24.71563,
+      "lng": 90.9491
+    },
+    {
+      "district_en": "Netrakona",
+      "upazila_en": "Mohanganj",
+      "name_bn": "মোহনগঞ্জ পৌরসভা",
+      "name_en": "Mohongonj Pourashava",
+      "lat": 24.827911,
+      "lng": 91.023361
+    },
+    {
+      "district_en": "Madaripur",
+      "upazila_en": "Rajoir",
+      "name_bn": "রাজৈর পৌরসভা",
+      "name_en": "Rajoir Pourashava",
+      "lat": 23.18569,
+      "lng": 90.02951
+    },
+    {
+      "district_en": "Cumilla",
+      "upazila_en": "Burichang",
+      "name_bn": "বুড়িচং পৌরসভা",
+      "name_en": "Burichang Pourashava",
+      "lat": 23.56527,
+      "lng": 91.12927
+    },
+    {
+      "district_en": "Chandpur",
+      "upazila_en": "Matlab Dakkhin",
+      "name_bn": "মতলব পৌরসভা",
+      "name_en": "Matlab Pourashava",
+      "lat": 23.34132,
+      "lng": 90.70365
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Birganj",
+      "name_bn": "বীরগঞ্জ পৌরসভা",
+      "name_en": "Birganj Pourashava",
+      "lat": 25.929422,
+      "lng": 88.625782
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Ghoraghat",
+      "name_bn": "ঘোড়াঘাট পৌরসভা",
+      "name_en": "Ghoraghat Pourashava",
+      "lat": 25.24786,
+      "lng": 89.22168
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Birol",
+      "name_bn": "বিরল পৌরসভা",
+      "name_en": "Birol Pourashava",
+      "lat": 25.646891,
+      "lng": 88.547226
+    },
+    {
+      "district_en": "Dinajpur",
+      "upazila_en": "Hakimpur",
+      "name_bn": "হাকিমপুর পৌরসভা",
+      "name_en": "Hakimpur Pourashava",
+      "lat": 25.292767,
+      "lng": 89.061204
+    },
+    {
+      "district_en": "Rangpur",
+      "upazila_en": "Kaunia",
+      "name_bn": "হারাগাছ পৌরসভা",
+      "name_en": "Haragach Pourashava",
+      "lat": 25.7947,
+      "lng": 89.36502
+    }
+  ]
+}

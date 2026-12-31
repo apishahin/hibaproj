@@ -41,8 +41,10 @@ class GeoData
 
     public static function upazilas(?int $districtId = null): array
     {
-        $all = Cache::remember('geo.opt.upazilas', now()->addDays(self::TTL_DAYS), function () {
-            return \App\Models\Upazila::where('is_active', true)->orderBy('name_bn')
+        $all = Cache::remember('geo.opt.upazilas.v2', now()->addDays(self::TTL_DAYS), function () {
+            return \App\Models\Upazila::where('is_active', true)
+                ->orderByRaw("CASE WHEN name_bn LIKE '%সিটি কর্পোরেশন%' OR name_en LIKE '%City Corporation%' THEN 0 ELSE 1 END")
+                ->orderBy('name_bn')
                 ->get(['id', 'district_id', 'name_bn', 'name_en', 'slug', 'lat', 'lng'])
                 ->map(fn ($u) => self::row($u) + ['district_id' => (int) $u->district_id])->all();
         });
@@ -53,10 +55,12 @@ class GeoData
     /** localStorage-এ পুরো ট্রি দেওয়ার জন্য (নির্বাচনের সাথে সাথেই পরের ধাপ) */
     public static function unions(): array
     {
-        return Cache::remember('geo.opt.unions.v2', now()->addDays(self::TTL_DAYS), function () {
+        return Cache::remember('geo.opt.unions.v3', now()->addDays(self::TTL_DAYS), function () {
             $seen = [];
 
-            return \App\Models\Union::where('is_active', true)->orderBy('name_bn')->orderBy('id')
+            return \App\Models\Union::where('is_active', true)
+                ->orderByRaw("CASE WHEN type = 'pourashava' THEN 0 ELSE 1 END")
+                ->orderBy('name_bn')->orderBy('id')
                 ->get(['id', 'upazila_id', 'name_bn', 'name_en', 'type', 'lat', 'lng'])
                 ->map(fn ($u) => self::row($u) + ['upazila_id' => (int) $u->upazila_id, 'type' => $u->type])
                 ->filter(function (array $row) use (&$seen) {
@@ -97,7 +101,9 @@ class GeoData
         foreach (['divisions', 'districts', 'upazilas', 'unions'] as $k) {
             Cache::forget('geo.opt.' . $k);
         }
+        Cache::forget('geo.opt.upazilas.v2');
         Cache::forget('geo.opt.unions.v2');
+        Cache::forget('geo.opt.unions.v3');
         Cache::forget('geo.upazila.points');
     }
 

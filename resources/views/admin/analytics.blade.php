@@ -19,7 +19,7 @@
         @error('to')<span class="block text-xs text-error">{{ $message }}</span>@enderror
       </label>
       <button class="rounded-xl bg-primary px-5 py-2.5 font-label text-label-md text-on-primary">{{ __t('রিপোর্ট দেখুন') }}</button>
-      <p class="w-full text-xs text-on-surface-variant">{{ __t('নির্বাচিত সময়') }}: {{ $rangeLabel }} · {{ __t('কাস্টম সময়সীমা সর্বোচ্চ ১ বছর।') }}</p>
+      <p class="w-full text-xs text-on-surface-variant">{{ __t('নির্বাচিত সময়') }}: {{ $rangeLabel }} · {{ __t('কাস্টম সময়সীমা সর্বোচ্চ ১ বছর।') }} · {{ __t('ভিজিট = HTML পেজ রিকোয়েস্ট; ভিজিটর শনাক্তকরণে IP সংরক্ষণ করা হয় না।') }}</p>
     </form>
 
     <section class="grid sm:grid-cols-2 xl:grid-cols-5 gap-3">
@@ -29,6 +29,8 @@
         __t('শুরু হওয়া হস্তান্তর') => $metrics['handovers'],
         __t('সম্পন্ন হস্তান্তর') => $metrics['completed'],
         __t('সম্পন্ন অনুদান') => $metrics['donations'],
+        __t('সাইট ভিজিট') => $metrics['site_visits'],
+        __t('ইউনিক ভিজিটর') => $metrics['site_visitors'],
       ] as $label => $value)
         <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
           <p class="font-body text-body-sm text-on-surface-variant">{{ $label }}</p>
@@ -55,6 +57,8 @@
             <th class="py-2 px-2">{{ __t('হস্তান্তর শুরু') }}</th>
             <th class="py-2 px-2">{{ __t('সম্পন্ন') }}</th>
             <th class="py-2 px-2">{{ __t('অনুদান') }}</th>
+            <th class="py-2 px-2">{{ __t('ভিজিট') }}</th>
+            <th class="py-2 px-2">{{ __t('ভিজিটর') }}</th>
             <th class="py-2 pl-2 text-right">{{ __t('অনুদানের পরিমাণ') }}</th>
           </tr></thead>
           <tbody>
@@ -66,6 +70,8 @@
                 <td class="py-2 px-2 tabular-nums">{{ number_format($row['handovers']) }}</td>
                 <td class="py-2 px-2 tabular-nums">{{ number_format($row['completed']) }}</td>
                 <td class="py-2 px-2 tabular-nums">{{ number_format($row['donations']) }}</td>
+                <td class="py-2 px-2 tabular-nums">{{ number_format($row['visits']) }}</td>
+                <td class="py-2 px-2 tabular-nums">{{ number_format($row['visitors']) }}</td>
                 <td class="py-2 pl-2 text-right tabular-nums">৳{{ number_format($row['donation_amount'], 2) }}</td>
               </tr>
             @endforeach

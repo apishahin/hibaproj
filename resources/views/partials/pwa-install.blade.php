@@ -9,11 +9,14 @@
   @php
     $pwaLocale = app()->getLocale();
     $pwaTitle = $pwaLocale === 'en'
-        ? setting('pwa.prompt_title_en') ?: __t(setting('pwa.prompt_title_bn') ?: 'হীবা অ্যাপটি ফোনে বসান')
-        : (setting('pwa.prompt_title_bn') ?: 'হীবা অ্যাপটি ফোনে বসান');
+        ? setting('pwa.prompt_title_en') ?: __t(setting('pwa.prompt_title_bn') ?: ((setting('pwa.name') ?: 'ফ্রি শেয়ার বিডি').' অ্যাপটি ফোনে বসান'))
+        : (setting('pwa.prompt_title_bn') ?: ((setting('pwa.name') ?: 'ফ্রি শেয়ার বিডি').' অ্যাপটি ফোনে বসান'));
     $pwaBody = $pwaLocale === 'en'
-        ? setting('pwa.prompt_body_en') ?: __t(setting('pwa.prompt_body_bn') ?: 'হোম স্ক্রিনে যোগ করলে দ্রুত খোলে — ইন্টারনেট দুর্বল হলেও কাজ করে।')
-        : (setting('pwa.prompt_body_bn') ?: 'হোম স্ক্রিনে যোগ করলে দ্রুত খোলে — ইন্টারনেট দুর্বল হলেও কাজ করে।');
+        ? setting('pwa.prompt_body_en') ?: __t(setting('pwa.prompt_body_bn') ?: (setting('pwa.tagline') ?: 'ফ্রি শেয়ার বিডি — প্রতিবেশী সহযোগিতা'))
+        : (setting('pwa.prompt_body_bn') ?: (setting('pwa.tagline') ?: 'ফ্রি শেয়ার বিডি — প্রতিবেশী সহযোগিতা'));
+    $brandName = (string) (setting('pwa.name') ?: 'FreeShareBD');
+    $pwaTitle = str_replace(['হীবা', 'Hiba'], $brandName, $pwaTitle);
+    $pwaBody = str_replace(['হীবা', 'Hiba'], $brandName, $pwaBody);
     // Gift detail uses a compact dismissible corner toast; keep admin settings elsewhere.
     $isGiftDetail = request()->routeIs('listings.show');
     $pwaPosition = $isGiftDetail ? 'top-right' : (string) setting('pwa.prompt_position', 'bottom');
@@ -23,7 +26,7 @@
     $pwaBg = (string) setting('pwa.prompt_bg');
     $pwaFg = (string) setting('pwa.prompt_text_color');
     $pwaIcon = (string) setting('pwa.prompt_icon', 'install_mobile');
-    $pwaImage = (string) setting('pwa.prompt_image');
+    $pwaImage = (string) (setting('pwa.prompt_image') ?: setting('pwa.logo'));
     $pwaImageUrl = $pwaImage ? (str_starts_with($pwaImage, 'http') ? $pwaImage : \App\Support\Media::url($pwaImage)) : null;
     $pwaAccept = (string) setting('pwa.prompt_accept') ?: __t('এখনই বসান');
     $pwaSnooze = max(1, (int) setting('pwa.prompt_snooze_days', 14));

@@ -127,6 +127,16 @@ class AdminController extends Controller
         $handoverCount = Handover::whereBetween('created_at', [$from, $to])->count();
         $completedCount = Handover::where('status', 'completed')->whereBetween('completed_at', [$from, $to])->count();
         $donationAmount = (float) (clone $completedDonations)->sum('amount');
+        $visitQuery = DB::table('site_visits')->whereBetween('visited_on', [$fromDate->toDateString(), $toDate->toDateString()]);
+        $siteVisits = (clone $visitQuery)->count();
+        $siteVisitors = (clone $visitQuery)->distinct()->count('visitor_hash');
+        $visitsByDay = (clone $visitQuery)->selectRaw('visited_on AS period_day, COUNT(*) AS total')->groupBy('visited_on')->pluck('total', 'period_day');
+        $visitorsByDay = (clone $visitQuery)->selectRaw('visited_on AS period_day, COUNT(DISTINCT visitor_hash) AS total')->groupBy('visited_on')->pluck('total', 'period_day');
+        $daily = $daily->map(function ($row) use ($visitsByDay, $visitorsByDay) {
+            $row['visits'] = (int) $visitsByDay->get($row['date'], 0);
+            $row['visitors'] = (int) $visitorsByDay->get($row['date'], 0);
+            return $row;
+        });
 
         return view('admin.analytics', [
             'title' => __t('প্ল্যাটফর্ম অ্যানালিটিক্স — হীবা'),
@@ -145,6 +155,8 @@ class AdminController extends Controller
                 'donations' => (clone $completedDonations)->count(),
                 'donation_amount' => $donationAmount,
                 'views_all_time' => Listing::sum('views_count'),
+                'site_visits' => $siteVisits,
+                'site_visitors' => $siteVisitors,
             ],
             'topCategories' => Category::withCount(['listings' => fn ($q) => $q->where('status', 'approved')->whereBetween('approved_at', [$from, $to])])
                 ->orderByDesc('listings_count')->take(6)->get(),

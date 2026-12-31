@@ -1,7 +1,7 @@
 {
-  "name": "হীবা — প্রতিবেশী সহযোগিতা",
-  "short_name": "হীবা",
-  "description": "অব্যবহৃত জিনিস নতুন জীবনে পৌঁছে দেওয়ার নিরাপদ প্ল্যাটফর্ম — বিনামূল্যে উপহার দিন ও নিন।",
+  "name": "FreeShareBD",
+  "short_name": "FreeShareBD",
+  "description": "ফ্রি শেয়ার বিডি — প্রতিবেশী সহযোগিতা",
   "lang": "bn",
   "dir": "ltr",
   "start_url": "/?source=pwa",

@@ -171,14 +171,14 @@
         if (this._geo) return this._geo;
         if (window.__hibaGeoTree) { this._geo = window.__hibaGeoTree; return this._geo; }
         let cached = null;
-        try { cached = JSON.parse(localStorage.getItem('hiba_geo_tree') || 'null'); } catch (e) {}
+        try { cached = JSON.parse(localStorage.getItem('hiba_geo_tree_v2') || 'null'); } catch (e) {}
         if (!cached || !cached.divisions || !cached.at || (Date.now() - cached.at) > 6 * 3600 * 1000) {
           const r = await fetch('{{ route('location.tree') }}', { headers: { Accept: 'application/json' } }).catch(() => null);
           const data = r && r.ok ? await r.json() : null;
           if (data && data.divisions) {
             cached = data;
             cached.at = Date.now();
-            try { localStorage.setItem('hiba_geo_tree', JSON.stringify(cached)); } catch (e) {}
+            try { localStorage.setItem('hiba_geo_tree_v2', JSON.stringify(cached)); } catch (e) {}
           }
         }
         this._geo = cached || { divisions: this._seed?.divisions || [], districts: this._seed?.districts || [], upazilas: this._seed?.upazilas || [] };

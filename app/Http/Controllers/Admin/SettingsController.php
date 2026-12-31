@@ -157,6 +157,9 @@ class SettingsController extends Controller
                 'pwa.install_prompt' => ['label' => 'ভিজিটরকে “অ্যাপটি বসান” প্রস্তাব দেখাও (বন্ধ করলে কেউ বিরক্ত হবে না)', 'type' => 'bool'],
                 'pwa.push_enabled' => ['label' => 'পুশ নোটিফিকেশন পাঠাও (HTTPS ও VAPID key লাগবে)', 'type' => 'bool'],
                 'pwa.theme_color' => ['label' => 'অ্যাপের রঙ (খালি = থিমের প্রাথমিক রঙ)', 'type' => 'text'],
+                'pwa.name' => ['label' => 'PWA অ্যাপের নাম', 'type' => 'text'],
+                'pwa.tagline' => ['label' => 'PWA অ্যাপের ট্যাগলাইন / বর্ণনা', 'type' => 'text'],
+                'pwa.logo' => ['label' => 'PWA অ্যাপের লোগো (PNG / JPG / WebP)', 'type' => 'file'],
                 'pwa.short_name' => ['label' => 'অ্যাপের ছোট নাম (হোম স্ক্রিনে)', 'type' => 'text'],
                 // v25 — অ্যাপ-ব্যানারের চেহারা, আকার, অবস্থান, কনটেন্ট (সবই অ্যাডমিন-নিয়ন্ত্রিত)
                 'pwa.prompt_pages' => ['label' => 'কোন পাতায় দেখাবে', 'type' => 'select', 'options' => [
