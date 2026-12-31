@@ -59,6 +59,7 @@ class SettingsController extends Controller
                 'features.public_ledger' => ['label' => 'সর্বজনীন লেজার', 'type' => 'bool'],
                 'features.api' => ['label' => 'API টোকেন (সদস্যদের জন্য)', 'type' => 'bool'],
                 'features.handovers' => ['label' => 'নতুন উপহার অনুরোধ / হস্তান্তর চালু', 'type' => 'bool'],
+                'handovers.gift_schedule_enabled' => ['label' => 'গিফট রিজার্ভের আগে আলাদা সময়/স্থান নির্ধারণ চালু', 'type' => 'bool'],
                 'handovers.allow_date_pending' => ['label' => 'হস্তান্তরের তারিখ পরে ঠিক করার অনুমতি', 'type' => 'bool'],
             ],
         ],

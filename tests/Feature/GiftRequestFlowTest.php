@@ -53,8 +53,11 @@ class GiftRequestFlowTest extends TestCase
             'recipient_id' => $asker->id,
             'status' => 'pending_acceptance',
         ]);
-        // সম্মতির আগে লিস্টিং এখনো খোলা থাকে
+        // সম্মতির আগে লিস্টিং এখনো খোলা থাকে; default-off mode doesn't show a separate schedule step.
         $this->assertSame('approved', $listing->fresh()->status);
+        $this->actingAs($asker)->get(route('handovers.show', Handover::firstOrFail()))
+            ->assertOk()->assertSee('দাতা উপহার reserve করবেন')
+            ->assertDontSee('দাতা সময় ও স্থান প্রস্তাব করবেন');
     }
 
     public function test_request_note_is_the_first_chat_message_and_parties_can_reply(): void
@@ -224,6 +227,47 @@ class GiftRequestFlowTest extends TestCase
 
         $this->assertSame('approved', $listing->fresh()->status);
         $this->assertSame('pending_acceptance', $handover->fresh()->status);
+    }
+
+    public function test_admin_schedule_toggle_adds_pending_schedule_step_then_recipient_confirms_receipt(): void
+    {
+        [$donor, $asker, $listing] = $this->gifts();
+        Settings::put('handovers.gift_schedule_enabled', true, 'handovers');
+        $this->actingAs($asker)->post(route('gifts.request', $listing), self::NOTE)->assertRedirect();
+        $handover = Handover::firstOrFail();
+
+        $this->actingAs($asker)->get(route('handovers.show', $handover))
+            ->assertOk()
+            ->assertSee('দাতা সময় ও স্থান প্রস্তাব করবেন')
+            ->assertSee('দুজনের সম্মতি ও রিজার্ভ');
+        $this->actingAs($donor)->get(route('handovers.show', $handover))
+            ->assertOk()->assertSee('সময় ও স্থান নির্ধারণ শুরু করুন');
+
+        $this->actingAs($donor)->post(route('gifts.request.accept', $handover), ['finalization_ack' => '1'])->assertRedirect();
+        $this->assertSame('scheduled', $handover->fresh()->status);
+        $this->assertSame('approved', $listing->fresh()->status, 'The gift stays open until both participants confirm the schedule.');
+        $this->assertSame(0, (int) $handover->fresh()->logistics_version);
+        $this->assertNotEmpty($handover->fresh()->pin_plain);
+        $this->actingAs($donor)->get(route('handovers.show', $handover))
+            ->assertOk()->assertSee('id="schedule-form"', false);
+
+        $this->actingAs($donor)->post(route('handovers.schedule', $handover), [
+            'handover_method' => 'in_person',
+            'place_type' => 'custom_public',
+            'custom_place_name' => 'Central public park gate',
+            'custom_place_details' => 'Main public entrance',
+            'date_pending' => '0',
+            'scheduled_at' => now()->addDay()->format('Y-m-d\TH:i'),
+        ])->assertRedirect();
+
+        $this->actingAs($asker)->post(route('handovers.logistics.confirm', $handover))->assertRedirect();
+        $this->assertSame('reserved', $listing->fresh()->status);
+        $this->assertTrue($handover->fresh()->awaitingRecipientReceipt());
+
+        $this->actingAs($asker)->postJson(route('handovers.transfer.confirm', $handover))
+            ->assertOk()->assertJsonPath('ok', true);
+        $this->assertSame('completed', $handover->fresh()->status);
+        $this->assertSame('handed_over', $listing->fresh()->status);
     }
 
     public function test_donor_finalization_reserves_gift_and_notifies_selected_requester(): void

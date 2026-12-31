@@ -15,6 +15,7 @@
     $handoverProductTitle = content_t($handoverProduct?->title ?? $handover->wish?->title ?? __t('উপহার'));
     $handoverProductImage = $handoverProduct?->thumbUrl();
     $handoverChatEnabled = setting_bool('features.chat', true);
+    $giftScheduleEnabled = setting_bool('handovers.gift_schedule_enabled', false);
     $handoverOptions = \App\Support\GiftListingForm::handoverOptions();
     $allowSafeHub = (bool) ($handoverOptions['safe_hub']['enabled'] ?? false);
     $allowDatePending = setting_bool('handovers.allow_date_pending', true);
@@ -326,6 +327,48 @@
       @includeWhen($handoverChatEnabled, 'member.partials.handover-chat-enabled')
       @includeUnless($handoverChatEnabled, 'member.partials.handover-chat-disabled')
 
+      @if ($isHandoverRecipient && $handover->listing_id && ! $handover->wish_id && $handover->status === 'pending_acceptance')
+        <section class="rounded-2xl border border-amber-300 bg-amber-50/70 p-3 sm:p-4" role="status" aria-labelledby="recipient-handover-progress-title" data-recipient-handover-pending>
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="font-label text-[10px] font-semibold uppercase tracking-wide text-amber-900">{{ __t('আপনার অনুরোধ') }}</p>
+              <h2 id="recipient-handover-progress-title" class="mt-0.5 font-headline text-title-sm text-on-surface">{{ $giftScheduleEnabled ? __t('দাতার পরের ধাপের অপেক্ষায়') : __t('দাতার রিজার্ভ করার অপেক্ষায়') }}</h2>
+              <p class="mt-1 max-w-3xl font-body text-body-sm text-on-surface-variant">{{ $giftScheduleEnabled ? __t('আপনি অনুরোধ পাঠিয়েছেন। দাতা চ্যাটে কথা চূড়ান্ত করে সময় ও স্থান প্রস্তাব করবেন; দুজনের সম্মতির পর উপহারটি reserve হবে।') : __t('আপনি অনুরোধ পাঠিয়েছেন। চ্যাটে কথা চূড়ান্ত হলে দাতা উপহারটি reserve করবেন; এখন আপনার পক্ষ থেকে আর কোনো ধাপ বাকি নেই।') }}</p>
+            </div>
+            <span class="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-white px-2.5 py-1 font-label text-xs text-amber-900"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">hourglass_top</span>{{ $giftScheduleEnabled ? __t('পরবর্তী ধাপ অপেক্ষমাণ') : __t('দাতার কাজ বাকি') }}</span>
+          </div>
+          <ol class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-label="{{ __t('হস্তান্তরের পরের ধাপগুলো') }}">
+            <li class="flex min-w-0 items-center gap-2 rounded-xl border border-primary/20 bg-white/80 p-2.5">
+              <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary font-label text-label-sm" aria-hidden="true">✓</span>
+              <span class="min-w-0"><strong class="block font-label text-xs text-on-surface">{{ __t('অনুরোধ পাঠানো') }}</strong><small class="font-body text-[11px] text-primary">{{ __t('সম্পন্ন') }}</small></span>
+            </li>
+            @if ($giftScheduleEnabled)
+              <li class="flex min-w-0 items-center gap-2 rounded-xl border border-amber-300 bg-white p-2.5" aria-current="step">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-900 font-label text-label-sm" aria-hidden="true">২</span>
+                <span class="min-w-0"><strong class="block font-label text-xs text-on-surface">{{ __t('দাতা সময় ও স্থান প্রস্তাব করবেন') }}</strong><small class="font-body text-[11px] text-amber-900">{{ __t('এখন অপেক্ষমাণ') }}</small></span>
+              </li>
+              <li class="flex min-w-0 items-center gap-2 rounded-xl bg-white/60 p-2.5 text-on-surface-variant">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" aria-hidden="true">৩</span>
+                <span class="min-w-0"><strong class="block font-label text-xs">{{ __t('দুজনের সম্মতি ও রিজার্ভ') }}</strong><small class="font-body text-[11px]">{{ __t('প্রস্তাবের পর') }}</small></span>
+              </li>
+              <li class="flex min-w-0 items-center gap-2 rounded-xl bg-white/60 p-2.5 text-on-surface-variant">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" aria-hidden="true">৪</span>
+                <span class="min-w-0"><strong class="block font-label text-xs">{{ __t('পণ্য হাতে পাওয়া') }}</strong><small class="font-body text-[11px]">{{ __t('পাওয়ার পর আপনি নিশ্চিত করবেন') }}</small></span>
+              </li>
+            @else
+              <li class="flex min-w-0 items-center gap-2 rounded-xl border border-amber-300 bg-white p-2.5" aria-current="step">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-900 font-label text-label-sm" aria-hidden="true">২</span>
+                <span class="min-w-0"><strong class="block font-label text-xs text-on-surface">{{ __t('দাতা উপহার reserve করবেন') }}</strong><small class="font-body text-[11px] text-amber-900">{{ __t('এখন অপেক্ষমাণ') }}</small></span>
+              </li>
+              <li class="flex min-w-0 items-center gap-2 rounded-xl bg-white/60 p-2.5 text-on-surface-variant">
+                <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" aria-hidden="true">৩</span>
+                <span class="min-w-0"><strong class="block font-label text-xs">{{ __t('পণ্য হাতে পাওয়া') }}</strong><small class="font-body text-[11px]">{{ __t('পাওয়ার পর আপনি নিশ্চিত করবেন') }}</small></span>
+              </li>
+            @endif
+          </ol>
+        </section>
+      @endif
+
       @if ($handover->status === 'cancelled')
         <section class="rounded-2xl border border-error/30 bg-error/5 p-4 sm:p-5" role="status" aria-label="{{ __t('হস্তান্তর বাতিল') }}">
           <h2 class="font-headline text-title-sm text-on-surface">{{ __t('এই হস্তান্তর বাতিল হয়েছে') }}</h2>
@@ -390,14 +433,14 @@
         <section class="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-5" aria-labelledby="finalize-heading">
           <div class="min-w-0">
             <p class="font-label text-[10px] font-semibold uppercase tracking-wide text-primary">{{ __t('শেষ ধাপ') }}</p>
-            <h2 id="finalize-heading" class="mt-0.5 font-headline text-title-sm text-on-surface sm:text-title-md">{{ __t('কথা চূড়ান্ত হলে পণ্যটি রিজার্ভ করুন') }}</h2>
-            <p class="mt-1 font-body text-xs text-on-surface-variant">{{ __t('সব কথা ঠিক হলে পণ্যটি রিজার্ভ করুন।') }} <span class="sr-only">{{ __t('নিশ্চিত করলে পণ্যটি এই গ্রহীতার জন্য সংরক্ষিত হবে এবং অন্য সক্রিয় অনুরোধগুলো বন্ধ হবে। বাতিলের কারণ ঐচ্ছিক।') }}</span></p>
+            <h2 id="finalize-heading" class="mt-0.5 font-headline text-title-sm text-on-surface sm:text-title-md">{{ $giftScheduleEnabled ? __t('কথা চূড়ান্ত হলে সময় ও স্থান নির্ধারণ করুন') : __t('কথা চূড়ান্ত হলে পণ্যটি রিজার্ভ করুন') }}</h2>
+            <p class="mt-1 font-body text-xs text-on-surface-variant">{{ $giftScheduleEnabled ? __t('সময় ও স্থান প্রস্তাব করুন; দুজন সম্মতি দিলে পণ্যটি reserve হবে।') : __t('সব কথা ঠিক হলে পণ্যটি রিজার্ভ করুন।') }} <span class="sr-only">{{ $giftScheduleEnabled ? __t('সময় ও স্থান প্রস্তাবের পর অপর পক্ষের সম্মতিতে উপহারটি reserve হবে।') : __t('নিশ্চিত করলে পণ্যটি এই গ্রহীতার জন্য সংরক্ষিত হবে এবং অন্য সক্রিয় অনুরোধগুলো বন্ধ হবে। বাতিলের কারণ ঐচ্ছিক।') }}</span></p>
           </div>
           <div class="mt-3 flex items-center gap-2 sm:mt-0 sm:shrink-0">
             <form method="POST" action="{{ route('gifts.request.accept', $handover) }}" class="min-w-0 flex-1 sm:flex-none" data-handover-ajax>
               @csrf
               <input type="hidden" name="finalization_ack" value="1">
-              <button type="submit" class="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 font-label text-xs text-on-primary transition-colors hover:bg-primary/90 sm:w-auto sm:px-3.5">{{ __t('কথা চূড়ান্ত—পণ্য রিজার্ভ করুন') }}</button>
+              <button type="submit" class="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 font-label text-xs text-on-primary transition-colors hover:bg-primary/90 sm:w-auto sm:px-3.5">{{ $giftScheduleEnabled ? __t('সময় ও স্থান নির্ধারণ শুরু করুন') : __t('কথা চূড়ান্ত—পণ্য রিজার্ভ করুন') }}</button>
             </form>
             <details class="relative shrink-0">
               <summary class="inline-flex min-h-9 cursor-pointer list-none items-center justify-center rounded-lg border border-outline-variant bg-surface px-3 py-2 font-label text-xs text-on-surface-variant transition-colors hover:bg-surface-container">{{ __t('বাতিল') }}</summary>

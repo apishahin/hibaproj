@@ -323,10 +323,16 @@ class HandoverController extends Controller
             $handover = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover) {
                 $listing = Listing::whereKey($handover->listing_id)->lockForUpdate()->firstOrFail();
                 $locked = Handover::whereKey($handover->id)->lockForUpdate()->firstOrFail();
+                $directReserveReceipt = (int) $locked->logistics_version === 0
+                    && ! $locked->scheduled_at
+                    && ! $locked->date_pending;
+                $scheduledReceipt = (int) $locked->logistics_version > 0
+                    && $locked->logisticsMutuallyConfirmed()
+                    && ! $locked->date_pending
+                    && (bool) $locked->scheduled_at;
                 abort_unless($locked->recipient_id === $request->user()->id
                     && $locked->status === 'scheduled'
-                    && (int) $locked->logistics_version === 0
-                    && ! $locked->scheduled_at
+                    && ($directReserveReceipt || $scheduledReceipt)
                     && $listing->status === 'reserved', 409, __t('এই হস্তান্তরটি এখন আর গ্রহণ নিশ্চিত করার অবস্থায় নেই।'));
 
                 if (! $locked->recipient_transfer_confirmed_at) {

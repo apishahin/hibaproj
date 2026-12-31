@@ -216,6 +216,8 @@ class Settings
         'features.public_ledger' => true,
         'features.api' => true,
         'features.handovers' => true,
+        // Product-request scheduling is optional; default off preserves chat → reserve → receipt confirmation.
+        'handovers.gift_schedule_enabled' => false,
         'handovers.allow_safe_hub' => true,
         'handovers.allow_date_pending' => true,
         'handovers.allow_custom_public_place' => true,

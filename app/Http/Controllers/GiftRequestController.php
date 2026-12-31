@@ -182,7 +182,8 @@ class GiftRequestController extends Controller
         ]);
 
         $closedRequestIds = [];
-        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover, &$closedRequestIds) {
+        $scheduleBeforeReserve = setting_bool('handovers.gift_schedule_enabled', false);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $handover, &$closedRequestIds, $scheduleBeforeReserve) {
             abort_unless($handover->listing_id, 409, __t('এই অনুরোধের সঙ্গে উপহারটি যুক্ত নেই।'));
 
             // Same listing-first lock order as request creation, cancellation and reservation.
@@ -192,8 +193,28 @@ class GiftRequestController extends Controller
             abort_unless($locked->status === 'pending_acceptance', 409);
             abort_unless($listing->status === 'approved', 409, __t('এই উপহারটি ইতিমধ্যে অন্য অনুরোধকারীর জন্য reserve হয়েছে বা আর খোলা নেই।'));
 
-            // Reserve is the donor's final decision after the parties settle logistics in chat.
-            // Issue a fresh recipient PIN now; the recipient's one-tap receipt confirmation completes the handover.
+            if ($scheduleBeforeReserve) {
+                // Optional admin mode: agree on place/time first; mutual logistics confirmation will reserve the gift.
+                [$pin, $pinDisplay] = Handover::makePin();
+                $locked->setPin($pin, $pinDisplay);
+                $locked->forceFill([
+                    'status' => 'scheduled',
+                    'scheduled_at' => null,
+                    'date_pending' => setting_bool('handovers.allow_date_pending', true),
+                    'logistics_version' => 0,
+                    'handover_method' => $locked->donor_selected_handover_method === 'courier' ? 'courier' : 'in_person',
+                    'donor_logistics_confirmed_version' => null,
+                    'recipient_logistics_confirmed_version' => null,
+                    'donor_transfer_confirmed_at' => null,
+                    'recipient_transfer_confirmed_at' => null,
+                    'verified_at' => null,
+                    'pin_attempts' => 0,
+                ])->save();
+
+                return;
+            }
+
+            // Default mode: chat is final; reserve now and let the recipient confirm receipt later.
             [$pin, $pinDisplay] = Handover::makePin();
             $locked->setPin($pin, $pinDisplay);
             $locked->forceFill([
@@ -240,8 +261,10 @@ class GiftRequestController extends Controller
         \App\Services\Notify\Notifier::send(
             $handover->recipient,
             new \App\Notifications\HibaNotice(
-                __t('আপনার অনুরোধ চূড়ান্ত হয়েছে'),
-                __t('দাতা উপহারটি আপনার জন্য reserve করেছেন। এই হস্তান্তর পাতায় PIN দেখুন; পণ্য হাতে পাওয়ার পর “আমি পণ্য পেয়েছি” নিশ্চিত করুন। রেফারেন্স ').$handover->reference_code,
+                $scheduleBeforeReserve ? __t('দাতা সময় ও স্থান নির্ধারণ শুরু করেছেন') : __t('আপনার অনুরোধ চূড়ান্ত হয়েছে'),
+                $scheduleBeforeReserve
+                    ? __t('চ্যাটে কথা চূড়ান্ত হয়েছে। দাতা এখন সময় ও স্থান প্রস্তাব করবেন; প্রস্তাবটি এই হস্তান্তর পাতায় দেখে সম্মতি দিন। রেফারেন্স ').$handover->reference_code
+                    : __t('দাতা উপহারটি আপনার জন্য reserve করেছেন। এই হস্তান্তর পাতায় PIN দেখুন; পণ্য হাতে পাওয়ার পর “আমি পণ্য পেয়েছি” নিশ্চিত করুন। রেফারেন্স ').$handover->reference_code,
                 'handshake',
                 route('handovers.show', $handover),
                 \App\Services\Notify\Notifier::TYPE_REQUEST,
@@ -266,7 +289,9 @@ class GiftRequestController extends Controller
             }
         }
 
-        $message = __t('অনুরোধটি চূড়ান্ত হয়েছে। উপহারটি reserve করা হয়েছে এবং অন্য অনুরোধকারীদের জানানো হয়েছে।');
+        $message = $scheduleBeforeReserve
+            ? __t('কথা চূড়ান্ত হয়েছে। এখন সময় ও স্থান নির্ধারণ করে দুজনের সম্মতি সম্পন্ন করুন; তারপর উপহারটি reserve হবে।')
+            : __t('অনুরোধটি চূড়ান্ত হয়েছে। উপহারটি reserve করা হয়েছে এবং অন্য অনুরোধকারীদের জানানো হয়েছে।');
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,

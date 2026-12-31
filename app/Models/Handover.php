@@ -301,16 +301,25 @@ class Handover extends Model
     /** New gift-reservation flow: chat is final, and the recipient receipt button is the last action. */
     public function awaitingRecipientReceipt(): bool
     {
-        if (! $this->listing_id || $this->status !== 'scheduled'
-            || (int) $this->logistics_version !== 0 || $this->scheduled_at || $this->date_pending) {
+        if (! $this->listing_id || $this->status !== 'scheduled') {
             return false;
         }
 
         $listing = $this->relationLoaded('listing')
             ? $this->getRelation('listing')
             : $this->listing()->first();
+        if ($listing?->status !== 'reserved') {
+            return false;
+        }
 
-        return $listing?->status === 'reserved';
+        // Direct-reserve mode (chat → donor reserves → recipient confirms).
+        if ((int) $this->logistics_version === 0) {
+            return ! $this->scheduled_at && ! $this->date_pending;
+        }
+
+        // Optional schedule-before-reserve mode: after both agree and the gift is reserved,
+        // the recipient still confirms actual receipt as the final step.
+        return $this->logisticsMutuallyConfirmed() && ! $this->date_pending && (bool) $this->scheduled_at;
     }
 
     public function statusLabel(): string
