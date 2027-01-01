@@ -31,6 +31,25 @@
         <p class="text-xs text-on-surface-variant">{{ __t($formFields['description']['hint'] ?: ($formRules['description_required'] ? __t('অন্তত :n অক্ষর লিখুন।', [':n' => $formRules['description_min']]) : __t('ঐচ্ছিক — চাইলে ফাঁকা রাখতে পারেন।')) ) }}</p>
       </div>
       @endif
+      <fieldset data-gift-order="35" class="space-y-3 rounded-xl border border-outline-variant bg-surface-container-low/40 p-4">
+        <legend class="px-1 font-label text-label-md text-on-surface">{{ __t('পরিমাণ') }}</legend>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="grid gap-1 font-label text-label-sm text-on-surface">{{ __t('কত পরিমাণ আছে') }}
+            <input type="number" name="quantity" value="{{ old('quantity', $listing->quantity_total) }}" min="0.001" max="999999999.999" step="0.001" required inputmode="decimal" class="min-h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-base">
+            @error('quantity')<span role="alert" class="text-xs text-error">{{ $message }}</span>@enderror
+          </label>
+          <label class="grid gap-1 font-label text-label-sm text-on-surface">{{ __t('একক') }}
+            <select name="quantity_unit" required class="min-h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-base">
+              @foreach($quantityUnits as $unit)<option value="{{ $unit }}" @selected(old('quantity_unit', $listing->quantity_unit) === $unit)>{{ $unit }}</option>@endforeach
+            </select>
+            @error('quantity_unit')<span role="alert" class="text-xs text-error">{{ $message }}</span>@enderror
+          </label>
+        </div>
+        <label class="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-on-surface">
+          <input type="checkbox" name="allow_partial" value="1" @checked(old('allow_partial', $listing->allow_partial)) class="mt-1 h-4 w-4 accent-primary">
+          <span><span class="block font-label">{{ __t('ভাগ করে দেওয়া যাবে') }}</span><span class="block text-xs text-on-surface-variant">{{ __t('চালু করলে অনুরোধকারী অবশিষ্ট পরিমাণের মধ্যে কতটা নেবেন তা বেছে নিতে পারবেন।') }}</span></span>
+        </label>
+      </fieldset>
       @include('member._gift-custom-fields')
 
       @if (! empty($listing->photos))

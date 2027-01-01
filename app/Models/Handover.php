@@ -44,6 +44,8 @@ class Handover extends Model
         'donor_transfer_confirmed_at' => 'datetime',
         'recipient_transfer_confirmed_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'requested_quantity' => 'decimal:3',
+        'quantity_reserved' => 'boolean',
         'resolved_at' => 'datetime',
     ];
 

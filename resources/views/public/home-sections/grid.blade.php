@@ -10,7 +10,7 @@
       {{ __t('আরও দেখুন') }} <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
     </a>
   </div>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
     @foreach ($feed as $listing)
       <x-gift-card :listing="$listing" />
     @endforeach

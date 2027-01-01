@@ -61,6 +61,9 @@ class Listing extends Model
         'approved_at' => 'datetime',
         'is_featured' => 'boolean',
         'views_count' => 'integer',
+        'quantity_total' => 'decimal:3',
+        'quantity_available' => 'decimal:3',
+        'allow_partial' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -94,6 +97,51 @@ class Listing extends Model
         }
 
         return $slug;
+    }
+
+    /** Reserve inventory once the donor commits this handover. Listing lock must already be held. */
+    public function reserveForHandover(Handover $handover): void
+    {
+        if ($handover->quantity_reserved) {
+            return;
+        }
+
+        $requested = $this->allow_partial
+            ? (float) $handover->requested_quantity
+            : (float) $this->quantity_available;
+        $availableMilli = (int) round((float) $this->quantity_available * 1000);
+        $requestedMilli = (int) round($requested * 1000);
+        abort_if($requestedMilli < 1 || $requestedMilli > $availableMilli, 409, __t('এই পরিমাণটি আর উপলব্ধ নেই। অবশিষ্ট পরিমাণ দেখে আবার চেষ্টা করুন।'));
+
+        $this->quantity_available = number_format(($availableMilli - $requestedMilli) / 1000, 3, '.', '');
+        $this->save();
+        $handover->forceFill([
+            'requested_quantity' => number_format($requestedMilli / 1000, 3, '.', ''),
+            'quantity_reserved' => true,
+        ])->save();
+        $this->syncQuantityStatus();
+    }
+
+    /** Reconcile legacy listing status with reserved inventory after a handover transition. */
+    public function syncQuantityStatus(): void
+    {
+        if (! $this->allow_partial) {
+            return;
+        }
+
+        $remaining = (int) round((float) $this->quantity_available * 1000);
+        if ($remaining > 0) {
+            if ($this->approved_at && in_array($this->status, ['approved', 'reserved'], true)) {
+                $this->update(['status' => 'approved']);
+            }
+            return;
+        }
+
+        if (in_array($this->status, ['approved', 'reserved'], true)) {
+            $active = $this->handovers()->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])->exists();
+            $completed = $this->handovers()->where('status', 'completed')->exists();
+            $this->update(['status' => $active ? 'reserved' : ($completed ? 'handed_over' : 'approved')]);
+        }
     }
 
     public function donor(): BelongsTo

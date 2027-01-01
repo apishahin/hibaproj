@@ -28,7 +28,7 @@
 <article {{ $attributes->merge(['class' => 'group relative flex flex-col h-full rounded-2xl border border-outline-variant/70 bg-surface-container-lowest overflow-hidden shadow-[0_1px_2px_rgba(17,28,45,0.04)] hover:shadow-[0_8px_24px_-12px_rgba(17,28,45,0.25)] hover:border-primary/40 transition-all']) }}>
 
   {{-- ছবি --}}
-  <a href="{{ route('listings.show', $listing) }}" class="relative block gift-media shrink-0">
+  <a href="{{ route('listings.show', $listing) }}" class="relative block gift-media shrink-0 gift-card-media">
     <x-gift-media :listing="$listing" class="w-full h-full" :hint="false" />
     @if ($show('card_price_badge'))
       <span class="absolute {{ auth()->check() ? 'top-12' : 'top-2' }} left-2 rounded-full bg-surface-container-lowest/95 backdrop-blur px-2 py-0.5 font-label text-label-sm text-primary shadow-sm">
@@ -77,56 +77,55 @@
   @endauth
 
   {{-- তথ্য --}}
-  <div class="flex flex-col flex-1 gap-2 p-3">
-    <div class="space-y-0.5">
-      @if ($show('card_title'))
-        <a href="{{ route('listings.show', $listing) }}"
-           class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary">{{ content_t($listing->title) }}</a>
-      @endif
-      @if ($listing->status === 'approved')
-        @php($requesterCount = (int) ($listing->requesters_count ?? \App\Models\Handover::where('listing_id', $listing->id)->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])->count()))
-        @if ($requesterCount > 0)
-          <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1" aria-label="{{ __t('এই উপহারের অনুরোধকারী') }}">
-            <span class="material-symbols-outlined text-[14px]">groups</span>
-            {{ \App\Support\Locale::number($requesterCount) }} {{ __t('জন অনুরোধ করেছেন') }}
-          </p>
-        @endif
-      @endif
-      @if ($show('card_location'))
-      <p class="font-body text-body-sm text-on-surface-variant inline-flex items-center gap-1 min-w-0">
-        <span class="material-symbols-outlined text-[14px] shrink-0">location_on</span>
-        <span class="truncate">{{ $distName }}</span>
-        @if ($listing->upazila)
-          <span class="text-on-surface-variant/40 shrink-0">·</span>
-          <span class="truncate">{{ place($listing->upazila) }}</span>
-        @endif
-      </p>
-      @endif
-    </div>
+  <div class="flex flex-col flex-1 gap-1.5 p-2.5">
+    <div class="space-y-1">
+  @if ($show('card_title'))
+    <a href="{{ route('listings.show', $listing) }}"
+       class="block font-label text-label-lg text-on-surface leading-snug line-clamp-2 hover:text-primary">{{ content_t($listing->title) }}</a>
+  @endif
 
-    {{-- দাতা: কে দিচ্ছে, তার মোট দান ও পাওয়া দোয়া — নামে ক্লিক করলে পাবলিক প্রোফাইল --}}
+  {{-- gift-card-two-row-info-v1: request + stock + partial mode in row one --}}
+  <div class="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap font-body text-[11px] leading-tight text-on-surface-variant">
+    @if ($listing->status === 'approved')
+      @php($requesterCount = (int) ($listing->requesters_count ?? \App\Models\Handover::where('listing_id', $listing->id)->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])->count()))
+      @if ($requesterCount > 0)
+        <span class="inline-flex shrink-0 items-center gap-0.5" aria-label="{{ \App\Support\Locale::number($requesterCount) }} {{ __t('জন অনুরোধ করেছেন') }}" title="{{ \App\Support\Locale::number($requesterCount) }} {{ __t('জন অনুরোধ করেছেন') }}">
+          <span class="material-symbols-outlined text-[13px]">groups</span>{{ \App\Support\Locale::number($requesterCount) }} {{ __t('অনুরোধ') }}
+        </span>
+        <span aria-hidden="true">·</span>
+      @endif
+    @endif
+    <span class="shrink-0">{{ __t('অবশিষ্ট') }} {{ \App\Support\Locale::number($listing->quantity_available) }} {{ $listing->quantity_unit }}</span>
+    @if ($listing->allow_partial)
+      <span class="shrink-0 rounded-full bg-secondary-fixed px-1.5 py-0.5 text-[10px] text-on-secondary-fixed" title="{{ __t('ভাগ করে দেওয়া যাবে') }}">{{ __t('ভাগ করা যাবে') }}</span>
+    @endif
+  </div>
+
+  {{-- Location and donor profile share one compact second row. --}}
+  <div class="flex min-w-0 items-center gap-1.5">
+    @if ($show('card_location'))
+      <span class="inline-flex min-w-0 shrink items-center gap-0.5 font-body text-[11px] leading-tight text-on-surface-variant">
+        <span class="material-symbols-outlined shrink-0 text-[14px]">location_on</span>
+        <span class="truncate">{{ $distName }}@if ($listing->upazila) · {{ place($listing->upazila) }}@endif</span>
+      </span>
+    @endif
     @if ($donor && $show('card_donor'))
       <a href="{{ route('donors.show', $donor) }}"
-         class="group/donor flex items-center gap-2 rounded-xl bg-surface-container-low/80 px-2 py-1.5 min-w-0 hover:bg-surface-container transition-colors"
+         class="group/donor flex min-w-0 flex-1 items-center gap-1 rounded-lg bg-surface-container-low/80 px-1.5 py-1 hover:bg-surface-container transition-colors"
          title="{{ content_t($donor->name ?? '', __t('দাতা')) }}{{ __t(' — প্রোফাইল ও সব দান') }}">
-        <x-avatar :user="$donor" size="6" />
-        <div class="min-w-0 flex-1">
-          <p class="font-label text-label-sm text-on-surface truncate leading-tight group-hover/donor:text-primary">{{ content_t($donor->name ?? '', __t('হীবা সদস্য')) }}</p>
-          <p class="font-body text-[11px] text-on-surface-variant truncate leading-tight">
-            @if ($badge)<span class="text-secondary">{{ $badge }}</span> · @endif{{ \App\Support\Locale::number($given) }}{{ __t('টি দান') }}
-            @if ($donorThanks > 0)
-              · <span class="text-tertiary">{{ \App\Support\Locale::number($donorThanks) }} {{ __t('দোয়া') }}</span>
-            @endif
-          </p>
-        </div>
+        <x-avatar :user="$donor" size="5" />
+        <span class="min-w-0 flex-1 truncate font-label text-[11px] leading-tight text-on-surface group-hover/donor:text-primary">{{ content_t($donor->name ?? '', __t('হীবা সদস্য')) }}</span>
+        <span class="max-w-[5rem] shrink-0 truncate font-body text-[10px] leading-tight text-on-surface-variant">
+          @if ($badge)<span class="text-secondary">{{ $badge }} · </span>@endif{{ \App\Support\Locale::number($given) }}{{ __t('টি দান') }}@if ($donorThanks > 0) · {{ \App\Support\Locale::number($donorThanks) }} {{ __t('দোয়া') }}@endif
+        </span>
         @if ($donor->is_verified ?? false)
-          <span class="material-symbols-outlined text-primary text-[16px] shrink-0" title="{{ __t('যাচাইকৃত') }}">verified</span>
+          <span class="material-symbols-outlined shrink-0 text-[14px] text-primary" title="{{ __t('যাচাইকৃত') }}">verified</span>
         @endif
-        <span class="material-symbols-outlined text-on-surface-variant/60 text-[15px] shrink-0 group-hover/donor:text-primary">chevron_right</span>
+        <span class="material-symbols-outlined shrink-0 text-[14px] text-on-surface-variant/60 group-hover/donor:text-primary">chevron_right</span>
       </a>
     @endif
-
-    {{-- অ্যাকশন — v25.4: “অনুরোধ” কখনো ভাঙবে না; দোয়া/বুকমার্ক মোবাইলে ছোট আইকন-বাটন --}}
+  </div>
+</div>{{-- অ্যাকশন — v25.4: “অনুরোধ” কখনো ভাঙবে না; দোয়া/বুকমার্ক মোবাইলে ছোট আইকন-বাটন --}}
     @if ($show('card_actions'))
     <div class="mt-auto flex items-stretch gap-1.5 min-w-0">
       @if ($listing->status === 'approved')
@@ -139,7 +138,7 @@
           @else
             <form method="POST" action="{{ route('gifts.request', $listing) }}" class="contents js-request"
                   data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
-                  data-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}" data-area="{{ rawurlencode($distName) }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}">
+                  data-giver="{{ rawurlencode(content_t($donor->name ?? '', __t('প্রতিবেশী'))) }}" data-area="{{ rawurlencode($distName) }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}" data-allow-partial="{{ $listing->allow_partial ? '1' : '0' }}" data-quantity-available="{{ $listing->quantity_available }}" data-quantity-unit="{{ rawurlencode($listing->quantity_unit) }}">
               @csrf
               <button type="submit" data-request-btn="{{ $listing->slug }}"
                       class="grow min-w-0 inline-flex items-center justify-center gap-1 rounded-lg whitespace-nowrap bg-primary text-on-primary px-2 py-2 font-label text-label-md hover:bg-primary-hover transition-colors">

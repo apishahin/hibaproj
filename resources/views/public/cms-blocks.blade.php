@@ -136,7 +136,7 @@
         @php($gifts = \App\Models\Listing::approved()->latest()->limit(min(8, max(1, (int) ($block['limit'] ?: 4))))->get())
         <section class="space-y-4">
           <h2 class="font-headline text-title-lg text-on-surface">{{ $block['heading'] ?: 'সাম্প্রতিক উপহার' }}</h2>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             @foreach ($gifts as $gift)
               <x-gift-card :listing="$gift" compact />
             @endforeach

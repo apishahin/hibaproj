@@ -79,6 +79,7 @@
           </div>
 
           <h1 class="font-headline text-headline-lg text-on-surface">{{ content_t($listing->title) }}</h1>
+          <p class="inline-flex flex-wrap items-center gap-2 rounded-lg bg-primary-fixed/40 px-3 py-2 font-label text-label-md text-on-surface"><span>{{ __t('অবশিষ্ট পরিমাণ') }}:</span><strong>{{ \App\Support\Locale::number($listing->quantity_available) }} {{ $listing->quantity_unit }}</strong>@if($listing->allow_partial)<span class="rounded-full bg-secondary-fixed px-2 py-0.5 text-xs">{{ __t('ভাগ করে নেওয়া যাবে') }}</span>@endif</p>
           @if ($listing->status === 'approved' && (int) ($listing->requesters_count ?? 0) > 0)
             <p class="inline-flex items-center gap-1.5 rounded-full bg-secondary-fixed px-3 py-1 font-body text-body-sm text-on-secondary-fixed" aria-label="{{ __t('এই উপহারের অনুরোধকারী') }}">
               <span class="material-symbols-outlined text-[16px]">groups</span>
@@ -193,7 +194,7 @@
               @else
                 <form method="POST" action="{{ route('gifts.request', $listing) }}" class="js-request"
                       data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
-                      data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}">
+                      data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}" data-allow-partial="{{ $listing->allow_partial ? '1' : '0' }}" data-quantity-available="{{ $listing->quantity_available }}" data-quantity-unit="{{ rawurlencode($listing->quantity_unit) }}">
                   @csrf
                   <button type="submit" data-request-btn="{{ $listing->slug }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg hover:bg-primary-hover">
                     <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}
@@ -294,7 +295,7 @@
       @auth
         <form method="POST" action="{{ route('gifts.request', $listing) }}" class="js-request max-w-3xl mx-auto"
               data-listing-id="{{ $listing->slug }}" data-title="{{ rawurlencode(content_t($listing->title)) }}"
-              data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}">
+              data-giver="{{ rawurlencode($listing->donor->name ?? 'প্রতিবেশী') }}" data-area="{{ rawurlencode($locationParts->first() ?? '') }}" data-image="{{ rawurlencode($listing->thumbUrl()) }}" data-allow-partial="{{ $listing->allow_partial ? '1' : '0' }}" data-quantity-available="{{ $listing->quantity_available }}" data-quantity-unit="{{ rawurlencode($listing->quantity_unit) }}">
           @csrf
           <button type="submit" data-request-btn="{{ $listing->slug }}" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3 font-label text-label-lg shadow">
             <span class="material-symbols-outlined">volunteer_activism</span>{{ __t('উপহারটি অনুরোধ করুন') }}

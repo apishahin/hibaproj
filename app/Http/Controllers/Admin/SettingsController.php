@@ -373,6 +373,12 @@ class SettingsController extends Controller
                 'requests.max_active_per_user' => ['label' => 'একসাথে সক্রিয় উপহার-অনুরোধের সর্বোচ্চ সংখ্যা (০ = সীমাহীন)', 'type' => 'number', 'min' => 0, 'max' => 100],
             ],
         ],
+        'gift_quantity_units' => [
+            'label' => 'উপহারের পরিমাণের একক',
+            'icon' => 'straighten',
+            'custom' => 'gift_quantity_units',
+            'fields' => [],
+        ],
         'gift_form' => [
             'label' => 'উপহার ফর্ম ফিল্ড',
             'icon' => 'edit_note',
@@ -440,6 +446,16 @@ class SettingsController extends Controller
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_fields') {
             return view('admin.settings-gift-fields', ['title' => __t('উপহারের ফর্ম — হীবা'), 'activeNav' => 'admin.settings.group', 'group' => $group, 'groups' => self::GROUPS, 'formRules' => \App\Support\GiftListingForm::rules(), 'formFields' => \App\Support\GiftListingForm::fieldSettings(), 'conditionOptions' => \App\Support\GiftListingForm::conditionOptions(), 'handoverOptions' => \App\Support\GiftListingForm::handoverOptions(), 'customFields' => \App\Support\GiftListingForm::customFields()]);
+        }
+
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_quantity_units') {
+            return view('admin.settings-gift-quantity-units', [
+                'title' => __t('উপহারের পরিমাণের একক — হীবা'),
+                'activeNav' => 'admin.settings.group',
+                'group' => $group,
+                'groups' => self::GROUPS,
+                'units' => \App\Support\GiftQuantityUnits::all(),
+            ]);
         }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'onboarding') {
@@ -648,6 +664,19 @@ class SettingsController extends Controller
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_fields') {
             return $this->saveGiftFields($request);
+        }
+
+        if (($self = self::GROUPS[$group]['custom'] ?? null) === 'gift_quantity_units') {
+            $data = $request->validate(['quantity_units' => ['required', 'string', 'max:2000']]);
+            $units = array_values(array_unique(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $data['quantity_units']) ?: []))));
+            if (count($units) < 1 || count($units) > 24 || collect($units)->contains(fn ($unit) => mb_strlen($unit) > 40)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'quantity_units' => __t('১ থেকে ২৪টি একক লিখুন। প্রতিটি একক সর্বোচ্চ ৪০ অক্ষরের হবে।'),
+                ]);
+            }
+            \App\Support\Settings::put('listings.quantity_units', $units, 'listings');
+            AuditLog::record('settings.updated', $request->user()->id, null, null, ['group' => 'gift_quantity_units', 'count' => count($units)]);
+            return back()->with('status', __t('উপহারের পরিমাণের একক সংরক্ষণ হয়েছে।'));
         }
 
         if (($self = self::GROUPS[$group]['custom'] ?? null) === 'onboarding') {

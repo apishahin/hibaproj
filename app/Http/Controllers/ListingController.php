@@ -151,6 +151,7 @@ class ListingController extends Controller
             'photoUploadLimit' => \App\Support\GiftListingForm::fieldSettings()['photos']['max_count'],
             'photoRequired' => \App\Support\GiftListingForm::fieldSettings()['photos']['required'],
             'customFields' => \App\Support\GiftListingForm::customFields(),
+            'quantityUnits' => \App\Support\GiftQuantityUnits::all(),
         ]);
     }
 
@@ -162,6 +163,11 @@ class ListingController extends Controller
         $data['custom_fields'] = \App\Support\GiftListingForm::normalizeInput($data['custom_fields'] ?? [], $fields);
         $data['title'] = $data['title'] ?? '';
         $data['description'] = $data['description'] ?? '';
+        $data['quantity_total'] = $data['quantity'] ?? 1;
+        $data['quantity_available'] = $data['quantity'] ?? 1;
+        $data['quantity_unit'] = $data['quantity_unit'] ?? (\App\Support\GiftQuantityUnits::all()[0] ?? 'টি');
+        unset($data['quantity']);
+        $data['allow_partial'] = $request->boolean('allow_partial');
 
         // অ্যাডমিন সেটিংস: auto_approve চালু থাকলে সরাসরি অনুমোদিত
         $auto = setting_bool('listings.auto_approve');
@@ -212,6 +218,7 @@ class ListingController extends Controller
             'photoUploadLimit' => max(0, \App\Support\GiftListingForm::fieldSettings()['photos']['max_count'] - count($listing->photos ?? [])),
             'photoRequired' => \App\Support\GiftListingForm::fieldSettings()['photos']['required'] && empty($listing->photos),
             'customFields' => \App\Support\GiftListingForm::customFields(),
+            'quantityUnits' => array_values(array_unique([...\App\Support\GiftQuantityUnits::all(), $listing->quantity_unit])),
         ]);
     }
 
@@ -228,6 +235,19 @@ class ListingController extends Controller
         $payload['custom_fields'] = \App\Support\GiftListingForm::normalizeInput($payload['custom_fields'] ?? [], \App\Support\GiftListingForm::customFields(), $listing->custom_fields);
         $payload['title'] = $payload['title'] ?? '';
         $payload['description'] = $payload['description'] ?? '';
+        $hasReservedQuantity = $listing->handovers()->where('quantity_reserved', true)->exists();
+        $newTotal = $payload['quantity'] ?? $listing->quantity_total;
+        $newUnit = $payload['quantity_unit'] ?? $listing->quantity_unit ?? (\App\Support\GiftQuantityUnits::all()[0] ?? 'টি');
+        $newPartial = $request->boolean('allow_partial');
+        if ($hasReservedQuantity && ((int) round((float) $newTotal * 1000) !== (int) round((float) $listing->quantity_total * 1000)
+            || $newUnit !== $listing->quantity_unit || $newPartial !== (bool) $listing->allow_partial)) {
+            throw ValidationException::withMessages(['quantity' => __t('কোনো পরিমাণ ইতিমধ্যে reserve হলে পরিমাণ, একক বা ভাগ করার নিয়ম বদলানো যাবে না।')]);
+        }
+        $payload['quantity_total'] = $newTotal;
+        $payload['quantity_available'] = $hasReservedQuantity ? $listing->quantity_available : $newTotal;
+        $payload['quantity_unit'] = $newUnit;
+        unset($payload['quantity']);
+        $payload['allow_partial'] = $newPartial;
 
         // সব এডিটও একই moderation policy মানে: moderation on হলে প্রকাশিত আইটেম পুনরায় pending হবে।
         $autoApprove = setting_bool('listings.auto_approve');
@@ -414,10 +434,15 @@ class ListingController extends Controller
         $existingPhotoCount = max(0, count($existingPhotos) - count($removedPhotos));
         $photoUploadLimit = max(0, $photoSettings['max_count'] - $existingPhotoCount);
         $photoRequired = $photoSettings['required'] && $existingPhotoCount === 0;
+        $quantityUnits = \App\Support\GiftQuantityUnits::all();
+        if ($listing && $listing->quantity_unit) $quantityUnits[] = $listing->quantity_unit;
         $rules = [
             'title' => $requiredTitle ? ['required', 'string', 'min:'.$config['title_min'], 'max:'.$config['title_max']] : ['nullable', 'string', 'max:'.$config['title_max']],
             'description' => $fieldSettings['description']['enabled'] ? ($requiredDescription ? ['required', 'string', 'min:'.$config['description_min'], 'max:'.$config['description_max']] : ['nullable', 'string', 'max:'.$config['description_max']]) : ['sometimes', 'prohibited'],
             'category_id' => ['required', 'exists:categories,id'],
+            'quantity' => ['nullable', 'numeric', 'gt:0', 'max:999999999.999', 'regex:/^\d+(?:\.\d{1,3})?$/'],
+            'quantity_unit' => ['nullable', Rule::in(array_values(array_unique($quantityUnits)))],
+            'allow_partial' => ['nullable', 'boolean'],
             'condition' => ['required', Rule::in($enabledConditions)],
             // New form submits handover_modes[]; keep the legacy single field optional for old clients.
             'handover_mode' => ['nullable', Rule::in($acceptedHandoverModes)],

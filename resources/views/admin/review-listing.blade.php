@@ -11,6 +11,7 @@
       <div class="space-y-2 min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="font-headline text-title-md text-on-surface">{{ content_t($listing->title) }}</h2>
+          <p class="text-sm text-on-surface-variant">{{ __t('পরিমাণ') }}: {{ \App\Support\Locale::number($listing->quantity_total) }} {{ $listing->quantity_unit }} · {{ __t('অবশিষ্ট') }} {{ \App\Support\Locale::number($listing->quantity_available) }} @if($listing->allow_partial) · {{ __t('ভাগ করা যাবে') }}@endif</p>
           <span class="rounded-full bg-surface-container-high text-on-surface-variant px-2.5 py-0.5 font-label text-label-sm">{{ $listing->statusLabel() }}</span>
           @if ($listing->is_featured)<span class="rounded-full bg-tertiary-container text-on-tertiary-container px-2.5 py-0.5 font-label text-label-sm">{{ __t('নির্বাচিত') }}</span>@endif
         </div>
@@ -86,6 +87,12 @@
             <span class="font-body text-xs text-on-surface-variant">{{ $listing->status === 'approved' ? __t('প্রকাশিত গিফটের URL অপরিবর্তিত রাখা হয়েছে।') : __t('খালি রাখলে শিরোনাম থেকে স্বয়ংক্রিয়ভাবে তৈরি হবে। বাংলা বা ইংরেজি শব্দ ও হাইফেন ব্যবহার করুন।') }}</span>
           </label>
           <x-form.field name="description" label="{{ __t('বর্ণনা') }}" type="textarea" :value="$listing->description" rows="5" required />
+          <div class="grid grid-cols-2 gap-3">
+            <label class="grid gap-1 font-label text-label-sm">{{ __t('পরিমাণ') }}<input name="quantity" type="number" min="0.001" max="999999999.999" step="0.001" value="{{ $listing->quantity_total }}" class="min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2"></label>
+            <label class="grid gap-1 font-label text-label-sm">{{ __t('একক') }}<select name="quantity_unit" class="min-h-11 rounded-lg border border-outline-variant bg-surface px-3 py-2">@foreach($quantityUnits as $unit)<option value="{{ $unit }}" @selected($listing->quantity_unit === $unit)>{{ $unit }}</option>@endforeach</select></label>
+          </div>
+          <input type="hidden" name="allow_partial" value="0">
+          <label class="inline-flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" name="allow_partial" value="1" @checked($listing->allow_partial) class="h-4 w-4 accent-primary">{{ __t('ভাগ করে দেওয়া যাবে') }}</label>
           <div class="grid grid-cols-2 gap-3">
             <x-form.field name="category_id" label="{{ __t('ক্যাটাগরি') }}" type="select" required>
               @foreach ($categories as $cat)

@@ -124,7 +124,20 @@ function openRequestModal(listingId, itemTitle, giverName, area, imageUrl = '') 
   if (form) {
     form.dataset.listingId = listingId;
     form.action = '/gifts/' + encodeURIComponent(listingId) + '/request';
-    form.dataset.listingId = listingId;
+    const source = [...document.querySelectorAll('form.js-request')].find((candidate) => candidate.dataset.listingId === listingId);
+    const partial = source?.dataset.allowPartial === '1';
+    const available = source?.dataset.quantityAvailable || '1';
+    const unit = source?.dataset.quantityUnit ? decodeURIComponent(source.dataset.quantityUnit) : 'টি';
+    const quantityWrap = form.querySelector('[data-request-quantity-wrap]');
+    const quantityInput = form.querySelector('[name="quantity"]');
+    const unitLabel = form.querySelector('[data-request-quantity-unit]');
+    if (quantityWrap) quantityWrap.classList.toggle('hidden', !partial);
+    if (quantityInput) {
+      quantityInput.max = available;
+      quantityInput.value = partial ? '1' : available;
+      quantityInput.required = partial;
+    }
+    if (unitLabel) unitLabel.textContent = unit;
   }
   if (requested) requested.classList.add('hidden');
   if (error) { error.classList.add('hidden'); error.textContent = ''; }

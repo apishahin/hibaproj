@@ -33,6 +33,12 @@
     <form id="requestForm" method="POST" action="" class="flex flex-col gap-3">
       @csrf
 
+      <div data-request-quantity-wrap class="hidden flex flex-col gap-1">
+        <label for="requestQuantity" class="font-label text-label-md text-on-surface font-semibold">{{ __t('কত পরিমাণ নিতে চান?') }} <span data-request-quantity-unit></span></label>
+        <input id="requestQuantity" name="quantity" type="number" min="0.001" step="0.001" inputmode="decimal" value="1" class="w-full rounded-xl border border-outline-variant bg-surface-container-low p-3 font-body text-body-sm text-on-surface">
+        <span class="font-body text-bilingual-hint text-on-surface-variant">{{ __t('উপলব্ধ পরিমাণের বেশি নেওয়া যাবে না।') }}</span>
+      </div>
+
       <div class="flex flex-col gap-1">
         <label for="requestMessage" class="font-label text-label-md text-on-surface font-semibold">{{ __t('প্রতিবেশীর জন্য একটি ভদ্র বার্তা লিখুন (ঐচ্ছিক)') }}</label>
         <textarea id="requestMessage" name="note" rows="3" maxlength="500"

@@ -9,6 +9,7 @@ use App\Notifications\HibaNotice;
 use App\Services\Notify\Notifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class WishModerationController extends Controller
 {
@@ -20,6 +21,7 @@ class WishModerationController extends Controller
 
         $search = trim((string) $request->query('q', ''));
         $query = Wish::with(['requester', 'category', 'district'])
+            ->withCount(['handovers as active_handovers_count' => fn ($q) => $q->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub', 'in_progress'])])
             ->when($tab !== 'all', fn ($q) => $q->where('status', $tab))
             ->when($search !== '', fn ($q) => $q->where(function ($where) use ($search) {
                 $where->where('title', 'like', '%'.$search.'%')
@@ -80,6 +82,83 @@ class WishModerationController extends Controller
         }
 
         return back()->with('status', __t(':countটি উইশ অনুমোদন করে প্রকাশ করা হয়েছে।', [':count' => $wishes->count()]));
+    }
+
+    /** বর্তমান ফিল্টার/পাতা থেকে নির্বাচিত উইশ একসাথে moderate করা। */
+    public function bulkModerate(Request $request)
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:approve,reject,delete'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:wishes,id'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $ids = array_map('intval', $data['ids']);
+        $action = $data['action'];
+        $note = trim((string) ($data['note'] ?? ''));
+
+        if ($action === 'reject' && setting_bool('wishes.review_note_required', true) && $note === '') {
+            throw ValidationException::withMessages(['note' => __t('একসাথে প্রত্যাখ্যানের জন্য কারণ লিখুন।')]);
+        }
+
+        $wishes = DB::transaction(function () use ($ids, $action, $note, $request) {
+            $items = Wish::whereIn('id', $ids)->lockForUpdate()->get();
+            if ($items->count() !== count($ids)) {
+                throw ValidationException::withMessages(['ids' => __t('কিছু উইশ আর পাওয়া যাচ্ছে না। তালিকাটি রিফ্রেশ করে আবার চেষ্টা করুন।')]);
+            }
+
+            $allowedStatuses = match ($action) {
+                'approve' => ['pending', 'rejected'],
+                'reject' => ['pending', 'open'],
+                default => array_keys(Wish::STATUSES),
+            };
+            if ($items->contains(fn ($wish) => ! in_array($wish->status, $allowedStatuses, true))) {
+                throw ValidationException::withMessages(['ids' => __t('নির্বাচিত উইশের কিছুতে এই কাজটি করা যাবে না। কোনো পরিবর্তন হয়নি; তালিকা রিফ্রেশ করে উপযুক্ত উইশ বাছুন।')]);
+            }
+
+            if ($action === 'delete' || $action === 'reject') {
+                $activeHandover = \App\Models\Handover::whereIn('wish_id', $ids)
+                    ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub', 'in_progress'])
+                    ->exists();
+                if ($activeHandover) {
+                    throw ValidationException::withMessages(['ids' => __t('নির্বাচিত উইশের মধ্যে চলমান হস্তান্তর আছে। কোনো পরিবর্তন হয়নি; সেগুলো বাদ দিয়ে আবার চেষ্টা করুন।')]);
+                }
+            }
+
+            foreach ($items as $wish) {
+                if ($action === 'delete') {
+                    AuditLog::record('wish.deleted', $request->user()->id, Wish::class, $wish->id, ['bulk' => true]);
+                    $wish->delete();
+                } elseif ($action === 'approve') {
+                    $wish->update(['status' => 'open', 'review_note' => null]);
+                    AuditLog::record('wish.approved', $request->user()->id, Wish::class, $wish->id, ['note' => null, 'bulk' => true]);
+                } else {
+                    $reason = $note !== '' ? $note : __t('নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়');
+                    $wish->update(['status' => 'rejected', 'review_note' => $reason]);
+                    AuditLog::record('wish.rejected', $request->user()->id, Wish::class, $wish->id, ['note' => $reason, 'bulk' => true]);
+                }
+            }
+
+            return $items;
+        });
+
+        if ($action !== 'delete') {
+            foreach ($wishes as $wish) {
+                if ($action === 'approve') {
+                    $this->notify($wish, __t('আপনার চাওয়া প্রকাশিত হয়েছে'), __t('আপনার উইশলিস্ট যাচাই করে প্রকাশ করা হয়েছে।'), 'check_circle');
+                } else {
+                    $reason = $note !== '' ? $note : __t('নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়');
+                    $this->notify($wish, __t('আপনার চাওয়া প্রকাশ করা যায়নি'), __t('কারণ: ').$reason, 'info');
+                }
+            }
+        }
+
+        $label = match ($action) {
+            'approve' => __t('প্রকাশ করা হয়েছে'),
+            'reject' => __t('প্রত্যাখ্যান করা হয়েছে'),
+            default => __t('মুছে ফেলা হয়েছে'),
+        };
+        return back()->with('status', __t(':countটি উইশ :action।', [':count' => $wishes->count(), ':action' => $label]));
     }
 
     public function reject(Request $request, Wish $wish)

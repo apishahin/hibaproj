@@ -27,6 +27,7 @@ class GiftRequestController extends Controller
         $data = $request->validate([
             // পপআপের বার্তা ঐচ্ছিক; চাইলে শুধু অনুরোধ পাঠানো যাবে
             'note' => ['nullable', 'string', 'max:1000'],
+            'quantity' => ['nullable', 'numeric', 'gt:0', 'max:999999999.999', 'regex:/^\d+(?:\.\d{1,3})?$/'],
             'safe_hub_id' => ['nullable', 'exists:safe_hubs,id'],
             'preferred_at' => ['nullable', 'date', 'after:now'],
             // কীভাবে নিতে চান — দাতা দেখবেন, বাধ্যতামূলক নয়
@@ -114,6 +115,7 @@ class GiftRequestController extends Controller
 
         $attrs = [
             'listing_id' => $listing->id,
+            'requested_quantity' => $listing->allow_partial ? ($data['quantity'] ?? 1) : $listing->quantity_available,
             'donor_id' => $listing->donor_id,
             'recipient_id' => $user->id,
             'safe_hub_id' => $data['safe_hub_id'] ?? $listing->preferred_hub_id,
@@ -128,6 +130,10 @@ class GiftRequestController extends Controller
         $handover = \Illuminate\Support\Facades\DB::transaction(function () use ($listing, $user, $attrs, $messageBody) {
             $lockedListing = Listing::whereKey($listing->id)->lockForUpdate()->firstOrFail();
             abort_unless($lockedListing->status === 'approved', 409, __t('এই উপহারটি এখন আর অনুরোধের জন্য খোলা নেই।'));
+            $requestedMilli = (int) round((float) ($lockedListing->allow_partial ? ($attrs['requested_quantity'] ?? 1) : $lockedListing->quantity_available) * 1000);
+            $availableMilli = (int) round((float) $lockedListing->quantity_available * 1000);
+            abort_if($requestedMilli < 1 || $requestedMilli > $availableMilli, 409, __t('চাওয়া পরিমাণটি আর উপলব্ধ নেই। পরিমাণ দেখে আবার চেষ্টা করুন।'));
+            $attrs['requested_quantity'] = number_format($requestedMilli / 1000, 3, '.', '');
             abort_if(Handover::where('listing_id', $lockedListing->id)
                 ->where('recipient_id', $user->id)
                 ->whereNotIn('status', ['cancelled', 'no_show'])->exists(), 409,
@@ -152,7 +158,7 @@ class GiftRequestController extends Controller
             $listing->donor,
             new \App\Notifications\HibaNotice(
                 __t('কেউ আপনার উপহার চেয়েছেন'),
-                $user->name.__t(' আপনার "').$listing->title.__t('" উপহারটি চেয়েছেন। রেফারেন্স ').$handover->reference_code.__t(' — সিদ্ধান্ত নিন।'),
+                $user->name.__t(' আপনার "').$listing->title.__t('" উপহারটি চেয়েছেন; পরিমাণ ').\App\Support\Locale::number($handover->requested_quantity).' '.$listing->quantity_unit.__t('। রেফারেন্স ').$handover->reference_code.__t(' — সিদ্ধান্ত নিন।'),
                 'volunteer_activism',
                 route('handovers.show', $handover),
                 \App\Services\Notify\Notifier::TYPE_REQUEST,
@@ -230,13 +236,18 @@ class GiftRequestController extends Controller
                 'verified_at' => null,
                 'pin_attempts' => 0,
             ])->save();
-            $listing->update(['status' => 'reserved']);
+            $listing->reserveForHandover($locked);
+            if (! $listing->allow_partial) {
+                $listing->update(['status' => 'reserved']);
+            }
 
+            $closeCompetingRequests = ! $listing->allow_partial || (float) $listing->quantity_available <= 0;
             $reason = __t('দাতা অন্য একজন অনুরোধকারীকে বেছে নিয়ে পণ্যটি reserve করেছেন। আপনার অনুরোধটি বন্ধ করা হয়েছে।');
-            $competing = Handover::where('listing_id', $listing->id)
+            $competing = $closeCompetingRequests ? Handover::where('listing_id', $listing->id)
                 ->whereKeyNot($locked->id)
+                ->where('quantity_reserved', false)
                 ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])
-                ->lockForUpdate()->get();
+                ->lockForUpdate()->get() : collect();
 
             foreach ($competing as $other) {
                 $other->forceFill([
@@ -289,9 +300,12 @@ class GiftRequestController extends Controller
             }
         }
 
+        $remainingGift = $handover->listing_id ? Listing::find($handover->listing_id) : null;
         $message = $scheduleBeforeReserve
             ? __t('কথা চূড়ান্ত হয়েছে। এখন সময় ও স্থান নির্ধারণ করে দুজনের সম্মতি সম্পন্ন করুন; তারপর উপহারটি reserve হবে।')
-            : __t('অনুরোধটি চূড়ান্ত হয়েছে। উপহারটি reserve করা হয়েছে এবং অন্য অনুরোধকারীদের জানানো হয়েছে।');
+            : (($remainingGift?->allow_partial && (float) $remainingGift->quantity_available > 0)
+                ? __t('আপনার চাওয়া পরিমাণটি reserve হয়েছে। উপহারের অবশিষ্ট পরিমাণ এখনও অন্যদের জন্য উপলব্ধ।')
+                : __t('অনুরোধটি চূড়ান্ত হয়েছে। উপহারটি reserve করা হয়েছে এবং অন্য অনুরোধকারীদের জানানো হয়েছে।'));
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,

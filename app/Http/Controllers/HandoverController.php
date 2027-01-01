@@ -225,7 +225,7 @@ class HandoverController extends Controller
 
             if ($listing) {
                 abort_unless(in_array($listing->status, ['approved', 'reserved'], true), 409, __t('এই উপহারটি অন্য অনুরোধকারীর জন্য ইতিমধ্যে চূড়ান্ত হয়েছে বা আর খোলা নেই।'));
-                if ($listing->status === 'reserved') {
+                if ($listing->status === 'reserved' && ! $listing->allow_partial) {
                     $otherActive = Handover::where('listing_id', $listing->id)
                         ->whereKeyNot($locked->id)
                         ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])
@@ -242,14 +242,19 @@ class HandoverController extends Controller
             $finalized = $locked->logisticsMutuallyConfirmed() && ! $locked->date_pending && $locked->scheduled_at !== null;
 
             if ($finalized && $listing) {
-                $listing->update(['status' => 'reserved']);
+                $listing->reserveForHandover($locked);
+                if (! $listing->allow_partial) {
+                    $listing->update(['status' => 'reserved']);
+                }
                 $when = $locked->scheduled_at->isoFormat('D MMMM YYYY, h:mm A');
                 $recipientName = $locked->recipient?->name ?? __t('অন্য অনুরোধকারী');
                 $reason = __t('এই উপহারটি ').$recipientName.__t('‑কে ').$when.__t(' সময়ে হস্তান্তরের জন্য চূড়ান্ত হয়েছে।');
-                $competing = Handover::where('listing_id', $listing->id)
+                $closeCompetingRequests = ! $listing->allow_partial || (float) $listing->quantity_available <= 0;
+                $competing = $closeCompetingRequests ? Handover::where('listing_id', $listing->id)
                     ->whereKeyNot($locked->id)
+                    ->where('quantity_reserved', false)
                     ->whereIn('status', ['pending_acceptance', 'scheduled', 'at_hub'])
-                    ->lockForUpdate()->get();
+                    ->lockForUpdate()->get() : collect();
                 foreach ($competing as $other) {
                     $other->forceFill([
                         'status' => 'cancelled',
@@ -301,8 +306,11 @@ class HandoverController extends Controller
             }
         }
 
+        $remainingGift = $handover->listing_id ? Listing::find($handover->listing_id) : null;
         $message = $finalized
-            ? __t('দুই পক্ষ স্থান ও সময় চূড়ান্ত করেছেন; উপহারটি সংরক্ষিত এবং অন্য অনুরোধকারীদের জানানো হয়েছে।')
+            ? (($remainingGift?->allow_partial && (float) $remainingGift->quantity_available > 0)
+                ? __t('দুই পক্ষ স্থান ও সময় চূড়ান্ত করেছেন; অনুরোধ করা পরিমাণ reserve হয়েছে এবং অবশিষ্ট উপহার এখনও উপলব্ধ।')
+                : __t('দুই পক্ষ স্থান ও সময় চূড়ান্ত করেছেন; উপহারটি সংরক্ষিত এবং অন্য অনুরোধকারীদের জানানো হয়েছে।'))
             : ($handover->logisticsMutuallyConfirmed()
                 ? __t('দুই পক্ষ স্থান ঠিক করেছেন। তারিখ বাকি থাকলে তারিখ পরে ঠিক করুন।')
                 : __t('আপনার সম্মতি নথিভুক্ত হয়েছে; অন্য পক্ষের সম্মতির অপেক্ষায়।'));
@@ -333,7 +341,7 @@ class HandoverController extends Controller
                 abort_unless($locked->recipient_id === $request->user()->id
                     && $locked->status === 'scheduled'
                     && ($directReserveReceipt || $scheduledReceipt)
-                    && $listing->status === 'reserved', 409, __t('এই হস্তান্তরটি এখন আর গ্রহণ নিশ্চিত করার অবস্থায় নেই।'));
+                    && ($listing->status === 'reserved' || ($listing->allow_partial && $locked->quantity_reserved)), 409, __t('এই হস্তান্তরটি এখন আর গ্রহণ নিশ্চিত করার অবস্থায় নেই।'));
 
                 if (! $locked->recipient_transfer_confirmed_at) {
                     $locked->forceFill([
@@ -341,7 +349,8 @@ class HandoverController extends Controller
                         'status' => 'completed',
                         'completed_at' => now(),
                     ])->save();
-                    $listing->update(['status' => 'handed_over']);
+                    if ($listing->allow_partial) $listing->syncQuantityStatus();
+                    else $listing->update(['status' => 'handed_over']);
                 }
 
                 return $locked;
@@ -405,6 +414,15 @@ class HandoverController extends Controller
                 'pin_expires_at' => null,
                 'pin_attempts' => 0,
             ])->save();
+
+            if ($listing && $locked->quantity_reserved) {
+                $available = (int) round((float) $listing->quantity_available * 1000);
+                $reserved = (int) round((float) $locked->requested_quantity * 1000);
+                $listing->quantity_available = number_format(min((int) round((float) $listing->quantity_total * 1000), $available + $reserved) / 1000, 3, '.', '');
+                $listing->save();
+                $locked->forceFill(['quantity_reserved' => false])->save();
+                if ($listing->allow_partial) $listing->syncQuantityStatus();
+            }
 
             if ($locked->listing_id) {
                 $otherActive = Handover::where('listing_id', $locked->listing_id)

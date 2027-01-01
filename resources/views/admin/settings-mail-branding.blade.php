@@ -12,17 +12,7 @@
   @endphp
 
   <div class="space-y-6">
-    <div class="flex flex-wrap gap-2">
-      @foreach ($groups as $key => $g)
-        <a href="{{ url('/admin/settings/' . $key) }}"
-           class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border transition-colors
-                  {{ $key === $group ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container' }}">
-          <span class="material-symbols-outlined text-[18px]">{{ $g['icon'] }}</span> {{ __t($g['label']) }}
-        </a>
-      @endforeach
-    </div>
-
-    <div class="grid lg:grid-cols-2 gap-6 items-start">
+<div class="grid lg:grid-cols-2 gap-6 items-start">
       {{-- বাঁ দিকে: ফর্ম --}}
       <form method="POST" action="{{ url('/admin/settings/' . $group) }}"
             class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 space-y-5">

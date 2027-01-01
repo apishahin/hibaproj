@@ -177,6 +177,62 @@ class GiftRequestFlowTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_partial_gift_reserves_only_requested_quantity_and_cancellation_restores_it(): void
+    {
+        [$donor, $firstRecipient, $listing] = $this->gifts();
+        $secondRecipient = User::factory()->create(['onboarding_completed' => true]);
+        Listing::factory()->create(['donor_id' => $secondRecipient->id, 'status' => 'approved', 'approved_at' => now()]);
+        $listing->update([
+            'quantity_total' => 4.500,
+            'quantity_available' => 4.500,
+            'quantity_unit' => 'কেজি',
+            'allow_partial' => true,
+        ]);
+
+        $this->actingAs($firstRecipient)->post(route('gifts.request', $listing), self::NOTE + ['quantity' => '1.500'])->assertRedirect();
+        $this->actingAs($secondRecipient)->post(route('gifts.request', $listing), self::NOTE + ['quantity' => '2.000'])->assertRedirect();
+        $first = Handover::where('listing_id', $listing->id)->where('recipient_id', $firstRecipient->id)->firstOrFail();
+        $second = Handover::where('listing_id', $listing->id)->where('recipient_id', $secondRecipient->id)->firstOrFail();
+
+        $this->actingAs($donor)->post(route('gifts.request.accept', $first), ['finalization_ack' => '1'])->assertRedirect();
+        $this->assertSame('3.000', (string) $listing->fresh()->quantity_available);
+        $this->assertSame('approved', $listing->fresh()->status);
+        $this->assertTrue($first->fresh()->quantity_reserved);
+        $this->assertSame('pending_acceptance', $second->fresh()->status);
+
+        $this->actingAs($donor)->post(route('gifts.request.accept', $second), ['finalization_ack' => '1'])->assertRedirect();
+        $this->assertSame('1.000', (string) $listing->fresh()->quantity_available);
+        $this->assertSame('scheduled', $second->fresh()->status);
+
+        $this->actingAs($donor)->post(route('handovers.cancel', $first), ['reason' => 'পরিমাণটি আর দিতে পারছি না'])->assertRedirect();
+        $this->assertSame('2.500', (string) $listing->fresh()->quantity_available);
+        $this->assertSame('approved', $listing->fresh()->status);
+        $this->assertSame('scheduled', $second->fresh()->status);
+        $this->assertFalse($first->fresh()->quantity_reserved);
+    }
+
+    public function test_last_partial_reservation_does_not_cancel_already_reserved_handover(): void
+    {
+        [$donor, $firstRecipient, $listing] = $this->gifts();
+        $secondRecipient = User::factory()->create(['onboarding_completed' => true]);
+        Listing::factory()->create(['donor_id' => $secondRecipient->id, 'status' => 'approved', 'approved_at' => now()]);
+        $listing->update(['quantity_total' => 2.000, 'quantity_available' => 2.000, 'allow_partial' => true]);
+
+        $this->actingAs($firstRecipient)->post(route('gifts.request', $listing), self::NOTE + ['quantity' => '1.250'])->assertRedirect();
+        $this->actingAs($secondRecipient)->post(route('gifts.request', $listing), self::NOTE + ['quantity' => '0.750'])->assertRedirect();
+        $first = Handover::where('listing_id', $listing->id)->where('recipient_id', $firstRecipient->id)->firstOrFail();
+        $second = Handover::where('listing_id', $listing->id)->where('recipient_id', $secondRecipient->id)->firstOrFail();
+
+        $this->actingAs($donor)->post(route('gifts.request.accept', $first), ['finalization_ack' => '1'])->assertRedirect();
+        $this->actingAs($donor)->post(route('gifts.request.accept', $second), ['finalization_ack' => '1'])->assertRedirect();
+        $this->assertSame('0.000', (string) $listing->fresh()->quantity_available);
+        $this->assertSame('reserved', $listing->fresh()->status);
+        $this->assertSame('scheduled', $first->fresh()->status);
+        $this->assertSame('scheduled', $second->fresh()->status);
+        $this->assertTrue($first->fresh()->quantity_reserved);
+        $this->assertTrue($second->fresh()->quantity_reserved);
+    }
+
     public function test_donor_finalizes_one_request_and_notifies_other_requesters(): void
     {
         [$donor, $firstRecipient, $listing] = $this->gifts();

@@ -234,6 +234,37 @@ class ModerationAndEditingTest extends TestCase
             ->assertDontSee('/settings/api-tokens');
     }
 
+    public function test_moderator_can_bulk_reject_and_delete_gifts_without_partial_changes(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $rejectOne = Listing::factory()->create(['status' => 'pending']);
+        $rejectTwo = Listing::factory()->create(['status' => 'changes_requested']);
+
+        $this->actingAs($moderator)->post(route('admin.review.bulk'), [
+            'action' => 'reject', 'ids' => [$rejectOne->id, $rejectTwo->id], 'note' => 'নীতিমালা যাচাইয়ের পর প্রকাশ করা যাচ্ছে না।',
+        ])->assertRedirect();
+        $this->assertSame('rejected', $rejectOne->fresh()->status);
+        $this->assertSame('rejected', $rejectTwo->fresh()->status);
+        $this->assertDatabaseHas('listing_reviews', ['listing_id' => $rejectOne->id, 'action' => 'rejected']);
+
+        $safeToDelete = Listing::factory()->create(['status' => 'pending']);
+        $blocked = Listing::factory()->create(['status' => 'reserved']);
+        Handover::factory()->scheduled()->create([
+            'listing_id' => $blocked->id,
+            'donor_id' => $blocked->donor_id,
+        ]);
+        $this->actingAs($moderator)->post(route('admin.review.bulk'), [
+            'action' => 'delete', 'ids' => [$safeToDelete->id, $blocked->id],
+        ])->assertSessionHasErrors('ids');
+        $this->assertNotSoftDeleted('listings', ['id' => $safeToDelete->id]);
+
+        $this->actingAs($moderator)->post(route('admin.review.bulk'), [
+            'action' => 'delete', 'ids' => [$safeToDelete->id],
+        ])->assertRedirect();
+        $this->assertSoftDeleted('listings', ['id' => $safeToDelete->id]);
+    }
+
     public function test_moderator_can_bulk_approve_pending_gifts(): void
     {
         $moderator = User::factory()->create();
@@ -249,6 +280,26 @@ class ModerationAndEditingTest extends TestCase
         $this->assertDatabaseHas('listing_reviews', ['listing_id' => $two->id, 'action' => 'approved']);
     }
 
+    public function test_moderator_can_bulk_reject_and_delete_wishes(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $one = Wish::factory()->create(['status' => 'pending']);
+        $two = Wish::factory()->create(['status' => 'open']);
+
+        $this->actingAs($moderator)->post(route('admin.wishes.bulk'), [
+            'action' => 'reject', 'ids' => [$one->id, $two->id], 'note' => 'যাচাইয়ের পর নীতিমালার সাথে মেলেনি।',
+        ])->assertRedirect();
+        $this->assertSame('rejected', $one->fresh()->status);
+        $this->assertSame('rejected', $two->fresh()->status);
+
+        $this->actingAs($moderator)->post(route('admin.wishes.bulk'), [
+            'action' => 'delete', 'ids' => [$one->id, $two->id],
+        ])->assertRedirect();
+        $this->assertDatabaseMissing('wishes', ['id' => $one->id]);
+        $this->assertDatabaseMissing('wishes', ['id' => $two->id]);
+    }
+
     public function test_moderator_can_bulk_approve_pending_wishes(): void
     {
         $moderator = User::factory()->create();
@@ -260,6 +311,26 @@ class ModerationAndEditingTest extends TestCase
             ->assertRedirect();
         $this->assertSame('open', $one->fresh()->status);
         $this->assertSame('open', $two->fresh()->status);
+    }
+
+    public function test_moderator_can_bulk_reject_and_delete_stories(): void
+    {
+        $moderator = User::factory()->create();
+        $moderator->syncRoles(['moderator']);
+        $one = \App\Models\Story::factory()->create(['status' => 'pending']);
+        $two = \App\Models\Story::factory()->create(['status' => 'approved']);
+
+        $this->actingAs($moderator)->post(route('admin.stories.bulk'), [
+            'action' => 'reject', 'ids' => [$one->id, $two->id],
+        ])->assertRedirect();
+        $this->assertSame('rejected', $one->fresh()->status);
+        $this->assertSame('rejected', $two->fresh()->status);
+
+        $this->actingAs($moderator)->post(route('admin.stories.bulk'), [
+            'action' => 'delete', 'ids' => [$one->id, $two->id],
+        ])->assertRedirect();
+        $this->assertDatabaseMissing('stories', ['id' => $one->id]);
+        $this->assertDatabaseMissing('stories', ['id' => $two->id]);
     }
 
     public function test_moderator_can_bulk_approve_pending_stories(): void

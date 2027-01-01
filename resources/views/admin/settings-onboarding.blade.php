@@ -2,17 +2,7 @@
 
 @section('content')
   <div class="space-y-6">
-    <div class="flex flex-wrap gap-2">
-      @foreach ($groups as $key => $g)
-        <a href="{{ url('/admin/settings/' . $key) }}"
-           class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border transition-colors
-                  {{ $key === $group ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container' }}">
-          <span class="material-symbols-outlined text-[18px]">{{ $g['icon'] }}</span> {{ __t($g['label']) }}
-        </a>
-      @endforeach
-    </div>
-
-    <div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
+<div class="rounded-xl border border-primary/25 bg-primary-fixed/30 p-4 font-body text-body-sm text-on-surface space-y-1">
       <p class="font-label text-label-md">{{ __t('এই সেটিংস কী নিয়ন্ত্রণ করে') }}</p>
       <p>{{ __t('এখানে চালু/বন্ধ ও বাধ্যতামূলক/ঐচ্ছিক করা ফিল্ডগুলো onboarding-এ এবং সার্ভার-সাইড validation-এ একইভাবে কার্যকর হবে। কাস্টম উত্তরেরা ব্যক্তিগত; সদস্য নিজের প্রোফাইল থেকে এবং users.manage অনুমতিসম্পন্ন অ্যাডমিন সদস্য তালিকা থেকে দেখতে ও সম্পাদনা করতে পারবেন।') }}</p>
     </div>

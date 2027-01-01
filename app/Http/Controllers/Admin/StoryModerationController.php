@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Story;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class StoryModerationController extends Controller
 {
@@ -49,6 +50,53 @@ class StoryModerationController extends Controller
         });
 
         return back()->with('status', __t(':countটি গল্প অনুমোদন করে প্রকাশ করা হয়েছে।', [':count' => $stories->count()]));
+    }
+
+    /** বর্তমান ফিল্টার/পাতা থেকে নির্বাচিত গল্প একসাথে moderate করা। */
+    public function bulkModerate(Request $request)
+    {
+        $data = $request->validate([
+            'action' => ['required', 'in:approve,reject,delete'],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:stories,id'],
+        ]);
+        $ids = array_map('intval', $data['ids']);
+        $action = $data['action'];
+
+        $stories = DB::transaction(function () use ($ids, $action, $request) {
+            $items = Story::whereIn('id', $ids)->lockForUpdate()->get();
+            if ($items->count() !== count($ids)) {
+                throw ValidationException::withMessages(['ids' => __t('কিছু গল্প আর পাওয়া যাচ্ছে না। তালিকাটি রিফ্রেশ করে আবার চেষ্টা করুন।')]);
+            }
+
+            $allowedStatuses = match ($action) {
+                'approve' => ['pending', 'rejected'],
+                'reject' => ['pending', 'approved'],
+                default => ['pending', 'approved', 'rejected'],
+            };
+            if ($items->contains(fn ($story) => ! in_array($story->status, $allowedStatuses, true))) {
+                throw ValidationException::withMessages(['ids' => __t('নির্বাচিত গল্পের কিছুতে এই কাজটি করা যাবে না। কোনো পরিবর্তন হয়নি; তালিকা রিফ্রেশ করে উপযুক্ত গল্প বাছুন।')]);
+            }
+
+            foreach ($items as $story) {
+                if ($action === 'delete') {
+                    AuditLog::record('story.deleted', $request->user()->id, Story::class, $story->id, ['bulk' => true]);
+                    $story->delete();
+                } else {
+                    $story->update(['status' => $action === 'approve' ? 'approved' : 'rejected']);
+                    AuditLog::record('story.'.$story->status, $request->user()->id, Story::class, $story->id, ['bulk' => true]);
+                }
+            }
+
+            return $items;
+        });
+
+        $label = match ($action) {
+            'approve' => __t('প্রকাশ করা হয়েছে'),
+            'reject' => __t('প্রত্যাখ্যান করা হয়েছে'),
+            default => __t('মুছে ফেলা হয়েছে'),
+        };
+        return back()->with('status', __t(':countটি গল্প :action।', [':count' => $stories->count(), ':action' => $label]));
     }
 
     public function update(Request $request, Story $story)

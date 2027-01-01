@@ -434,7 +434,7 @@
           <div class="min-w-0">
             <p class="font-label text-[10px] font-semibold uppercase tracking-wide text-primary">{{ __t('শেষ ধাপ') }}</p>
             <h2 id="finalize-heading" class="mt-0.5 font-headline text-title-sm text-on-surface sm:text-title-md">{{ $giftScheduleEnabled ? __t('কথা চূড়ান্ত হলে সময় ও স্থান নির্ধারণ করুন') : __t('কথা চূড়ান্ত হলে পণ্যটি রিজার্ভ করুন') }}</h2>
-            <p class="mt-1 font-body text-xs text-on-surface-variant">{{ $giftScheduleEnabled ? __t('সময় ও স্থান প্রস্তাব করুন; দুজন সম্মতি দিলে পণ্যটি reserve হবে।') : __t('সব কথা ঠিক হলে পণ্যটি রিজার্ভ করুন।') }} <span class="sr-only">{{ $giftScheduleEnabled ? __t('সময় ও স্থান প্রস্তাবের পর অপর পক্ষের সম্মতিতে উপহারটি reserve হবে।') : __t('নিশ্চিত করলে পণ্যটি এই গ্রহীতার জন্য সংরক্ষিত হবে এবং অন্য সক্রিয় অনুরোধগুলো বন্ধ হবে। বাতিলের কারণ ঐচ্ছিক।') }}</span></p>
+            <p class="mt-1 font-body text-xs text-on-surface-variant">{{ $giftScheduleEnabled ? __t('সময় ও স্থান প্রস্তাব করুন; দুজন সম্মতি দিলে পণ্যটি reserve হবে।') : __t('সব কথা ঠিক হলে পণ্যটি রিজার্ভ করুন।') }} <span class="sr-only">{{ $giftScheduleEnabled ? __t('সময় ও স্থান প্রস্তাবের পর অপর পক্ষের সম্মতিতে চাওয়া পরিমাণ reserve হবে।') : (($handover->listing?->allow_partial && (float) $handover->requested_quantity < (float) $handover->listing->quantity_available) ? __t('নিশ্চিত করলে চাওয়া পরিমাণ reserve হবে; অবশিষ্ট পরিমাণের জন্য অন্য অনুরোধ চলতে পারে।') : __t('নিশ্চিত করলে পণ্যটি এই গ্রহীতার জন্য সংরক্ষিত হবে এবং অন্য সক্রিয় অনুরোধগুলো বন্ধ হবে। বাতিলের কারণ ঐচ্ছিক।')) }}</span></p>
           </div>
           <div class="mt-3 flex items-center gap-2 sm:mt-0 sm:shrink-0">
             <form method="POST" action="{{ route('gifts.request.accept', $handover) }}" class="min-w-0 flex-1 sm:flex-none" data-handover-ajax>
@@ -557,6 +557,7 @@
         @endif
         <dl class="grid grid-cols-1 gap-3 font-body text-body-sm">
           <div><dt class="text-on-surface-variant">{{ __t('পণ্য') }}</dt><dd class="text-on-surface font-label">{{ content_t($handover->listing->title ?? $handover->wish->title ?? 'উপহার') }}</dd></div>
+          @if($handover->listing)<div><dt class="text-on-surface-variant">{{ __t('অনুরোধ করা পরিমাণ') }}</dt><dd class="text-on-surface font-label">{{ \App\Support\Locale::number($handover->requested_quantity) }} {{ $handover->listing->quantity_unit }}</dd></div>@endif
           <div><dt class="text-on-surface-variant">{{ __t('রেফারেন্স') }}</dt><dd class="text-on-surface font-label tabular-nums">{{ $handover->reference_code }}</dd></div>
           <div><dt class="text-on-surface-variant">{{ __t('হস্তান্তরের পদ্ধতি') }}</dt><dd class="text-on-surface">{{ ($handover->handover_method ?? 'in_person') === 'courier' ? __t('কুরিয়ার') : __t('সরাসরি হস্তান্তর') }}@if (($handover->handover_method ?? 'in_person') === 'courier') · {{ $handover->courier_name ?: __t('কুরিয়ারের নাম উল্লেখ করা হয়নি') }}@endif</dd></div>
           @if (($handover->handover_method ?? 'in_person') !== 'courier')

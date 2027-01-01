@@ -24,17 +24,7 @@
 
   <div class="space-y-6">
     {{-- গ্রুপ ট্যাব --}}
-    <div class="flex flex-wrap gap-2">
-      @foreach ($groups as $key => $g)
-        <a href="{{ url('/admin/settings/' . $key) }}"
-           class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-label text-label-md border transition-colors
-                  {{ $key === $group ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-lowest text-on-surface border-outline-variant hover:bg-surface-container' }}">
-          <span class="material-symbols-outlined text-[18px]">{{ $g['icon'] }}</span> {{ __t($g['label']) }}
-        </a>
-      @endforeach
-    </div>
-
-    {{-- কোন লেআউটের সেটিংস редакти হচ্ছে — স্পষ্টভাবে বোঝানো (আগে বোঝা যেত না, তাই “সেভ হচ্ছে না” মনে হতো) --}}
+{{-- কোন লেআউটের সেটিংস редакти হচ্ছে — স্পষ্টভাবে বোঝানো (আগে বোঝা যেত না, তাই “সেভ হচ্ছে না” মনে হতো) --}}
     <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3"
              data-component-id="home-layout-picker">
       <div class="flex flex-wrap items-center justify-between gap-2">

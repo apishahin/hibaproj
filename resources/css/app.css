@@ -263,3 +263,14 @@ img[loading="lazy"] { background-color: rgba(0, 0, 0, 0.03); }
     max-height: 80vh;
   }
 }
+/* gift-card-compact-media-v1 */
+.gift-card-media {
+  aspect-ratio: auto;
+  height: 148px;
+}
+
+@media (max-width: 640px) {
+  .gift-card-media {
+    height: 180px;
+  }
+}

@@ -289,13 +289,13 @@
         </div>
       @else
         @php $adEvery = max(0, (int) setting('ad.grid_every', 6)); @endphp
-        <div class="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 items-stretch">
           @foreach ($listings as $listing)
             <x-gift-card :listing="$listing" />
 
             {{-- v16 — গ্রিডের মাঝে অ্যাডমিন-নির্ধারিত বিজ্ঞাপন স্লট --}}
             @if ($adEvery > 0 && $loop->iteration % $adEvery === 0 && ! $loop->last)
-              <div class="col-span-2 sm:col-span-2 xl:col-span-3">
+              <div class="col-span-1 sm:col-span-2 xl:col-span-3">
                 @include('partials.ads-slot', ['slot' => 'infeed'])
               </div>
             @endif
