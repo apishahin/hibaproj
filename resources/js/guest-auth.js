@@ -21,6 +21,33 @@
   let replaying = false; // লগইনের পরে আসল কাজ চালানোর সময়
   let pendingListing = null; // কোন কার্ডে চাপ পড়েছিল
   let guestOtpSent = false; // পপআপ বন্ধ/খুললেও OTP verification ধাপ ধরে রাখি
+  let guestInputFocused = false;
+  const sheetDock = panel?.parentElement;
+
+  // Android/iOS keyboard visual viewport ছোট করলে শীটকে কিবোর্ডের ঠিক উপরে সীমাবদ্ধ রাখি।
+  function syncGuestKeyboardViewport() {
+    const viewport = window.visualViewport;
+    if (!viewport || !panel || !window.matchMedia('(max-width: 639px)').matches || !guestInputFocused || sheet.classList.contains('hidden')) return;
+
+    sheet.style.top = `${Math.max(0, Math.round(viewport.offsetTop))}px`;
+    sheet.style.height = `${Math.round(viewport.height)}px`;
+    sheet.style.bottom = 'auto';
+    if (sheetDock) sheetDock.style.bottom = '0px';
+    panel.style.maxHeight = `${Math.max(160, Math.round(viewport.height) - 12)}px`;
+  }
+
+  function resetGuestKeyboardViewport() {
+    guestInputFocused = false;
+    sheet.style.top = '';
+    sheet.style.height = '';
+    sheet.style.bottom = '';
+    if (sheetDock) sheetDock.style.bottom = '';
+    if (panel) panel.style.maxHeight = '';
+  }
+
+  window.visualViewport?.addEventListener('resize', syncGuestKeyboardViewport);
+  window.visualViewport?.addEventListener('scroll', syncGuestKeyboardViewport);
+  window.addEventListener('resize', syncGuestKeyboardViewport);
 
   const reasons = {
     login: 'লগইন করলেই এই কাজটা করে নিতে পারবেন — পাতায় ফিরে আসতে হবে না।',
@@ -71,6 +98,7 @@
   }
 
   function close() {
+    resetGuestKeyboardViewport();
     sheet.classList.add('hidden');
     sheet.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('overflow-hidden');
@@ -248,9 +276,19 @@
   /* টাচ ডিভাইসে ইনপুটে চাপ দিলে শীট ইনপুটটাকে দেখা যায় এমন জায়গায় আনে */
   sheet.querySelectorAll('input').forEach((input) => {
     input.addEventListener('focus', () => {
+      guestInputFocused = true;
+      syncGuestKeyboardViewport();
       setTimeout(() => {
-        try { input.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { input.scrollIntoView(); }
+        syncGuestKeyboardViewport();
+        try { input.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (err) { input.scrollIntoView(); }
       }, 250);
+    });
+    input.addEventListener('blur', () => {
+      setTimeout(() => {
+        const active = document.activeElement;
+        const anotherInputFocused = sheet.contains(active) && active.matches('input, textarea, select');
+        if (!anotherInputFocused) resetGuestKeyboardViewport();
+      }, 120);
     });
   });
 
